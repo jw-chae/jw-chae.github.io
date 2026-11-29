@@ -1,6 +1,7 @@
 import type { Prologue, StudySection } from "./chapters";
 import { tfRestSections } from "./tf-rest-copy";
 import { tfWalkSections } from "./tf-walk-copy";
+import { tfEssay } from "./tf-essay-copy";
 
 const prologue: Prologue = {
   title: "이야기의 시작: 번역 한 줄을 먼저 해 보자",
@@ -18,7 +19,7 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [...tfWalkSections, ...tfRestSections];
+const sections: StudySection[] = [...tfWalkSections, ...tfRestSections].map((s) => ({ ...s, ...(tfEssay[s.id] ?? {}) }));
 
 export const tfCopy = {
   title: "Transformer는 어떻게 작동하는가",

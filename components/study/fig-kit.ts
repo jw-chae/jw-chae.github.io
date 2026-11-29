@@ -3,6 +3,7 @@
 /** Helpers for the full-width essay figures: a 2-number plane with arrows, legible labels, and dragging. */
 
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useCanvas } from "@/components/anomaly/lib";
 import type { Ctx } from "./kit";
 
 export const SANS = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif';
@@ -16,6 +17,24 @@ export const span = (p: number, a: number, b: number) => ease((p - a) / (b - a))
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const pct = (v: number) => (v > 0 && v < 0.01 ? `${(v * 100).toFixed(1)}%` : `${Math.round(v * 100)}%`);
 export const fmt = (v: number, d = 2) => { const s = v.toFixed(d); return s.startsWith("-") ? (Number(s) === 0 ? (0).toFixed(d) : `−${s.slice(1)}`) : s; };
+
+/** Colours shared by the essay figures: one colour per role, kept across figures. */
+export const COL = {
+  q: "#c27300",          // the query, and whatever the decoder writes
+  b: "#2a6fd6",          // a generic second vector
+  word: ["#7a828f", "#7c3aed", "#0e7fc7"],   // I, love/verb, cats/dogs
+  extra: "#a3a9b4",      // other words
+  win: "#0f9d6a",        // the chosen candidate, a correct answer
+  pos: "#0f9d6a",
+  neg: "#e0314f",
+  rnn: "#9a6b3f",
+};
+
+export const unit = (v: number[]) => { const n = Math.hypot(v[0], v[1]) || 1; return [v[0] / n, v[1] / n]; };
+export const rgba = (hex: string, a: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
 
 export const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -151,7 +170,8 @@ export function text(ctx: Ctx, s: string, x: number, y: number, color: string, s
   ctx.restore();
 }
 
-export type Handle = { id: string; x: number; y: number; r?: number; move: (px: number, py: number) => void };
+/** Something on the canvas the reader can drag (`move`) or tap (`tap`). Hit area: a circle of radius r, or a w × hh box. */
+export type Handle = { id: string; x: number; y: number; r?: number; w?: number; hh?: number; move?: (px: number, py: number) => void; tap?: () => void };
 export type DragStore = { list: Handle[] };
 
 /* A figure keeps a useRef<DragStore>; its draw() sets list = [] each frame and pushes the handles it drew. */
@@ -160,7 +180,8 @@ function pickHandle(list: Handle[], x: number, y: number) {
   let best: Handle | null = null, bd = Infinity;
   for (const h of list) {
     const d = Math.hypot(x - h.x, y - h.y);
-    if (d < (h.r ?? 26) && d < bd) { best = h; bd = d; }
+    const hit = h.w ? Math.abs(x - h.x) < h.w / 2 && Math.abs(y - h.y) < (h.hh ?? h.w) / 2 : d < (h.r ?? 26);
+    if (hit && d < bd) { best = h; bd = d; }
   }
   return best;
 }
@@ -192,18 +213,86 @@ export function useDragProps(canvasRef: RefObject<HTMLCanvasElement | null>, sto
       const [x, y] = localXY(e.currentTarget, e.clientX, e.clientY);
       const h = pickHandle(store.current.list, x, y);
       if (!h) return;
+      firstUse.current?.();
+      if (h.tap) { h.tap(); return; }
       active.current = h.id;
       e.currentTarget.setPointerCapture(e.pointerId);
       e.currentTarget.style.cursor = "grabbing";
-      firstUse.current?.();
     },
     onPointerMove: (e: ReactPointerEvent<HTMLCanvasElement>) => {
       const [x, y] = localXY(e.currentTarget, e.clientX, e.clientY);
       const list = store.current.list;
-      if (active.current === null) { e.currentTarget.style.cursor = pickHandle(list, x, y) ? "grab" : ""; return; }
-      list.find((h) => h.id === active.current)?.move(x, y);
+      if (active.current === null) { const h = pickHandle(list, x, y); e.currentTarget.style.cursor = h ? (h.tap ? "pointer" : "grab") : ""; return; }
+      list.find((h) => h.id === active.current)?.move?.(x, y);
     },
     onPointerUp: end,
     onPointerCancel: end,
   };
+}
+
+/** Clip drawing to a plane's bounds (call between save and restore). */
+export function clipTo(ctx: Ctx, P: Plane) {
+  const [x0, x1, y0, y1] = P.b;
+  ctx.beginPath();
+  ctx.rect(P.X(x0), P.Y(y1), (x1 - x0) * P.k, (y1 - y0) * P.k);
+  ctx.clip();
+}
+
+/** A dashed line through the origin along `dir`, across the whole plane. */
+export function ruler(ctx: Ctx, P: Plane, dir: number[], color: string) {
+  const r = 30;
+  seg(ctx, P.X(-r * dir[0]), P.Y(-r * dir[1]), P.X(r * dir[0]), P.Y(r * dir[1]), color, 1.2, [5, 5]);
+}
+
+/** Name next to an arrow tip, pushed outward from the origin. */
+export function tipLabel(ctx: Ctx, P: Plane, v: number[], s: string, color: string, size = 13, push = 15) {
+  const u = unit(v), x = P.X(v[0]) + u[0] * push, y = P.Y(v[1]) - u[1] * push;
+  tag(ctx, s, x, y, color, size, u[0] > 0.35 ? "left" : u[0] < -0.35 ? "right" : "center", 700);
+}
+
+/** A rounded chip with a centred word, e.g. a token. */
+export function chip(ctx: Ctx, x: number, y: number, w: number, h: number, s: string, o: { fill?: string; stroke?: string; color?: string; size?: number; lw?: number; dash?: number[] } = {}) {
+  const r = Math.min(10, h / 2);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2 + r, y - h / 2);
+  ctx.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, r);
+  ctx.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, r);
+  ctx.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, r);
+  ctx.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, r);
+  ctx.closePath();
+  ctx.fillStyle = o.fill ?? "#ffffff";
+  ctx.fill();
+  if (o.dash) ctx.setLineDash(o.dash);
+  ctx.strokeStyle = o.stroke ?? "rgba(15,23,42,0.25)";
+  ctx.lineWidth = o.lw ?? 1.4;
+  ctx.stroke();
+  ctx.restore();
+  if (s) text(ctx, s, x, y + 0.5, o.color ?? INK, o.size ?? 15, "center", 700);
+}
+
+/** Horizontal bar from x with value v in [0, 1] of width w. */
+export function hbar(ctx: Ctx, x: number, y: number, w: number, h: number, v: number, color: string) {
+  ctx.save();
+  ctx.fillStyle = "rgba(15,23,42,0.06)";
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, Math.max(0, Math.min(1, v)) * w, h);
+  ctx.restore();
+}
+
+export type FigFrame = { add: (h: Handle) => void; fresh: boolean; reduce: boolean };
+/** Canvas + handles for an essay figure: draw() gets `add` for handles, `fresh` until the reader first touches it, and reduced motion. */
+export function useFig(draw: (ctx: Ctx, w: number, h: number, t: number, f: FigFrame) => void) {
+  const store = useRef<DragStore>({ list: [] });
+  const used = useRef(false);
+  const reduce = useRef<boolean | null>(null);
+  const ref = useCanvas((ctx, w, h, t) => {
+    if (reduce.current === null) reduce.current = reducedMotion();
+    store.current.list = [];
+    ctx.clearRect(0, 0, w, h);
+    draw(ctx, w, h, t, { add: (hd) => { store.current.list.push(hd); }, fresh: !used.current, reduce: reduce.current });
+  });
+  const props = useDragProps(ref, store, () => { used.current = true; });
+  return { ref, props };
 }

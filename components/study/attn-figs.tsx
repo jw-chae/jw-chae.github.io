@@ -2,15 +2,16 @@
 
 /** Transformer 02 as an essay: five full-width figures, each isolating one step of attention, all draggable. */
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { palette, useCanvas, useInView } from "@/components/anomaly/lib";
 import { CANDIDATES, CAND_DEG, KEYS, OUT, Q_BLANK, dot, fillBlank, softmax, values, type Animal } from "./walk-math";
 import { tfWalkUi } from "./tf-walk-copy";
 import {
-  INK, MUTED, clamp, disc, fmt, grip, lerp, paper, pct, plane, reducedMotion, seg, shareBar, span, tag, text, textWidth, useDragProps, vec,
+  INK, MUTED, clamp, clipTo, disc, fmt, grip, lerp, paper, pct, plane, reducedMotion, rgba, ruler, seg, shareBar, span, tag, text, textWidth, tipLabel, unit, useDragProps, vec,
   type Bounds, type DragStore, type Plane,
 } from "./fig-kit";
 import type { Ctx } from "./kit";
+import { Figure } from "./fig-frame";
 
 const F = tfWalkUi.where.fig;
 const Q_COL = palette.accent;
@@ -25,48 +26,9 @@ const dec = (v: number) => (v < 0.005 ? v.toFixed(3) : v.toFixed(2));
 const Q_DIR = [Q_BLANK[0] / Q_LEN, Q_BLANK[1] / Q_LEN];
 
 type V2 = number[];
-const unit = (v: V2) => { const n = Math.hypot(v[0], v[1]) || 1; return [v[0] / n, v[1] / n]; };
-const rgba = (hex: string, a: number) => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-};
-
-/** Clip drawing to the plane's bounds. */
-function clipTo(ctx: Ctx, P: Plane) {
-  const [x0, x1, y0, y1] = P.b;
-  ctx.beginPath();
-  ctx.rect(P.X(x0), P.Y(y1), (x1 - x0) * P.k, (y1 - y0) * P.k);
-  ctx.clip();
-}
-
-/** A dashed line through the origin along `dir`, across the whole plane. */
-function ruler(ctx: Ctx, P: Plane, dir: V2, color: string) {
-  const r = 12;
-  seg(ctx, P.X(-r * dir[0]), P.Y(-r * dir[1]), P.X(r * dir[0]), P.Y(r * dir[1]), color, 1.2, [5, 5]);
-}
-
-/** Name next to an arrow tip, pushed outward from the origin. */
-function tipLabel(ctx: Ctx, P: Plane, v: V2, s: string, color: string, size = 13, push = 15) {
-  const u = unit(v), x = P.X(v[0]) + u[0] * push, y = P.Y(v[1]) - u[1] * push;
-  tag(ctx, s, x, y, color, size, u[0] > 0.35 ? "left" : u[0] < -0.35 ? "right" : "center", 700);
-}
-
-function Figure({ canvasRef, props, h, hm, children, wrapRef }: {
-  canvasRef: RefObject<HTMLCanvasElement | null>;
-  props: ReturnType<typeof useDragProps>;
-  h: number; hm: number; children?: ReactNode;
-  wrapRef?: RefObject<HTMLDivElement | null>;
-}) {
-  return (
-    <div ref={wrapRef} className="ad-scene st-fig" style={{ "--fig-h": `${h}px`, "--fig-hm": `${hm}px` } as CSSProperties}>
-      <canvas ref={canvasRef} className="ad-canvas" aria-hidden="true" {...props} />
-      {children ? <div className="ad-controls">{children}</div> : null}
-    </div>
-  );
-}
 
 /* ------------------------------------------------------------------ */
-/* 1 · The dot product is a shadow                                      */
+/* 1 · The dot product as a projection                                      */
 /* ------------------------------------------------------------------ */
 
 export function DotFig() {

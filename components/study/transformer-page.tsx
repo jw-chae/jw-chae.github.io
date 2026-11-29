@@ -7,12 +7,24 @@ import { tfDoubts } from "./tf-doubts";
 import { tfWalkDoubts } from "./tf-walk-copy";
 import { LearnScene, TranslateScene, TwoHeadScene } from "./tf-walk-scenes";
 import { DotFig, PickFig, ScoreFig, ShareFig, ValueFig } from "./attn-figs";
+import { HandFig, LearnFig, RnnFig, TwoHeadFig } from "./tf-figs-a";
+import { ClockFig, EmbedFig, HeadSplitFig, LinearMapFig, OrderFig, SelfFig } from "./tf-figs-b";
 import { MatrixScene, SelfReadScene, WordOrderScene } from "./tf-rest-scenes";
 import { BlockScene } from "./tf-scenes";
 import { EmbedScene, EncDecScene, MaskScene, OutputScene, PositionScene, RnnFadeScene } from "./tf-scenes2";
 
 const scenes: Record<string, () => ReactNode> = {
   hand: () => <TranslateScene />,
+  "hand:fig": () => <HandFig />,
+  "twohead:fig": () => <TwoHeadFig />,
+  "learn:fig": () => <LearnFig />,
+  "rnn:fig": () => <RnnFig />,
+  "embed:fig": () => <EmbedFig />,
+  "attention:fig": () => <SelfFig />,
+  "heads:map": () => <LinearMapFig />,
+  "heads:split": () => <HeadSplitFig />,
+  "order:fig": () => <OrderFig />,
+  "posenc:fig": () => <ClockFig />,
   "where:dot": () => <DotFig />,
   "where:score": () => <ScoreFig />,
   "where:share": () => <ShareFig />,

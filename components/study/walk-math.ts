@@ -36,14 +36,15 @@ export function fillBlank(animal: Animal): Blank {
 
 export type Verb = "love" | "talk";
 export const HEAD_CANDIDATES = ["고양이를", "고양이에게", "사랑한다", "말을"];
-const QB = [1.4, 0.4], KEYS_B = [[-0.5, -0.5], [1.5, 0.5], [0.2, 0.6]];
-const valuesA = [[0, 0], [0.1, 0], [1, 0]];
-const valuesB = (verb: Verb) => [[0, 0], verb === "love" ? [1, 0] : [0, 1], [0.3, 0.3]];
+/** Head B has its own query and keys; it is set up to look at the verb. */
+export const QB = [1.4, 0.4], KEYS_B = [[-0.5, -0.5], [1.5, 0.5], [0.2, 0.6]];
+export const valuesA = [[0, 0], [0.1, 0], [1, 0]];
+export const valuesB = (verb: Verb) => [[0, 0], verb === "love" ? [1, 0] : [0, 1], [0.3, 0.3]];
 
 export type TwoHeads = { wA: number[]; wB: number[]; cA: number[]; cB: number[]; logits: number[]; probs: number[]; pick: number };
 /** Head A reads with the same query and keys as the blank above; head B has its own. `both` = false drops head B's result. */
-export function twoHeads(verb: Verb, both: boolean): TwoHeads {
-  const wA = softmax(KEYS.map((k) => dot(Q_BLANK, k))), wB = softmax(KEYS_B.map((k) => dot(QB, k)));
+export function twoHeads(verb: Verb, both: boolean, qA: number[] = Q_BLANK, qB: number[] = QB): TwoHeads {
+  const wA = softmax(KEYS.map((k) => dot(qA, k))), wB = softmax(KEYS_B.map((k) => dot(qB, k)));
   const cA = mixOf(wA, valuesA), cB = both ? mixOf(wB, valuesB(verb)) : [0, 0];
   // the two results are placed side by side and one linear layer turns them into a score per candidate
   const logits = [3 * cA[0] + 3 * (cB[0] - cB[1]), 3 * cA[0] + 3 * (cB[1] - cB[0]), 2 * cB[0] - 1, 2 * cB[1] - 1];
