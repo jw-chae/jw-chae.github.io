@@ -9,6 +9,7 @@ import { LearnScene, TranslateScene, TwoHeadScene } from "./tf-walk-scenes";
 import { DotFig, PickFig, ScoreFig, ShareFig, ValueFig } from "./attn-figs";
 import { HandFig, LearnFig, RnnFig, TwoHeadFig } from "./tf-figs-a";
 import { ClockFig, EmbedFig, HeadSplitFig, LinearMapFig, OrderFig, SelfFig } from "./tf-figs-b";
+import { EncDecFig, LayerNormFig, MaskFig, MlpFig, OutputFig, ResidualFig } from "./tf-figs-c";
 import { MatrixScene, SelfReadScene, WordOrderScene } from "./tf-rest-scenes";
 import { BlockScene } from "./tf-scenes";
 import { EmbedScene, EncDecScene, MaskScene, OutputScene, PositionScene, RnnFadeScene } from "./tf-scenes2";
@@ -25,6 +26,12 @@ const scenes: Record<string, () => ReactNode> = {
   "heads:split": () => <HeadSplitFig />,
   "order:fig": () => <OrderFig />,
   "posenc:fig": () => <ClockFig />,
+  "block:residual": () => <ResidualFig />,
+  "block:mlp": () => <MlpFig />,
+  "block:ln": () => <LayerNormFig />,
+  "mask:fig": () => <MaskFig />,
+  "encdec:fig": () => <EncDecFig />,
+  "output:fig": () => <OutputFig />,
   "where:dot": () => <DotFig />,
   "where:score": () => <ScoreFig />,
   "where:share": () => <ShareFig />,

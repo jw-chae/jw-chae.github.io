@@ -208,6 +208,104 @@ export const tfEssay: Record<string, Partial<StudySection>> = {
     ],
     fine: ["그림은 d = 16으로 그렸다. 2017년 Transformer는 d = 512다. 곡선은 내적을 d/2로 나눈 값이다."],
   },
+
+  block: {
+    takeaway: "블록 하나는 attention과 MLP 두 단계이고, 둘 다 결과를 residual로 더한다. attention은 토큰 사이에서 정보를 옮기고, MLP는 토큰 하나 안에서 그 정보를 조합한다.",
+    essay: [
+      {
+        p: [
+          "Transformer는 attention 하나로 끝나지 않는다. 블록을 여러 층 쌓고, 블록 하나는 두 단계로 되어 있다. 먼저 토큰들이 서로를 읽고(attention), 그다음 토큰마다 혼자서 읽어 온 것을 다시 계산한다(MLP, feed-forward network라고도 한다). 두 단계 모두 결과를 덮어쓰지 않고 원래 벡터에 더한다.",
+          "아래는 cats의 벡터가 블록 두 개를 지나는 길이다. 각 단계가 화살표 하나를 더한다. 연결 방식을 덮어쓰기로 바꿔 비교해 보라.",
+        ],
+        fig: "block:residual",
+      },
+      {
+        p: [
+          "더하는 쪽에서는 처음의 cats 벡터가 끝까지 남고 층마다 작은 수정이 쌓인다. 층을 관통하는 이 벡터의 흐름을 residual stream이라 부른다. ResNet의 shortcut과 같은 생각이고, gradient가 깊은 층까지 그대로 전해지는 길이기도 하다. 덮어쓰면 첫 단계에서 이미 처음 방향이 사라진다.",
+          "그러면 MLP는 무엇을 계산하나. attention 출력은 V들의 가중합이라, 섞기 전에 어느 토큰에도 없던 것은 만들 수 없다. 03절의 조사를 다시 보자. 한국어의 \"에게\"는 말을 거는 대상이 생물일 때 쓰고, 생물이 아니면 \"에\"를 쓴다. 고양이에게 말을 걸지만 벽에 말을 건다. 동사와 대상이 둘 다 맞아야 하는 AND 조건이다.",
+          "아래 평면의 가로축은 동사가 talk to 쪽인 정도, 세로축은 대상이 생물인 정도다. MLP의 뉴런 하나는 입력을 한 방향으로 projection해 bias를 더하고, ReLU로 음수를 0으로 자른다. 그래서 뉴런마다 평면을 직선 하나로 나누고 한쪽에서만 켜진다. 점을 끌거나 예문을 눌러 보라.",
+        ],
+        fig: "block:mlp",
+      },
+      {
+        p: [
+          "\"에게\" 뉴런은 방향 (1, 1)로 projection하고 bias −1.2를 더한다. 두 값이 모두 1에 가까운 오른쪽 위에서만 양수가 되어 켜지고, 조건 하나만 맞으면 꺼진다. ReLU가 AND를 만든 것이다. 켜진 뉴런은 W₂의 자기 열, 곧 자기 출력 방향을 그 값만큼 residual stream에 더한다. 2017년 Transformer의 MLP는 숫자 512개를 뉴런 2048개로 늘렸다가 다시 512개로 줄인다.",
+          "마지막 부품은 LayerNorm이다. 더하기를 거듭하면 벡터의 크기가 층마다 달라진다. attention score는 내적이라 크기가 커지면 softmax가 포화된다. 그래서 attention과 MLP에 넣기 직전에 벡터 하나의 평균을 0, 표준편차를 1로 맞춘다. 왼쪽 막대를 끌어 보라.",
+        ],
+        fig: "block:ln",
+      },
+      {
+        p: [
+          "막대 하나를 키워도 LayerNorm 뒤의 값은 평균 0, 표준편차 1을 유지한다. 크기 순서는 그대로이고 크기만 맞춰진다. 평균과 표준편차는 그 토큰의 벡터 안에서만 계산하므로 다른 토큰이나 다른 문장을 보지 않는다.",
+          "지금 표준인 Pre-LN은 이 정규화를 attention과 MLP 앞에 두고, 2017년 원래 논문은 더한 뒤에 두었다(Post-LN). 깊게 쌓을수록 Pre-LN이 안정적으로 학습되어 바뀌었다. 블록은 들어간 모양 그대로 나오므로 몇 층이든 이어 붙일 수 있고, 2017년 Transformer는 여섯 층을 쌓았다.",
+        ],
+      },
+    ],
+    fine: [
+      "residual 그림의 화살표, MLP 뉴런의 가중치와 bias는 그림을 위해 손으로 정했다. 실제 뉴런이 이렇게 사람이 읽을 수 있는 조건 하나에 대응한다는 보장은 없다.",
+      "LayerNorm이 학습하는 scale과 shift(γ, β)는 생략했다.",
+    ],
+  },
+
+  mask: {
+    takeaway: "학습 때는 정답 번역문 전체를 한 번에 넣고, 각 위치가 자기보다 뒤의 위치를 읽지 못하도록 attention score의 위쪽 삼각형을 −∞로 가린다.",
+    essay: [
+      {
+        p: [
+          "학습할 때 decoder에는 정답 번역문을 오른쪽으로 한 칸 민 것을 통째로 넣는다. <시작>, 나는, 고양이를, 사랑한다를 넣고, 각 위치가 그다음 말 나는, 고양이를, 사랑한다, <끝>을 맞히게 한다. 문장 하나로 문제 네 개를 동시에 푸는 셈이고, 이렇게 정답을 입력으로 넣는 방식을 teacher forcing이라 한다.",
+          "문제는 decoder의 self-attention이 입력 전체를 읽을 수 있다는 점이다. mask를 끈 채로 행을 눌러 보라. 빨간 테두리는 그 위치가 맞혀야 할 정답이 들어 있는 칸이다.",
+        ],
+        fig: "mask:fig",
+      },
+      {
+        p: [
+          "mask가 없으면 \"나는\" 위치가 맞힐 말 \"고양이를\"이 바로 옆 칸에 있고, 그 칸에 weight 0.54를 준다. 정답을 베끼는 법을 배우면 실제 번역에서는 쓸 수 없다. 실제 번역에서는 그 칸이 아직 비어 있기 때문이다.",
+          "mask를 켜면 각 행에서 자기보다 오른쪽 칸의 score를 −∞로 바꾼 뒤 softmax에 넣는다. e^{−∞} = 0이라 그 칸의 weight는 정확히 0이 되고, 남은 칸끼리 다시 합이 1이 된다. 이 causal mask 덕분에 정답 문장을 한 번에 넣어도 각 위치는 실제로 그 칸을 쓸 때 있을 말만 읽는다. GPT 같은 decoder-only 언어 모델도 같은 mask로 학습한다.",
+        ],
+      },
+    ],
+    fine: ["mask 전의 score는 그림을 위해 손으로 정했다."],
+  },
+
+  encdec: {
+    takeaway: "encoder가 원문을 토큰마다의 벡터로 만들어 두면, decoder는 한 토큰을 쓸 때마다 자기가 쓴 앞부분(masked self-attention)과 원문 벡터들(cross-attention)을 읽는다.",
+    essay: [
+      {
+        p: [
+          "부품이 다 모였다. 2017년 Transformer는 encoder 블록 여섯 개와 decoder 블록 여섯 개로 되어 있다. encoder는 원문 I love cats를 블록들에 통과시켜 토큰마다 벡터 하나씩을 만든다. 이 벡터들은 번역이 끝날 때까지 그대로 둔다.",
+          "decoder 블록에는 attention이 두 개 있다. 하나는 지금까지 쓴 번역문끼리 읽는 masked self-attention이고, 다른 하나는 encoder의 벡터들을 읽는 cross-attention이다. cross-attention에서 Q는 decoder 쪽에서, K와 V는 encoder 벡터에서 만든다. 02절의 계산이 바로 이것이었다. 한 칸씩 진행해 보라.",
+        ],
+        fig: "encdec:fig",
+      },
+      {
+        p: [
+          "<시작>에서 \"나는\"을 쓸 때는 I에 0.84, \"나는\"에서 \"고양이를\"을 쓸 때는 cats에 0.79, \"고양이를\"에서 \"사랑한다\"를 쓸 때는 love에 0.78을 준다. 01절에서 손으로 해 본 읽기 순서 1, 3, 2가 cross-attention의 weight로 나타난다. 방금 쓴 말은 decoder의 다음 입력으로 들어간다. 이것을 autoregressive generation이라 한다.",
+          "이 구조의 절반씩이 이후의 모델이 됐다. encoder만 쓰면 BERT, decoder만 쓰면 GPT다. decoder만 쓰는 모델에는 cross-attention이 없고, 원문과 이어질 글을 한 줄로 이어 masked self-attention 하나로 읽는다.",
+        ],
+      },
+    ],
+    fine: ["cross-attention weight는 02절의 값과 그림을 위해 손으로 정한 값이다."],
+  },
+
+  output: {
+    takeaway: "decoder의 마지막 벡터와 후보 벡터의 내적이 logit이고, softmax로 확률이 된다. cross-entropy loss를 logit으로 미분하면 확률에서 정답 여부를 뺀 값이 나온다.",
+    essay: [
+      {
+        p: [
+          "decoder의 맨 위에서 나온 벡터로 다음 말을 고른다. 후보는 vocabulary 전체, 수만 개다. 후보마다 벡터가 하나씩 있고 decoder 벡터와의 내적이 그 후보의 logit이다. 2017년 Transformer는 이 후보 벡터로 embedding table의 행을 그대로 다시 썼다. 02절의 후보 방향이 이것이다.",
+          "logit을 softmax에 넣어 확률을 만들고, 정답에 준 확률의 음의 로그 −log p가 cross-entropy loss다. 정답에 25%를 주면 1.39, 50%면 0.69, 99%면 0.01이다. 아래는 후보 여섯 개에서 학습을 한 step씩 진행하는 그림이다.",
+        ],
+        fig: "output:fig",
+      },
+      {
+        p: [
+          "loss를 logit으로 미분하면 식이 아주 단순하다. 후보 k의 gradient는 p_k − 1[k = 정답]이다. 정답이 아닌 후보는 자기가 받은 확률만큼 logit이 내려가고, 정답은 1 − p만큼 올라간다. 그림의 화살표가 그 양이다. 처음 13.7%였던 \"고양이를\"이 한 step에 31.7%, 다섯 step에 80%가 된다.",
+          "gradient는 logit에서 멈추지 않는다. 후보 벡터, decoder의 모든 블록, cross-attention의 W_Q, W_K, W_V, encoder, embedding table까지 같은 loss의 gradient가 거꾸로 전해진다(backpropagation). 04절에서 attention score가 고쳐진 것도 이 길을 통해서다.",
+        ],
+      },
+    ],
+    fine: ["logit의 처음 값은 그림을 위해 손으로 정했고, learning rate 1로 logit만 직접 고쳤다."],
+  },
 };
 
 /** Canvas labels of the essay figures. */
@@ -233,4 +331,10 @@ export const tfFig = {
   split: { vector: "토큰 벡터 512차원을 head 수로 나눈다", dh: "head 하나의 차원 d_h", params: "W_Q, W_K, W_V의 parameter", mults: "두 토큰의 score에 드는 곱셈", heads: "head 수" },
   order: { a: "문장 A", b: "문장 B", pos: "위치", gap: "두 문장 사이 거리", pe: "positional encoding", off: "끔", on: "켬" },
   clock: { dials: "PE의 차원 쌍마다 바늘 하나", stripes: "위치 0~50의 PE (주황 +, 파랑 −)", sim: "위치 p의 PE와 다른 위치 PE의 내적", play: "재생", pause: "멈춤", pos: "위치 p" },
+  residual: { mode: "연결 방식", add: "더하기 (residual)", over: "덮어쓰기", step: "단계", steps: ["x (embedding)", "+ attention 1", "+ MLP 1", "+ attention 2", "+ MLP 2"], keep: "처음 cats 방향으로의 projection" },
+  mlp: { ax: "동사가 talk to 쪽 (x₁)", ay: "대상이 생물 (x₂)", neurons: "뉴런: projection + bias, 그리고 ReLU", out: "다음 말의 조사", presets: "예문", pre: ["talk to cats", "love cats", "talk to walls"], n: ["에게 뉴런", "에 뉴런", "를 뉴런"], parts: ["에게", "에", "를"] },
+  ln: { before: "LayerNorm 전", after: "LayerNorm 후", mean: "평균", sd: "표준편차", hint: "왼쪽 막대 끝을 위아래로 끌어 보라", reset: "되돌리기" },
+  mask: { mask: "causal mask", on: "켬", off: "끔", rows: ["<시작>", "나는", "고양이를", "사랑한다"], answers: ["나는", "고양이를", "사랑한다", "<끝>"], reader: "읽는 위치", read: "읽히는 위치", answer: "맞힐 말", leak: "정답 칸의 weight", cheat: "맞힐 말을 보고 베낄 수 있다", fair: "아직 쓰지 않은 말은 읽지 못한다" },
+  encdec: { enc: "encoder × 6", dec: "decoder × 6", src: ["I", "love", "cats"], start: "<시작>", out: ["나는", "고양이를", "사랑한다"], next: "다음 칸", reset: "처음부터", cross: "cross-attention weight", memory: "encoder 출력", done: "다음은 <끝>" },
+  output: { cands: ["고양이를", "개를", "사랑한다", "나는", "고양이에게", "<끝>"], logit: "logit (화살표: 한 step의 이동 −(p − y))", prob: "확률", gradNote: "초록이 정답이다. 정답의 logit은 1 − p만큼 오르고 나머지는 p만큼 내려간다.", step: "한 step 학습", reset: "처음으로", loss: "loss", steps: "학습 step" },
 };
