@@ -647,11 +647,97 @@
 }
 
 .st-symbols {
-  margin: 0.2rem 0 1rem;
+  margin: 0;
   padding-left: 1.1rem;
   color: var(--muted);
   font-size: 0.92rem;
   line-height: 1.7;
+}
+
+/* ---------- collapsible deep dives (keep default view clean) ---------- */
+
+.st-fold {
+  margin: 0.8rem 0 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.st-fold summary {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.72rem 1rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.st-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.st-fold summary::before {
+  content: "▸";
+  color: var(--cyan);
+  font-size: 0.85rem;
+  transition: transform 0.16s ease;
+}
+
+.st-fold[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.st-fold summary:hover {
+  background: var(--hover);
+  border-radius: 9px;
+}
+
+.st-fold summary em {
+  margin-left: auto;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: var(--ctl-bg);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.st-fold-body {
+  padding: 0.2rem 1.05rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.st-fold-body .st-step:first-child h3 {
+  margin-top: 0.85rem;
+}
+
+.st-fold-sub summary {
+  padding: 0.58rem 0.95rem;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.st-fold-doubts {
+  border-left: 3px solid var(--violet);
+}
+
+.st-fold-doubts summary::before {
+  color: var(--violet);
+}
+
+.st-fold-doubts .st-doubt:first-child {
+  padding-top: 0.7rem;
+}
+
+.st-fold-doubts .st-doubt:last-child {
+  padding-bottom: 0.1rem;
 }
 
 /* ---------- a scene built from HTML instead of a canvas ---------- */
@@ -725,4 +811,46 @@ button.st-word:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2
 
 @media (max-width: 900px) {
   .st-dom { min-height: 0; }
+}
+
+/* ---------- essay sections: short narration between full-width figures ---------- */
+
+.st-essay {
+  padding: 5rem 0 4rem;
+  border-top: 1px solid var(--line);
+}
+
+.st-essay-col {
+  max-width: 700px;
+  margin-inline: auto;
+}
+
+.st-essay h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.6rem, 2.8vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+
+.st-essay-text .ad-body {
+  margin-bottom: 1rem;
+  font-size: 1.07rem;
+  line-height: 1.85;
+}
+
+.st-essay-fig {
+  max-width: 940px;
+  margin: 1.8rem auto 2.4rem;
+}
+
+.ad-scene.st-fig .ad-canvas {
+  height: var(--fig-h, 380px);
+}
+
+@media (max-width: 700px) {
+  .st-essay { padding: 3.4rem 0 3rem; }
+  .st-essay-fig { margin: 1.4rem auto 1.8rem; }
+  .ad-scene.st-fig .ad-canvas { height: var(--fig-hm, 460px); }
 }

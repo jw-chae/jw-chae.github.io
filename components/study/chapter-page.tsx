@@ -22,46 +22,128 @@ function StoryPart({ n, name, paragraphs }: { n: number; name: string; paragraph
 }
 
 function Section({ s, index, doubts, children }: { s: StudySection; index: number; doubts: Doubt[]; children: ReactNode }) {
+  const foldWalk = Boolean(s.gist && (s.walk?.length || s.lead?.length));
   return (
     <section className={`ad-stage st-section ${index % 2 === 1 ? "flip" : ""}`} id={s.id} aria-labelledby={`${s.id}-title`}>
       <Reveal className="ad-stage-copy">
         <p className="ad-num"><span>{s.num}</span> {s.kicker}</p>
         <h2 id={`${s.id}-title`}>{s.question}</h2>
+        <p className="st-takeaway"><span>{L.takeaway}</span>{s.takeaway}</p>
         {s.gist ? (
           <div className="st-gist">
             <span>{L.gist}</span>
             {s.gist.map((p, i) => <p key={i}>{p}</p>)}
           </div>
         ) : null}
-        {s.lead?.map((p, i) => <p className="ad-body" key={i}>{p}</p>)}
-        {s.walk?.map((st, i) => (
+        {!foldWalk ? s.lead?.map((p, i) => <p className="ad-body" key={i}>{p}</p>) : null}
+        {!foldWalk ? s.walk?.map((st, i) => (
           <div className="st-part st-step" key={st.q}>
             <h3><span>{i + 1}</span>{st.q}</h3>
             {st.a.map((p, j) => <p className="ad-body" key={j}>{p}</p>)}
           </div>
-        ))}
+        )) : null}
         {s.story ? <StoryPart n={1} name={L.origin} paragraphs={s.story.origin} /> : null}
         {s.story ? <StoryPart n={2} name={L.need} paragraphs={s.story.need} /> : null}
         {s.analogy ? <p className="st-analogy"><span>{L.analogy}</span>{s.analogy}</p> : null}
         {s.story ? <StoryPart n={3} name={L.how} paragraphs={s.story.how} /> : null}
+        {s.see ? <p className="ad-note"><b>{L.see}.</b> {s.see}</p> : null}
         {s.formula ? <Formula tex={s.formula} /> : null}
-        {s.symbols ? <ul className="st-symbols">{s.symbols.map((t) => <li key={t}>{t}</li>)}</ul> : null}
-        <p className="st-takeaway"><span>{L.takeaway}</span>{s.takeaway}</p>
-        <p className="ad-note"><b>{L.see}.</b> {s.see}</p>
+        {s.symbols ? (
+          <details className="st-fold st-fold-sub">
+            <summary>{L.symbolsFold}</summary>
+            <div className="st-fold-body">
+              <ul className="st-symbols">{s.symbols.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
+          </details>
+        ) : null}
+        {foldWalk ? (
+          <details className="st-fold">
+            <summary>
+              {L.walkFold}
+              {s.walk?.length ? <em>{s.walk.length}단계</em> : null}
+            </summary>
+            <div className="st-fold-body">
+              {s.lead?.map((p, i) => <p className="ad-body" key={i}>{p}</p>)}
+              {s.walk?.map((st, i) => (
+                <div className="st-part st-step" key={st.q}>
+                  <h3><span>{i + 1}</span>{st.q}</h3>
+                  {st.a.map((p, j) => <p className="ad-body" key={j}>{p}</p>)}
+                </div>
+              ))}
+            </div>
+          </details>
+        ) : null}
+        {s.fine?.length ? (
+          <details className="st-fold st-fold-sub">
+            <summary>{L.fine}</summary>
+            <div className="st-fold-body">
+              <ul className="st-symbols">{s.fine.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
+          </details>
+        ) : null}
         {doubts.length > 0 ? (
-          <div className="st-doubts">
-            <h3>{L.doubts}</h3>
+          <details className="st-fold st-fold-doubts">
+            <summary>
+              {L.doubts}
+              <em>{doubts.length}</em>
+            </summary>
+            <div className="st-fold-body">
+              {doubts.map((d) => (
+                <div className="st-doubt" key={d.q}>
+                  <p className="st-doubt-q"><span>Q</span>{d.q}</p>
+                  {d.a.map((p, i) => <p className="st-doubt-a" key={i}>{p}</p>)}
+                </div>
+              ))}
+            </div>
+          </details>
+        ) : null}
+        <p className="st-bridge"><span>{L.bridge}</span>{s.bridge}</p>
+      </Reveal>
+      <Reveal className="ad-stage-visual st-sticky">{children}</Reveal>
+    </section>
+  );
+}
+
+function Fold({ title, cls = "st-fold st-fold-sub", count, children }: { title: string; cls?: string; count?: number; children: ReactNode }) {
+  return (
+    <details className={cls}>
+      <summary>{title}{count ? <em>{count}</em> : null}</summary>
+      <div className="st-fold-body">{children}</div>
+    </details>
+  );
+}
+
+/** Essay form: the question, then narration and full-width figures in reading order, then the formula and folds. */
+function EssaySection({ s, doubts, figure }: { s: StudySection; doubts: Doubt[]; figure: (key: string) => ReactNode }) {
+  return (
+    <section className="st-essay" id={s.id} aria-labelledby={`${s.id}-title`}>
+      <Reveal className="st-essay-col">
+        <p className="ad-num"><span>{s.num}</span> {s.kicker}</p>
+        <h2 id={`${s.id}-title`}>{s.question}</h2>
+        <p className="st-takeaway"><span>{L.takeaway}</span>{s.takeaway}</p>
+      </Reveal>
+      {s.essay?.map((b, i) => (
+        <div key={i}>
+          {b.p ? <div className="st-essay-col st-essay-text">{b.p.map((p, j) => <p className="ad-body" key={j}>{p}</p>)}</div> : null}
+          {b.fig ? <div className="st-essay-fig">{figure(b.fig)}</div> : null}
+        </div>
+      ))}
+      <div className="st-essay-col">
+        {s.formula ? <Formula tex={s.formula} /> : null}
+        {s.symbols ? <Fold title={L.symbolsFold}><ul className="st-symbols">{s.symbols.map((t) => <li key={t}>{t}</li>)}</ul></Fold> : null}
+        {s.fine?.length ? <Fold title={L.fine}><ul className="st-symbols">{s.fine.map((t) => <li key={t}>{t}</li>)}</ul></Fold> : null}
+        {doubts.length > 0 ? (
+          <Fold title={L.doubts} cls="st-fold st-fold-doubts" count={doubts.length}>
             {doubts.map((d) => (
               <div className="st-doubt" key={d.q}>
                 <p className="st-doubt-q"><span>Q</span>{d.q}</p>
                 {d.a.map((p, i) => <p className="st-doubt-a" key={i}>{p}</p>)}
               </div>
             ))}
-          </div>
+          </Fold>
         ) : null}
         <p className="st-bridge"><span>{L.bridge}</span>{s.bridge}</p>
-      </Reveal>
-      <Reveal className="ad-stage-visual st-sticky">{children}</Reveal>
+      </div>
     </section>
   );
 }
@@ -117,7 +199,11 @@ export function ChapterPage({ slug, title, sub, prologue, sections, scenes, doub
 
       <div className="ad-stages">
         {sections.map((s, i) => (
-          <Section s={s} index={i} doubts={doubts[s.id] ?? []} key={s.id}>{scenes[s.id]?.()}</Section>
+          s.essay ? (
+            <EssaySection s={s} doubts={doubts[s.id] ?? []} figure={(k) => scenes[k]?.()} key={s.id} />
+          ) : (
+            <Section s={s} index={i} doubts={doubts[s.id] ?? []} key={s.id}>{scenes[s.id]?.()}</Section>
+          )
         ))}
       </div>
 

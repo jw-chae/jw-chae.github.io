@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { drawGrid, label, palette, useCanvas } from "@/components/anomaly/lib";
-import { line, rbox, type Ctx } from "./kit";
+import { rbox, type Ctx } from "./kit";
 import { tfWalkUi as U } from "./tf-walk-copy";
-import { CANDIDATES, HEAD_CANDIDATES, KEYS, Q_BLANK, fillBlank, trainBlank, twoHeads, values, type Animal, type Verb } from "./walk-math";
+import { CANDIDATES, HEAD_CANDIDATES, trainBlank, twoHeads, type Verb } from "./walk-math";
 
 const PAD = 18;
 const READ = palette.normal;        // everything about reading the source: blue
@@ -105,76 +105,6 @@ export function TranslateScene() {
 /* ------------------------------------------------------------------ */
 /* 02 · One blank: Q against three K, shares, mixed V, candidate scores  */
 /* ------------------------------------------------------------------ */
-
-const ANIMALS: Animal[] = ["cats", "dogs"];
-
-export function QkvScene() {
-  const [animal, setAnimal] = useState<Animal>("cats");
-  const [step, setStep] = useState(0);
-  const b = useMemo(() => fillBlank(animal), [animal]);
-
-  const ref = useCanvas((ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    drawGrid(ctx, w, h, 40);
-    const c = columns(w), d = c.narrow ? 1 : 2, g = Math.max(0, (h - 440) / 4), vs = values(animal);
-    const tone = (at: number) => (step === at ? 1 : 0.78);
-    const yShare = 34, yBox = 62, yK = yBox + 50, yV = yK + 36, yMix = yV + 62 + g, yKo = yMix + 48 + g, yCand = yKo + 78 + g;
-
-    label(ctx, U.where.source, PAD, 14, palette.muted, 11);
-    wordRow(ctx, c, yBox, ["I", "love", animal], READ);
-
-    if (step >= 1) {
-      ctx.save(); ctx.globalAlpha = tone(1);
-      label(ctx, U.where.share, w - PAD, 14, READ, 11, "right");
-      shares(ctx, c, yShare, b.weights, READ, step === 1);
-      KEYS.forEach((k, i) => {
-        label(ctx, `${U.where.k} ${vec(k, d)}`, c.cx(i), yK, palette.ink, 11, "center");
-        label(ctx, `${U.where.score} ${num(b.scores[i])}`, c.cx(i), yK + 16, palette.ink, 11, "center");
-      });
-      ctx.restore();
-    }
-    if (step >= 2) {
-      ctx.save(); ctx.globalAlpha = tone(2);
-      vs.forEach((v, i) => {
-        label(ctx, `${U.where.v} ${vec(v, d)}`, c.cx(i), yV, i === 2 ? palette.anomaly : palette.ink, 11, "center");
-        label(ctx, `× ${num(b.weights[i])}`, c.cx(i), yV + 15, READ, 11, "center");
-        label(ctx, `= ${vec(b.parts[i], d)}`, c.cx(i), yV + 30, palette.ink, 11, "center");
-        line(ctx, c.cx(i), yV + 40, w / 2, yMix - 2, `rgba(${palette.normalRgb},${0.25 + 0.7 * b.weights[i]})`, 1 + 5 * b.weights[i]);
-      });
-      rbox(ctx, w / 2 - 120, yMix, 240, 30, 8, `rgba(${palette.normalRgb},0.1)`, READ, 1.5);
-      label(ctx, `${U.where.mixed} ${vec(b.mixed)}`, w / 2, yMix + 15, palette.ink, 12, "center");
-      ctx.restore();
-    }
-
-    label(ctx, U.where.target, PAD, yKo - 12, palette.muted, 11);
-    wordRow(ctx, c, yKo, ["나는", step >= 4 ? CANDIDATES[b.pick] : "____", null], WRITE, 1);
-    if (step >= 1) {
-      label(ctx, `${U.where.q} ${vec(Q_BLANK)}  ·  ${U.where.same}`, w / 2, yKo + 46, step === 1 ? READ : palette.muted, 11, "center");
-    }
-    if (step >= 3) {
-      ctx.save(); ctx.globalAlpha = tone(3) < 1 && step === 4 ? 0.8 : 1;
-      label(ctx, U.where.prob, PAD, yCand - 18, WRITE, 11);
-      candidates(ctx, w, yCand, CANDIDATES, b.probs, Math.min(22, (h - yCand - 4) / 4 + 4), step >= 4 ? b.pick : -1);
-      ctx.restore();
-    }
-  });
-
-  return (
-    <div className="ad-scene">
-      <canvas ref={ref} className="ad-canvas" aria-hidden="true" />
-      <div className="ad-controls">
-        <div className="ad-ctl ad-seg" role="group" aria-label={U.where.step}>
-          <span>{U.where.step}</span>
-          {U.where.steps.map((name, i) => <button key={name} type="button" className={step === i ? "on" : ""} onClick={() => setStep(i)}>{i + 1}. {name}</button>)}
-        </div>
-        <div className="ad-ctl ad-seg" role="group" aria-label={U.where.third}>
-          <span>{U.where.third}</span>
-          {ANIMALS.map((a) => <button key={a} type="button" className={animal === a ? "on" : ""} onClick={() => setAnimal(a)}>{a}</button>)}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* 03 · Two heads read the same source with different shares            */

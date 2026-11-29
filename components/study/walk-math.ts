@@ -14,11 +14,15 @@ export type Animal = "cats" | "dogs";
 export const Q_BLANK = [1.6, 0.6];
 /** Keys of the three source positions. Position 3 gets the same key for cats and dogs: where to read does not depend on which animal it is. */
 export const KEYS = [[-1, 0.5], [0.3, 0.8], [1.4, 0.2]];
-/** Values: what each source position hands over. Only this differs between cats and dogs. */
-export const values = (animal: Animal) => [[0.9, 0.1, 0], [0.1, 1, 0.2], [0, 0.3, animal === "cats" ? 1.1 : -1.1]];
+const at = (r: number, deg: number) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
+/** Values, two numbers each so they can be drawn as arrows: I points left, love right, the animal up (cats) or down (dogs).
+ *  Only the third differs between cats and dogs. */
+export const values = (animal: Animal) => [[-1, 0], [1, 0], at(1.2, animal === "cats" ? 75 : -75)];
 export const CANDIDATES = ["고양이를", "개를", "사랑한다", "나는"];
+/** Direction of each candidate's output vector in the same plane as the values (degrees). All have length 3. */
+export const CAND_DEG = [75, -75, 0, 180];
 /** Output layer: one row per candidate word. */
-export const OUT = [[0, 0.5, 3], [0, 0.5, -3], [0, 2.2, 0], [2, 0, 0]];
+export const OUT = CAND_DEG.map((d) => at(3, d));
 
 export type Blank = { scores: number[]; weights: number[]; parts: number[][]; mixed: number[]; logits: number[]; probs: number[]; pick: number };
 export function fillBlank(animal: Animal): Blank {
@@ -53,12 +57,12 @@ export type Snapshot = { weights: number[]; probs: number[]; loss: number };
 /** Gradient descent on two sentence pairs (… cats → 고양이를, … dogs → 개를). Learned: three reading scores and the output layer. */
 export function trainBlank(steps = 120, lr = 0.6): Snapshot[] {
   let theta = [0, 0, 0];
-  let M = CANDIDATES.map(() => [0, 0, 0]);
+  let M = CANDIDATES.map(() => [0, 0]);
   const data: [Animal, number][] = [["cats", 0], ["dogs", 1]];
   const history: Snapshot[] = [];
   for (let t = 0; t <= steps; t++) {
     const w = softmax(theta);
-    const gTheta = [0, 0, 0], gM = M.map(() => [0, 0, 0]);
+    const gTheta = [0, 0, 0], gM = M.map(() => [0, 0]);
     let snap: Snapshot | null = null, loss = 0;
     for (const [animal, answer] of data) {
       const vs = values(animal), c = mixOf(w, vs), p = softmax(M.map((row) => dot(row, c)));

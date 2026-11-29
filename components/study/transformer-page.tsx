@@ -5,14 +5,19 @@ import { ChapterPage } from "./chapter-page";
 import { tfCopy as t } from "./tf-copy";
 import { tfDoubts } from "./tf-doubts";
 import { tfWalkDoubts } from "./tf-walk-copy";
-import { LearnScene, QkvScene, TranslateScene, TwoHeadScene } from "./tf-walk-scenes";
+import { LearnScene, TranslateScene, TwoHeadScene } from "./tf-walk-scenes";
+import { DotFig, PickFig, ScoreFig, ShareFig, ValueFig } from "./attn-figs";
 import { MatrixScene, SelfReadScene, WordOrderScene } from "./tf-rest-scenes";
 import { BlockScene } from "./tf-scenes";
 import { EmbedScene, EncDecScene, MaskScene, OutputScene, PositionScene, RnnFadeScene } from "./tf-scenes2";
 
 const scenes: Record<string, () => ReactNode> = {
   hand: () => <TranslateScene />,
-  where: () => <QkvScene />,
+  "where:dot": () => <DotFig />,
+  "where:score": () => <ScoreFig />,
+  "where:share": () => <ShareFig />,
+  "where:value": () => <ValueFig />,
+  "where:pick": () => <PickFig />,
   twohead: () => <TwoHeadScene />,
   learn: () => <LearnScene />,
   rnn: () => <RnnFadeScene />,

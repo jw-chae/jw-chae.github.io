@@ -18,8 +18,10 @@ export type StudySection = {
   formula?: string;      // LaTeX, newline = 
 
   symbols?: string[];    // each symbol of the formula tied back to the scene
+  fine?: string[];       // what the figure simplified, said once and folded away
+  essay?: { p?: string[]; fig?: string }[];   // essay form: short narration and full-width figures, in reading order
   takeaway: string;
-  see: string;
+  see?: string;
   bridge: string;
 };
 
@@ -182,5 +184,6 @@ export const studyIndexCopy = {
 
 export const chapterLabels = {
   see: "그림에서 볼 것", takeaway: "한 줄로", toc: "이 챕터의 질문", prev: "이전 챕터", next: "다음 챕터", index: "챕터 목록",
-  origin: "왜 나왔나", need: "왜 필요한가", how: "무엇을 어떻게 했나", analogy: "비유", gist: "먼저 큰 그림", bridge: "다음 질문", doubts: "여기서 드는 의문",
+  origin: "왜 나왔나", need: "왜 필요한가", how: "무엇을 어떻게 했나", analogy: "비유", gist: "핵심 직관", bridge: "다음 질문", doubts: "여기서 드는 의문",
+  walkFold: "실제 숫자로 자세히 따라가기", symbolsFold: "수식 기호 풀이", fine: "그림에서 단순화한 것",
 };
