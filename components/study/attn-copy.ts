@@ -1,14 +1,9 @@
 import type { Prologue, StudySection } from "./chapters";
+import { attnEssay, attnIntro } from "./attn-essay-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: 표는 토큰 수의 제곱으로 자란다",
-  paragraphs: [
-    "Transformer 챕터의 attention을 한 문단으로 다시 적는다. 토큰마다 벡터 셋을 만든다. query(Q)는 무엇을 찾는지, key(K)는 무엇으로 찾아지는지, value(V)는 실제로 건네는 내용이다. 한 토큰의 Q를 모든 토큰의 K와 내적하면 점수가 하나씩 나오고, softmax로 그 점수들을 합이 1인 비율, 곧 attention weight로 바꾼 뒤 그 비율대로 V를 섞는다. 이 계산을 여러 세트 따로 두는 것이 head다. 토큰이 N개면 점수는 N × N개이고, 이 표를 score table이라 부른다.",
-    "토큰 챕터는 토큰의 수를 줄여 이 표와 나머지 계산을 함께 줄였다. 토큰을 줄일 수 없을 때가 있다. 그림을 1024픽셀로 넣어 16픽셀 patch로 자르면 토큰이 4096개, 2048픽셀이면 16384개다. 긴 문서, 긴 영상, 긴 대화도 그렇다. 그러면 표가 계산의 대부분이 되고, 학습할 때는 표를 메모리에 다 들고 있을 수조차 없다.",
-    "2019년부터 여러 길이 나왔다. 이 챕터는 갈래마다 대표 하나를 깊게 본다. FlashAttention은 표를 하나도 버리지 않고 정확히 계산하되 GPU 메모리에 쓰지 않는다. 빨라진 이유가 곱셈이 아니라 memory traffic, 곧 메모리와 칩 사이를 오가는 바이트였다. Swin Transformer는 그림을 window로 나눠 가까운 토큰끼리만 읽는다. linear attention은 곱하는 순서를 바꿔 표 자체를 만들지 않는다. 답을 한 토큰씩 쓰는 생성에서는 KV cache를 읽는 시간이 문제가 되고, MQA와 GQA는 head들이 K와 V를 나눠 쓰게 했다. Longformer, BigBird, Linformer 같은 이웃 방법은 해당 절과 마지막 비교에서 짧게 짚는다.",
-    "이 챕터는 샴고양이 그림 한 장을 점점 크게 넣으며 따라간다. 따라가는 것은 눈 patch 하나가 만드는 점수 한 행이다. 손으로 계산할 때는 토큰 챕터의 고양이 조각에서 넷만 고른다. 배경, 크림색 털, 갈색 귀, 그리고 눈이다. 절마다 맨 앞의 \"먼저 큰 그림\"에 답을 먼저 적었다. 그것을 읽고 아래의 계산으로 확인하면 된다.",
-    "다 읽고 나면 세 가지를 스스로 따질 수 있다. attention이 느린 것이 곱셈 때문인지 데이터를 옮기는 일 때문인지, 어떤 방법이 답을 그대로 두고 어떤 방법이 모델 자체를 바꾸는지, 그리고 작은 사진, 큰 그림의 학습, 긴 생성 가운데 내 상황에서는 무엇을 먼저 써야 하는지다.",
-  ],
+  title: attnIntro.title,
+  paragraphs: attnIntro.paragraphs,
   timeline: [
     { year: "2017", text: "Transformer. 토큰마다 모든 토큰을 읽는 N × N score table" },
     { year: "2018", text: "online softmax. 최댓값과 합을 들고 가며 softmax를 한 번 훑어 계산" },
@@ -21,7 +16,7 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [
+const oldSections: StudySection[] = [
   {
     id: "wall", num: "01", kicker: "시간과 공간",
     question: "고양이 그림을 1024픽셀로 키우면 점수 표는 얼마나 무거워지나?",
@@ -467,9 +462,11 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = oldSections.map((s) => ({ ...s, ...(attnEssay[s.id] ?? {}) }));
+
 export const attnCopy = {
   title: "Attention은 왜 N²이고, 어떻게 줄이나",
-  sub: "토큰이 수천 개를 넘으면 score table이 계산과 메모리를 다 먹는다. 샴고양이 그림을 2048픽셀까지 키우며 눈 patch 하나가 만드는 점수 한 행을 따라간다. 그 행을 저장하지 않을 때(FlashAttention), 짧게 자를 때(window attention), 아예 만들지 않을 때(linear attention) 무엇이 그대로이고 무엇이 달라지는지, 그리고 답을 한 토큰씩 쓸 때는 무엇이 시간을 먹는지(MQA, GQA). 일곱 개의 질문이다.",
+  sub: attnIntro.sub,
   prologue,
   sections,
   related: {

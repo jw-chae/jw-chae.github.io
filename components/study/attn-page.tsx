@@ -4,17 +4,24 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { attnCopy as t } from "./attn-copy";
 import { attnDoubts } from "./attn-doubts";
-import { FlashScene, OnlineScene, WallScene, WindowScene } from "./attn-scenes";
-import { ChooseScene, DecodeScene, LinearScene } from "./attn-scenes2";
+import { MemoryFig, StreamFig, TableFig } from "./attn-figs-a";
+import { MaskFig, ReachFig, TileFig, WhereFig } from "./attn-figs-b";
+import { CacheFig, HeadsFig, MapFig, OrderFig, PoolFig, SharpFig } from "./attn-figs-c";
 
 const scenes: Record<string, () => ReactNode> = {
-  wall: () => <WallScene />,
-  online: () => <OnlineScene />,
-  flash: () => <FlashScene />,
-  window: () => <WindowScene />,
-  linear: () => <LinearScene />,
-  decode: () => <DecodeScene />,
-  choose: () => <ChooseScene />,
+  "wall:table": () => <TableFig />,
+  "wall:memory": () => <MemoryFig />,
+  "online:stream": () => <StreamFig />,
+  "flash:where": () => <WhereFig />,
+  "flash:tile": () => <TileFig />,
+  "window:mask": () => <MaskFig />,
+  "window:reach": () => <ReachFig />,
+  "linear:order": () => <OrderFig />,
+  "linear:sharp": () => <SharpFig />,
+  "linear:pool": () => <PoolFig />,
+  "decode:heads": () => <HeadsFig />,
+  "decode:ctx": () => <CacheFig />,
+  "choose:map": () => <MapFig />,
 };
 
 export function AttentionPage() {

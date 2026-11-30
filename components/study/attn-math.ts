@@ -340,3 +340,115 @@ export const PUBLISHED = {
   mqa: { bleuMha: 26.7, bleuMqa: 26.5, decMha: 46, decMqa: 3.8 },
   gqa: { tMhaXxl: 1.51, tMqa: 0.24, tGqa: 0.28, avgMha: 47.2, avgMqa: 46.6, avgGqa: 47.1, uptrain: 5 },
 };
+
+/* ==================================================================== */
+/* Essay figures (2026-11-30): one real GPU instead of a hand-set device, the eye's row over the 16 crop tokens, and the extra       */
+/* patterns, curves and scenarios the new figures draw.                                                                              */
+/* ==================================================================== */
+
+/** A100 80GB SXM, from NVIDIA's datasheet: 312 × 10¹² dense FP16 tensor-core FLOP/s, 2,039 GB/s of HBM bandwidth, 80 GB of HBM,
+ *  108 SMs with 192 KB of on-chip SRAM (shared memory and L1) each. */
+export const GPU = { flops: 312e12, bw: 2.039e12, mem: 80 * GB, sram: 192 * KB, sms: 108 };
+/** FLOPs the chip can do in the time it takes to fetch one byte from HBM. */
+export const RIDGE = GPU.flops / GPU.bw;
+/** Roofline lower bound on time: the longer of compute time and memory time. */
+export function gpuTime(flops: number, bytes: number) {
+  const compute = flops / GPU.flops, move = bytes / GPU.bw;
+  return { compute, move, t: Math.max(compute, move), memoryBound: move > compute };
+}
+
+/* ---- 01 ---- */
+
+/** ViT-B/16 has about 86 million parameters (Dosovitskiy et al., 2021). */
+export const VITB_PARAMS = 86e6;
+/** Index of the eye's patch in raster order at a grid of g × g, i.e. the eye's row in the score table. */
+export const eyeRow = (g: number) => { const [r, c] = cellAt(EYE_PX, g); return r * g + c; };
+/** Bytes of attention tables alive after the forward pass has finished `done` layers (0..12, fractional while a layer is running). */
+export function tablesAlive(N: number, train: boolean, done: number) {
+  const per = layerTables(N);
+  if (train) return per * Math.min(VITB.layers, done);
+  return done > 0 && done < VITB.layers ? per : 0;
+}
+
+/* ---- 02 · the eye's row over the 16 crop tokens, one crop row (4 tokens) per tile ---- */
+
+export type StreamStep = { tokens: number[]; m: number; l: number; acc: number[]; rescale: number; out: number[] };
+/** Streams the eye's scores CROP_S with values X in the given order of crop rows, one row per tile. */
+export function streamRows(rowOrder: number[]): StreamStep[] {
+  const steps: StreamStep[] = [];
+  let m = -Infinity, l = 0, acc = [0, 0];
+  for (const r of rowOrder) {
+    const tokens = [0, 1, 2, 3].map((c) => r * 4 + c), s = tokens.map((j) => CROP_S[j]);
+    const mNew = Math.max(m, ...s), rescale = m === -Infinity ? 1 : Math.exp(m - mNew);
+    const e = s.map((v) => Math.exp(v - mNew));
+    l = l * rescale + sum(e);
+    acc = acc.map((a, d) => a * rescale + e.reduce((t, ei, i) => t + ei * X[tokens[i]][d], 0));
+    m = mNew;
+    steps.push({ tokens, m, l, acc: [...acc], rescale, out: acc.map((a) => a / l) });
+  }
+  return steps;
+}
+export const ROWS_DOWN = [0, 1, 2, 3];
+export const ROWS_UP = [3, 2, 1, 0];
+
+/* ---- 03 · where the table goes, and the Q-tile size ---- */
+
+export const N_FLASH = tokensAt(1024);
+/** On-chip bytes one Q tile of Br rows needs in the forward pass: the Q tile (16-bit), its output accumulator and m, ℓ (32-bit),
+ *  one score tile (32-bit) and one K and one V tile (16-bit) of Bc = 64 rows. */
+export const sramNeed = (Br: number, Bc = 64, d = DH) => Br * d * 2 + Br * d * 4 + Br * 2 * 4 + Br * Bc * 4 + 2 * Bc * d * 2;
+export const BR_STEPS = [16, 32, 64, 128, 256, 512];
+/** Bytes at which memory time equals compute time for one head's attention: below this the head is compute-bound. */
+export const balanceBytes = (N: number, d = DH) => attnFlops(N, d) / RIDGE;
+
+/* ---- 04 · masks and reach with a global token next to the 5 × 5 sliding window ---- */
+
+/** The 5 × 5 sliding window plus one global token that reads everything and is read by everything (Longformer's pattern on the grid). */
+export function keysOf2(p: Pattern | "slideGlobal", q: number, layer = 1): number[] {
+  if (p !== "slideGlobal") return keysOf(p, q, layer);
+  if (q === GLOBAL) return Array.from({ length: G * G }, (_, i) => i);
+  return [...keysOf("slide2", q, layer), GLOBAL];
+}
+export type Pattern2 = Pattern | "slideGlobal";
+const withGlobal = (p: Pattern2) => p === "global" || p === "bigbird" || p === "slideGlobal";
+/** Which tokens hold information from the eye after `layers` layers, for the patterns of the essay figure. */
+export function reach2(p: Pattern2, layers: number): boolean[] {
+  const n = G * G + 1;
+  let got = Array.from({ length: n }, (_, i) => i === EYE16[0] * G + EYE16[1]);
+  for (let l = 1; l <= layers; l++) {
+    const prev = got;
+    got = prev.map((v, q) => v || ((q < G * G || withGlobal(p)) && keysOf2(p, q, l).some((k) => prev[k])));
+  }
+  return got;
+}
+export function layersToTail2(p: Pattern2, max = 40): number | null {
+  for (let l = 1; l <= max; l++) if (reach2(p, l)[TAIL16[0] * G + TAIL16[1]]) return l;
+  return null;
+}
+/** Scored pairs in one layer for the essay patterns, the global token's row and column included. */
+export const pairs2 = (p: Pattern2) => Array.from({ length: G * G + (withGlobal(p) ? 1 : 0) }, (_, q) => keysOf2(p, q, 1).length).reduce((a, b) => a + b, 0);
+export const hasGlobal2 = withGlobal;
+
+/* ---- 05 · the eye's shares over the 16 crop tokens, softmax against the kernel ---- */
+
+export function cropSharesAt(c: number) {
+  const q = Q_EYE.map((v) => c * v);
+  const soft = softmax(X.map((k) => score(q, k)));
+  const kern = X.map((k) => dot(phi(q), phi(k))), tot = sum(kern);
+  return { soft, kern: kern.map((v) => v / tot), outSoft: mix(soft, X), outKern: mix(kern.map((v) => v / tot), X) };
+}
+/** As c grows without bound, φ(cq) tends to [0, 1]: the kernel shares tend to the second entry of φ(k), normalised. */
+export const CROP_KERNEL_LIMIT = (() => { const y = X.map((k) => phi(k)[1]), t = sum(y); return y.map((v) => v / t); })();
+
+/* ---- 06 · decoding with a batch: weights are read once per step, each sequence reads its own cache ---- */
+
+/** Llama 2 7B has 6.74 billion parameters (6,738,415,616 in the released checkpoint). */
+export const LLAMA2_PARAMS = 6.74e9;
+export const weightBytes = LLAMA2_PARAMS * BYTES;
+export const KV_STEPS = [32, 16, 8, 4, 2, 1];
+export const DEC_BATCH = 8;
+export const DEC_CTX = 4096;
+/** Llama 2 7B's shape with h key/value heads. */
+export const withKv = (h: number): Lm => ({ ...LMS[0], kv: h });
+/** HBM bytes one decoding step reads: the weights once, plus every sequence's cache. */
+export const stepBytes = (m: Lm, n: number, batch: number) => weightBytes + batch * cacheBytes(m, n);
