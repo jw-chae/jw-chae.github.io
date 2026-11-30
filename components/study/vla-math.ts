@@ -125,25 +125,27 @@ function planFrom(w: World): Seg[] {
   return segs;
 }
 
-export type ChunkStep = { p: P; a: Act; t: number; blind: boolean };
+export type ChunkStep = { p: P; a: Act; t: number; blind: boolean; cup: P };
 export type ChunkRun = { steps: ChunkStep[]; end: P; decided: number[]; airGrasp: number[]; done: number; cupEnd: P };
 
-/** Run the demonstrator's plan, but only look at the picture every k steps; in between, play the stored actions. */
-export function chunkRun(k: number, push: boolean, maxT = 90): ChunkRun {
+/** Run the demonstrator's plan, but only look at the picture every k steps; in between, play the stored actions.
+ *  `push` moves the cup just before the picture of step PUSH_T: true moves it to PUSHED, a point moves it there. */
+export function chunkRun(k: number, push: boolean | P, maxT = 90): ChunkRun {
   const w: World = { p: [START[0], START[1]], g: 0, holding: false, cup: [RED[0], RED[1]] };
+  const to: P | null = push === true ? PUSHED : push === false ? null : push;
   let queue: Act[] = [];
   let last = -1;
   const steps: ChunkStep[] = [], decided: number[] = [], airGrasp: number[] = [];
   let done = -1;
   for (let t = 0; t < maxT; t++) {
-    if (push && t === PUSH_T && !w.holding) w.cup = [PUSHED[0], PUSHED[1]];
+    if (to && t === PUSH_T && !w.holding) w.cup = [to[0], to[1]];
     if (t % k === 0) {
       queue = rollout(w.p, planFrom(w), w.g).steps.slice(0, k).map((s) => s.a);
       decided.push(t);
       last = t;
     }
     const a = queue.shift() ?? { dx: 0, dy: 0, g: w.g };
-    steps.push({ p: [w.p[0], w.p[1]], a, t, blind: push && t >= PUSH_T && last < PUSH_T });
+    steps.push({ p: [w.p[0], w.p[1]], a, t, blind: Boolean(to) && t >= PUSH_T && last < PUSH_T, cup: [w.cup[0], w.cup[1]] });
     const before = w.g;
     w.p = [w.p[0] + a.dx, w.p[1] + a.dy];
     w.g = a.g;
@@ -250,4 +252,90 @@ export const METHODS: Method[] = [
   { key: "tok", reads: HZ, calls: HZ * 3 },
   { key: "flow", reads: 1, calls: FLOW_STEPS },
   { key: "fast", reads: 1, calls: 3 * fastQuant(10).nonzero },
+];
+
+/* ==================================================================== */
+/* Essay figures: the same scene, with the extra arithmetic they need.   */
+/* ==================================================================== */
+
+/** 01 · one demonstration is one training pair per step. */
+export const PAIRS = OVER.steps.length;
+
+/** 02 · keep giving the same answer from `from` for n steps; where does the gripper go, and does it touch the vase? */
+export function repeatPath(from: P, a: { dx: number; dy: number }, n = 9): { path: P[]; hit: number } {
+  const path: P[] = [[from[0], from[1]]];
+  for (let i = 0; i < n; i++) {
+    const q = path[path.length - 1], nq: P = [q[0] + a.dx, q[1] + a.dy];
+    path.push(nq);
+    if (hitsVase(nq)) return { path, hit: i + 1 };
+  }
+  return { path, hit: -1 };
+}
+/** The floor of the squared-error bowl: what is left at the mean, half the squared gap between the two answers. */
+export const MSE_FLOOR = mseVsDemos(A_MEAN);
+
+/** 03 · bin counts the reader can slide through, and the token row of the answer at the fork. */
+export const BIN_STEPS = [4, 8, 16, 32, 64, 128, 256];
+export const GRIP_TOK = (n = BINS) => [0, n - 1];
+
+/** 04 · the chance of staying on the demonstrations for every chunk size from 1 to the whole task. */
+export const STAY_CURVE = Array.from({ length: PAIRS }, (_, i) => stayOn(decisions(PAIRS, i + 1)));
+export const runTime = (steps: number) => steps / HZ;
+
+/** 05 · more noise draws for the picture of the flow; the over/under axis of a chunk; the exact density along it. */
+export const MANY = Array.from({ length: 40 }, (_, i) => flowSample(101 + i));
+const D_HALF = MU_OVER.map((v, i) => (v - MU_UNDER[i]) / 2);
+const D_NORM2 = D_HALF.reduce((s, v) => s + v * v, 0);
+/** Position of a chunk on the axis from the under-way (−1) through the mean (0) to the over-way (+1). */
+export const sideOf = (x: number[]) => x.reduce((s, v, i) => s + v * D_HALF[i], 0) / D_NORM2;
+/** Spread of sideOf(x_τ) around ±τ: the noise left at τ, projected on the axis. */
+export const sideSd = (tau: number) => Math.sqrt((1 - tau) ** 2 + tau * tau * S_DATA * S_DATA) / Math.sqrt(D_NORM2);
+/** Exact density of sideOf(x_τ) when x_τ = (1 − τ)ε + τA and A is one of the two ways with equal chance. */
+export function sideDensity(c: number, tau: number) {
+  const s = sideSd(tau), g = (m: number) => Math.exp(-((c - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
+  return 0.5 * g(tau) + 0.5 * g(-tau);
+}
+/** The τ after which that density has two peaks (an equal mixture of two Gaussians splits when the gap exceeds 2 sd). */
+export const SPLIT_TAU = (() => { let lo = 0, hi = 1; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (m > sideSd(m)) hi = m; else lo = m; } return (lo + hi) / 2; })();
+/** A sample's chunk at any τ: Euler moves in a straight line between its ten steps. */
+export function flowAt(s: FlowSample, tau: number) {
+  const u = Math.max(0, Math.min(1, tau)) * FLOW_STEPS, j = Math.min(FLOW_STEPS - 1, Math.floor(u)), f = u - j;
+  return s.xs[j].map((v, i) => v + (s.xs[j + 1][i] - v) * f);
+}
+/** Training mixes one noise chunk and one demonstration chunk on a straight line; the target velocity is A − ε. */
+export const mixChunk = (eps: number[], A: number[], tau: number) => eps.map((e, i) => (1 - tau) * e + tau * A[i]);
+export const TRAIN_EPS = noiseChunk(179);   // a draw whose path wanders down and left, clear of both demonstrations
+
+/** 06 · the same smooth turn recorded at a faster control rate (monotone cubic through the eight hand-set values). */
+export function resampleSig(n: number): number[] {
+  const m = SIG.length - 1, h = 1 / m;
+  const d = SIG.slice(1).map((v, i) => (v - SIG[i]) / h);
+  const tg = SIG.map((_, i) => (i === 0 ? d[0] : i === m ? d[m - 1] : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
+  return Array.from({ length: n }, (_, j) => {
+    const s = n === 1 ? 0 : j / (n - 1), i = Math.min(m - 1, Math.floor(s / h)), u = (s - i * h) / h;
+    const h00 = 2 * u ** 3 - 3 * u * u + 1, h10 = u ** 3 - 2 * u * u + u, h01 = -2 * u ** 3 + 3 * u * u, h11 = u ** 3 - u * u;
+    return h00 * SIG[i] + h10 * h * tg[i] + h01 * SIG[i + 1] + h11 * h * tg[i + 1];
+  });
+}
+export const RATES = [8, 16, 32, 64];
+export function naiveTokens(n: number) {
+  const v = resampleSig(n), tok = v.map((x) => binOf(x)), diff = tok.slice(1).map((x, i) => x - tok[i]);
+  return { v, tok, diff, maxDiff: Math.max(...diff), zeroDiff: diff.filter((x) => x === 0).length };
+}
+/** Keep only the first K cosine waves and rewrite the chunk. */
+export function partialSum(K: number) {
+  const rec = idct(SIG_DCT.map((c, k) => (k < K ? c : 0)));
+  return { rec, err: Math.max(...rec.map((v, i) => Math.abs(v - SIG[i]))) };
+}
+/** One cosine wave of the DCT, evaluated on a fine grid between the eight samples (x from −0.5 to 7.5). */
+export const basis = (k: number, x: number) => Math.sqrt((k === 0 ? 1 : 2) / SIG.length) * Math.cos((Math.PI * (2 * x + 1) * k) / (2 * SIG.length));
+export const GAMMA_STEPS = [1, 2, 5, 10, 20, 50, 100];
+
+/** 07 · one second of control in the toy: forward passes of the big model (and how many of them read a new picture), small passes. */
+export type Cost = { key: Method["key"]; big: number; reads: number; small: number; hitsVase: boolean };
+export const COSTS: Cost[] = [
+  { key: "reg", big: HZ, reads: HZ, small: 0, hitsVase: true },
+  { key: "tok", big: HZ * 3, reads: HZ, small: 0, hitsVase: false },
+  { key: "flow", big: 1, reads: 1, small: FLOW_STEPS, hitsVase: false },
+  { key: "fast", big: 3 * fastQuant(10).nonzero, reads: 1, small: 0, hitsVase: false },
 ];

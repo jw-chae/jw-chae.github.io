@@ -132,7 +132,7 @@ export const chapters: Chapter[] = [
   {
     slug: "vla", num: "18", era: "2022 · 2025", title: "VLA는 어떻게 말을 로봇의 움직임으로 바꾸나",
     desc: "사진과 지시문을 받은 모델이 집게의 다음 0.1초를 숫자 몇 개로 낸다. 위에서 내려다본 탁자 하나의 꽃병 앞 갈림길에서, 사람의 시범을 MSE로 따라 하면 왜 꽃병으로 가는지 계산하고, RT-2와 OpenVLA의 action token, ACT의 action chunk, π0의 flow matching, FAST의 압축 토큰이 각각 어떻게 한쪽 길을 고르고 무엇을 치르는지 따라간다.",
-    href: "/study/vla/", tags: ["VLA", "action chunk", "flow matching"], figures: 7,
+    href: "/study/vla/", tags: ["VLA", "action chunk", "flow matching"], figures: 14,
   },
   {
     slug: "tokens", num: "19", era: "2022 · 2025", title: "토큰을 덜 쓰면 얼마나 빨라지나: 가지치기와 합치기",

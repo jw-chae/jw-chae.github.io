@@ -1,13 +1,9 @@
 import type { Prologue, StudySection } from "./chapters";
+import { vlaEssay, vlaIntro } from "./vla-essay-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: 답이 세상을 바꾸는 모델",
-  paragraphs: [
-    "앞 챕터들의 모델은 입력을 받아 답을 한 번 내면 일이 끝났다. 사진을 받아 클래스나 bounding box를 내고, 질문을 받아 글을 쓴다. 로봇을 움직이는 모델은 다르다. 모델의 답대로 팔이 움직이면 카메라에 보이는 장면이 바뀌고, 바뀐 장면이 다음 입력이 된다. 답 하나가 빗나가면 그다음 입력부터는 학습 때 본 적 없는 장면일 수 있다.",
-    "2022년까지 로봇의 policy(정책), 곧 장면을 보고 다음 동작을 정하는 모델은 대개 로봇 자료로만 처음부터 학습했다. Google의 RT-1은 로봇 13대로 17개월 동안 모은 시범 약 13만 개로 작은 Transformer를 학습했다. 2023년의 RT-2는 방향을 바꿨다. 인터넷의 사진과 글로 이미 학습된 VLM(vision-language model), 곧 사진과 글을 함께 읽는 모델을 가져와 동작을 글처럼 토큰으로 쓰게 했다. 논문은 이런 모델을 vision-language-action 모델, 줄여 VLA라 불렀다.",
-    "그 뒤의 이야기는 동작을 어떻게 적느냐를 두고 갈렸다. 숫자를 칸으로 나눈 토큰, 여러 step을 한꺼번에 내는 chunk, 잡음에서 chunk를 만드는 flow matching, chunk를 압축한 토큰이다. 이 챕터는 넷을 차례로 따라가고 마지막에 나란히 놓는다.",
-    "장면은 하나다. 위에서 내려다본 탁자에 두 손가락 집게, 빨간 컵, 파란 컵, 접시가 있고, 집게와 빨간 컵 사이에 꽃병이 있다. 지시는 \"빨간 컵을 접시에 올려라\"다. 따라가는 것은 꽃병 앞 갈림길에서 집게가 내는 다음 한 동작이다. 다 읽고 나면 세 가지를 말할 수 있어야 한다. 사람의 시범을 평균 내는 loss가 왜 꽃병으로 가는지, 토큰과 flow matching이 각각 어떻게 둘 중 한 길을 고르는지, 한 번에 여러 동작을 내면 무엇을 얻고 무엇을 잃는지다.",
-  ],
+  title: vlaIntro.title,
+  paragraphs: vlaIntro.paragraphs,
   timeline: [
     { year: "2022", text: "RT-1, 로봇 13대의 시범 약 13만 개로 학습. 숫자마다 256칸, 3 Hz" },
     { year: "2023", text: "ACT, 사진 한 장에서 100 step짜리 action chunk. Diffusion Policy, 잡음에서 action chunk를 만듦" },
@@ -17,7 +13,7 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [
+const baseSections: StudySection[] = [
   {
     id: "policy", num: "01", kicker: "policy · 한 step",
     question: "\"빨간 컵을 접시에 올려라\"를 받은 모델은 정확히 무엇을 출력하나?",
@@ -382,14 +378,16 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = baseSections.map((s) => ({ ...s, ...(vlaEssay[s.id] ?? {}) }));
+
 export const vlaCopy = {
   title: "VLA는 어떻게 말을 로봇의 움직임으로 바꾸나",
-  sub: "로봇에게 \"빨간 컵을 접시에 올려라\"라고 하면 모델은 다음 짧은 순간의 움직임을 숫자 몇 개로 낸다. 사람의 시범을 따라 배우면, 꽃병 앞에서 위로 돈 시범과 아래로 돈 시범의 평균, 곧 꽃병으로 가는 길을 배우는 문제가 생긴다. 이 챕터는 그 갈림길 하나를 들고 RT-2와 OpenVLA의 action token, ACT의 action chunk, π0의 flow matching, FAST의 압축 토큰을 따라간 뒤, 넷을 나란히 놓고 VLA가 아직 못 하는 것을 본다.",
+  sub: vlaIntro.sub,
   prologue,
   sections,
   related: {
     title: "이 챕터와 내 연구",
-    text: "4절의 compounding error는 정책이 시범에 없던 장면 앞에 서는 순간에서 시작한다. 그 순간을 잡아내는 것은 이상 탐지와 같은 물음이다. 시범에서 모은 정상 장면의 특징을 기억해 두고, 지금 장면의 특징이 그것들과 얼마나 먼지 재면 된다. 메모리 뱅크 이상 탐지가 정상 patch의 특징을 모아 두고 가장 가까운 것까지의 거리로 결함을 찾는 것과 같은 꼴이다. 실제로 NeurIPS 2025의 SAFE는 OpenVLA, π0, π0-FAST의 내부 특징으로 실패를 미리 알아채는 법을 다뤘고, 견주는 방법으로 VLA 특징 위의 Mahalanobis 거리와 kNN 거리를 썼다. 다른 점도 있다. 결함은 사진 한 장 안의 국소적인 이상이지만 정책의 실패는 시간에 걸쳐 쌓인다. step 하나의 거리는 작아도 열 step이 조금씩 같은 쪽으로 벗어나면 일이 틀어진다.",
+    text: "04절의 compounding error는 정책이 시범에 없던 장면 앞에 서는 순간에서 시작한다. 그 순간을 잡아내는 건 결국 이상 탐지와 같은 물음이다. 시범에서 모은 정상 장면의 특징을 기억해 두고, 지금 장면의 특징이 그것들과 얼마나 먼지 재면 된다. 메모리 뱅크 이상 탐지가 정상 patch의 특징을 모아 두고 가장 가까운 것까지의 거리로 결함을 찾는 것과 같은 꼴이다. 실제로 NeurIPS 2025의 SAFE는 OpenVLA, π0, π0-FAST의 내부 특징으로 실패를 미리 알아채는 법을 다뤘고, 견주는 방법으로 VLA 특징 위의 Mahalanobis 거리와 kNN 거리를 썼다. 다른 점도 있다. 결함은 사진 한 장 안의 국소적인 이상이지만 정책의 실패는 시간에 걸쳐 쌓인다. step 하나의 거리는 작아도 열 step이 조금씩 같은 쪽으로 벗어나면 일이 틀어진다.",
     link: "/anomaly/",
     linkText: "Anomaly detection, visually →",
   },
