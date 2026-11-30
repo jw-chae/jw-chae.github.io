@@ -52,12 +52,12 @@ export const chapters: Chapter[] = [
   {
     slug: "probability", num: "02", era: "기초", title: "모델은 왜 확률을 내놓나: 분포, 베이즈, 최대우도",
     desc: "고양이 그림을 256칸으로 나누고 어두운 칸 하나를 집는다. 어둡다는 것만 알 때 귀일 확률은 얼마인지에서 출발해 softmax, 조건부 확률과 베이즈, 평균과 분산, 가우시안과 최대우도, cross-entropy와 KL까지 같은 칸들 위에서 센다.",
-    href: "/study/probability/", tags: ["probability", "Bayes", "likelihood"], figures: 8,
+    href: "/study/probability/", tags: ["probability", "Bayes", "likelihood"], figures: 16,
   },
   {
     slug: "loss", num: "03", era: "기초", title: "손실 함수는 왜 그 모양인가: cross-entropy에서 focal loss까지",
     desc: "고양이와 컵 그림 한 장에서 고양이의 클래스와 bounding box가 loss에 보태는 숫자와 그 기울기를 따라간다. cross-entropy가 왜 negative log-likelihood이고 틀린 답을 세게 미는지, 잘못 친 정답 앞의 Huber, 배경 anchor 12만 개 앞의 focal loss, label smoothing, 짝으로 배우는 triplet loss, 여러 loss 더하기까지.",
-    href: "/study/loss/", tags: ["cross-entropy", "MSE", "focal loss"], figures: 8,
+    href: "/study/loss/", tags: ["cross-entropy", "MSE", "focal loss"], figures: 14,
   },
   {
     slug: "cnn", num: "04", era: "1989 · 2012", title: "CNN은 어떻게 이미지를 보는가",
@@ -67,12 +67,12 @@ export const chapters: Chapter[] = [
   {
     slug: "resnet50", num: "05", era: "2015", title: "ResNet-50은 어떻게 50층을 쌓았나",
     desc: "깊게 쌓을수록 좋다고 믿었는데, 56층이 20층보다 못했다. \"아무것도 하지 않기\"를 기본값으로 만든 선 하나가 그것을 풀었다. 그 설계도를 처음부터 읽는다.",
-    href: "/study/resnet50/", tags: ["bottleneck", "skip connection", "BatchNorm"], figures: 11,
+    href: "/study/resnet50/", tags: ["bottleneck", "skip connection", "BatchNorm"], figures: 14,
   },
   {
     slug: "unet", num: "06", era: "2015", title: "U-Net은 왜 U자 모양인가",
     desc: "답이 한 단어가 아니라 그림이어야 할 때. 넓게 보면 경계가 뭉개지고 좁게 보면 잡음에 속는다. 줄였다가 키우고, 그 사이를 skip connection으로 이어 둘 다 얻는다.",
-    href: "/study/unet/", tags: ["segmentation", "encoder-decoder", "skip connection"], figures: 10,
+    href: "/study/unet/", tags: ["segmentation", "encoder-decoder", "skip connection"], figures: 15,
   },
   {
     slug: "transformer", num: "07", era: "2017", title: "Transformer는 어떻게 작동하는가",
@@ -82,12 +82,12 @@ export const chapters: Chapter[] = [
   {
     slug: "vit", num: "08", era: "2020 · 2023", title: "ViT는 사진을 어떻게 읽나",
     desc: "문장을 위해 만든 구조에 사진을 잘라 넣었다. patch 토큰, [CLS] 토큰, 평면에서의 자리(position embedding), 라벨 없이 학습하는 DINO, 그리고 그 토큰으로 결함을 찾는 원리까지.",
-    href: "/study/vit/", tags: ["patch token", "DINOv2", "memory bank"], figures: 9,
+    href: "/study/vit/", tags: ["patch token", "DINOv2", "memory bank"], figures: 15,
   },
   {
     slug: "llm", num: "09", era: "2018 · 2022", title: "LLM은 어떻게 글을 쓰나",
     desc: "다음에 올 토큰의 확률을 맞히는 놀이가 전부다. 토큰을 쪼개는 법, 번역기의 절반만 떼어 낸 구조, 확률에서 고르는 법, 그럴듯한 거짓말이 나오는 이유, 그리고 왜 거대해야 하는지.",
-    href: "/study/llm/", tags: ["next token", "BPE", "sampling"], figures: 9,
+    href: "/study/llm/", tags: ["next token", "BPE", "sampling"], figures: 11,
   },
   {
     slug: "diffusion", num: "10", era: "2015 · 2020", title: "Diffusion 모델은 어떻게 그림을 만드나",
@@ -117,7 +117,7 @@ export const chapters: Chapter[] = [
   {
     slug: "yolo", num: "15", era: "2016 · 2025", title: "실시간 검출은 어떻게 빨라졌나: YOLO에서 YOLOv10까지",
     desc: "사진 한 장에서 물체 여럿의 bounding box와 클래스를 한 번에 낸다. 고양이와 컵이 있는 사진 한 장으로 cell 하나가 적는 숫자, IoU와 NMS를 손으로 계산하고, YOLOv10이 label assignment를 바꿔 NMS를 없앤 방법과 latency를 줄인 설계를 따라간다.",
-    href: "/study/yolo/", tags: ["detection", "NMS", "YOLOv10"], figures: 5,
+    href: "/study/yolo/", tags: ["detection", "NMS", "YOLOv10"], figures: 12,
   },
   {
     slug: "detr", num: "16", era: "2020 · 2025", title: "NMS 없이 물체를 세는 법: DETR",
@@ -137,7 +137,7 @@ export const chapters: Chapter[] = [
   {
     slug: "tokens", num: "19", era: "2022 · 2025", title: "토큰을 덜 쓰면 얼마나 빨라지나: 가지치기와 합치기",
     desc: "토큰 수를 반으로 줄이면 계산은 대개 반쯤 준다. 무엇을 버리고 무엇을 합칠지가 남는다. [CLS]가 보는 곳으로 고르는 법, 비슷한 토큰을 평균 내는 법, 영상을 장면 단위로 끊는 법, KV cache를 층마다 다르게 줄이는 법.",
-    href: "/study/tokens/", tags: ["token pruning", "token merging", "KV cache"], figures: 7,
+    href: "/study/tokens/", tags: ["token pruning", "token merging", "KV cache"], figures: 13,
   },
   {
     slug: "attention", num: "20", era: "2019 · 2024", title: "Attention은 왜 N²이고, 어떻게 줄이나",
