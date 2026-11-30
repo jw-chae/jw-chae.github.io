@@ -2,15 +2,11 @@ import type { Prologue, StudySection } from "./chapters";
 import { tfRestSections } from "./tf-rest-copy";
 import { tfWalkSections } from "./tf-walk-copy";
 import { tfEssay } from "./tf-essay-copy";
+import { tfVoice, tfVoiceIntro } from "./tf-voice-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: 번역 한 줄을 먼저 해 보자",
-  paragraphs: [
-    "Transformer는 번역 문제에서 나왔다. 그래서 이 챕터는 구조도를 펼치기 전에 문장 하나를 번역한다. 영어 I love cats를 한국어 \"나는 고양이를 사랑한다\"로 옮긴다.",
-    "절마다 그림을 직접 끌고 눌러 보면서 읽도록 썼다. 그림 사이의 글은 짧은 해설이고, 계산 과정과 그림에서 단순화한 점은 접힌 칸에 있다. 앞의 네 절은 이 한 문장의 빈칸 하나만 따라간다. 사람이 번역할 때 어디를 읽는지 먼저 보고, 같은 빈칸을 번역기가 어떻게 채우는지, 한 번 읽어서는 무엇을 놓치는지, 그렇게 읽는 법을 어떻게 배웠는지를 차례로 본다.",
-    "그다음에 같은 문장을 그대로 들고 역사로 돌아가 부품을 하나씩 채운다. 2017년 이전에 문장을 다루던 신경망은 RNN이었다. 단어를 하나씩 차례로 읽으면서 읽은 내용을 hidden state라는 벡터 한 장에 덮어썼다. 문장이 길어지면 앞의 내용이 흐려졌고, 차례대로 읽어야 해서 계산을 동시에 할 수 없었다. 2014년에 번역문을 쓸 때마다 원문을 다시 훑어보게 하는 attention이 보조 장치로 나왔다.",
-    "2017년 Google의 연구자 여덟 명이 낸 논문 \"Attention Is All You Need\"가 한 걸음 더 갔다. 보조 장치였던 attention만 남기고 RNN을 통째로 뺐다. 이 모델은 GPU 8개로 12시간 만에 학습됐고, 당시 최고의 번역기들을 넘었다. 이미지와 LLM은 다음 두 챕터에서 이 부품들을 그대로 가져다 쓴다.",
-  ],
+  title: tfVoiceIntro.title,
+  paragraphs: tfVoiceIntro.paragraphs,
   timeline: [
     { year: "1997", text: "LSTM, 오래 기억하도록 다듬은 RNN" },
     { year: "2014", text: "RNN 두 개로 번역. 같은 해 attention이 보조 장치로 등장" },
@@ -19,11 +15,11 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [...tfWalkSections, ...tfRestSections].map((s) => ({ ...s, ...(tfEssay[s.id] ?? {}) }));
+const sections: StudySection[] = [...tfWalkSections, ...tfRestSections].map((s) => ({ ...s, ...(tfEssay[s.id] ?? {}), ...(tfVoice[s.id] ?? {}) }));
 
 export const tfCopy = {
   title: "Transformer는 어떻게 작동하는가",
-  sub: "Transformer는 입력을 토큰이라는 조각들로 나누고, 토큰마다 \"다른 토큰 중 누구를 얼마나 참고할지\"를 스스로 정하게 하는 구조다. 2017년에 번역을 위해 만들어졌고, 지금은 글과 그림과 소리를 다루는 거의 모든 모델의 뼈대다. 이 챕터는 그 구조만을, 부품 하나하나가 왜 필요했는지와 함께 열네 개의 질문으로 따라간다. 앞의 네 절은 짧은 문장 하나의 빈칸을 따라가고, 뒤의 열 절은 같은 문장에 부품을 하나씩 채운다.",
+  sub: tfVoiceIntro.sub,
   prologue,
   sections,
   ui: {

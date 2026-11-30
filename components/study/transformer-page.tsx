@@ -3,10 +3,9 @@
 import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { tfCopy as t } from "./tf-copy";
-import { tfDoubts } from "./tf-doubts";
-import { tfWalkDoubts } from "./tf-walk-copy";
+import { tfVoiceDoubts } from "./tf-voice-doubts";
 import { LearnScene, TranslateScene, TwoHeadScene } from "./tf-walk-scenes";
-import { DotFig, PickFig, ScoreFig, ShareFig, ValueFig } from "./attn-figs";
+import { DotFig, PickFig, ScoreFig, ShareFig, ValueFig } from "./tf-figs-where";
 import { HandFig, LearnFig, RnnFig, TwoHeadFig } from "./tf-figs-a";
 import { ClockFig, EmbedFig, HeadSplitFig, LinearMapFig, OrderFig, SelfFig } from "./tf-figs-b";
 import { EncDecFig, LayerNormFig, MaskFig, MlpFig, OutputFig, ResidualFig } from "./tf-figs-c";
@@ -52,5 +51,5 @@ const scenes: Record<string, () => ReactNode> = {
 };
 
 export function TransformerPage() {
-  return <ChapterPage slug="transformer" title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={{ ...tfWalkDoubts, ...tfDoubts }} />;
+  return <ChapterPage slug="transformer" title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={tfVoiceDoubts} />;
 }

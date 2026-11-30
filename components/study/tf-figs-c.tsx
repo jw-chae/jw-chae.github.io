@@ -351,8 +351,8 @@ export function OutputFig() {
     const g = F.reduce ? 1 : ease((t - P.t0) / 0.6), zz = z.map((v, i) => lerp(P.z[i], v, g));
     if (g >= 1) P.z = [...z];
     const p = softmax(zz), wide = w >= 620, n = T.cands.length;
-    const lx = wide ? 120 : 84, lw = wide ? w * 0.3 : (w - lx - 20) / 2 - 6, px = lx + lw + (wide ? 36 : 12), pw = wide ? w * 0.2 : lw, rh = wide ? 40 : 36, y0 = 52;
-    tag(ctx, T.logit, lx + lw / 2, 22, INK, 13, "center", 800);
+    const lx = wide ? 120 : 76, lw = wide ? w * 0.3 : (w - lx - 64) / 2 - 4, px = lx + lw + (wide ? 36 : 10), pw = wide ? w * 0.2 : lw, rh = wide ? 40 : 36, y0 = 52;
+    tag(ctx, wide ? T.logit : "logit", lx + lw / 2, 22, INK, 13, "center", 800);
     tag(ctx, T.prob, px + pw / 2, 22, INK, 13, "center", 800);
     const zk = lw / 2 / 3;
     T.cands.forEach((c, i) => {
@@ -366,9 +366,9 @@ export function OutputFig() {
       const grad = p[i] - (ans ? 1 : 0), end = mid + (zz[i] - grad) * zk;
       if (Math.abs(grad) > 0.01) vec(ctx, plane(0, 0, w, h, [0, w, 0, h]), [mid + zz[i] * zk, h - (y + rh / 2 - 4)], [end, h - (y + rh / 2 - 4)], ans ? COL.win : COL.neg, 2);
       hbar(ctx, px, y + 6, pw, rh - 18, p[i], ans ? COL.win : rgba(COL.q, 0.75));
-      text(ctx, pct(p[i]), px + pw + 8, y + rh / 2 - 4, ans ? COL.win : INK, 12, "left", ans ? 800 : 600);
+      text(ctx, pct(p[i]), px + pw + 6, y + rh / 2 - 4, ans ? COL.win : INK, 12, "left", ans ? 800 : 600);
     });
-    text(ctx, T.gradNote, lx, y0 + n * rh + 6, MUTED, 12, "left", 600);
+    if (wide) text(ctx, T.gradNote, lx, y0 + n * rh + 6, MUTED, 12, "left", 600);
     // loss so far
     const loss = -Math.log(p[OUT_ANSWER]);
     if (wide) {
