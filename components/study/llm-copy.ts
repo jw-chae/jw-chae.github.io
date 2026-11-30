@@ -1,15 +1,9 @@
 import type { Prologue, StudySection } from "./chapters";
+import { llmEssay, llmIntro } from "./llm-essay-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: 다음에 올 글자를 맞히는 놀이",
-  paragraphs: [
-    "1948년 Claude Shannon은 통신 이론을 만들던 중에 이상한 실험을 했다. 영어 책에서 \"어떤 글자 다음에 어떤 글자가 얼마나 자주 오는지\"를 세었다. 그리고 그 횟수대로 주사위를 던져 글자를 하나씩 이어 붙였다. 나온 것은 뜻은 없지만 영어처럼 보이는 글이었다. 앞의 글자를 둘, 셋으로 늘려 볼수록 더 영어 같아졌다.",
-    "이 실험에 LLM의 뼈대가 들어 있다. 글을 쓰는 기계에게 필요한 것은 \"지금까지의 글 다음에 무엇이 올 확률이 얼마인가\" 하나다. 그 확률대로 하나를 뽑아 붙이고, 다시 묻고, 또 붙이면 글이 된다.",
-    "문제는 횟수를 세는 방법으로는 앞의 몇 단어밖에 볼 수 없다는 것이다. 앞의 다섯 단어를 보려 해도 가능한 조합이 너무 많아서 대부분은 책에 한 번도 나오지 않는다. 2003년 Bengio가 횟수표 대신 신경망으로 그 확률을 계산하는 방법을 냈고, 이후 RNN이 그 자리를 맡았다. RNN은 단어를 하나씩 읽으며 읽은 내용을 hidden state라는 벡터 한 장에 덮어쓰는 신경망이다. Transformer 챕터에서 본 대로, 앞쪽 단어의 흔적이 단어를 하나 지날 때마다 곱으로 줄어서 먼 앞을 잘 기억하지 못했다.",
-    "2018년 OpenAI는 2017년 번역기에서 번역문을 쓰는 쪽(decoder) 절반만 떼어 냈다. 그리고 번역 대신 \"책 7천 권에서 다음 단어 맞히기\"를 시켰다. 이것이 GPT다. Transformer는 attention으로 수백 단어 앞까지 직접 볼 수 있었고, 단어마다 차례를 기다리지 않으니 큰 데이터로 학습할 수 있었다. 2019년의 GPT-2는 크기를 10배 넘게 키웠더니 그럴듯한 기사를 써냈다. 2020년의 GPT-3은 다시 100배 넘게 키웠더니, 예시 몇 개만 보여 주면 배운 적 없는 일도 해냈다.",
-    "2022년 말 ChatGPT가 나오면서 이 구조는 모두의 도구가 됐다. 뼈대는 그대로다. 다음 토큰의 확률을 내는 Transformer다. 이 챕터는 그 한 문장이 실제로 무엇을 뜻하는지를 짧은 문장 하나의 빈칸 하나를 붙들고 아홉 개의 질문으로 따라간다. 절마다 맨 앞의 \"먼저 큰 그림\"에 답을 먼저 적었다.",
-    "다 읽고 나면 LLM이 한 자리에서 내놓는 것이 무엇인지, 그 확률을 어떻게 배웠는지, temperature 같은 손잡이가 무엇을 바꾸는지, 틀린 말이 왜 자신 있게 나오는지를 같은 빈칸 위에서 설명할 수 있다.",
-  ],
+  title: llmIntro.title,
+  paragraphs: llmIntro.paragraphs,
   timeline: [
     { year: "1948", text: "Shannon, 다음 글자의 횟수로 글을 만들어 봄" },
     { year: "2003", text: "횟수표 대신 신경망으로 다음 단어의 확률을 계산" },
@@ -19,7 +13,7 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [
+const oldSections: StudySection[] = [
   {
     id: "blank", num: "01", kicker: "빈칸 하나",
     question: "\"다음 토큰을 예측한다\"는 것은 무엇을 넣고 무엇이 나오는 일인가?",
@@ -538,9 +532,11 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = oldSections.map((x) => ({ ...x, ...(llmEssay[x.id] ?? {}) }));
+
 export const llmCopy = {
   title: "LLM은 어떻게 글을 쓰나",
-  sub: "LLM(거대 언어 모델)은 지금까지의 글을 보고 다음에 올 토큰의 확률을 내는 Transformer다. 그 확률에서 하나를 골라 붙이고, 다시 묻고, 또 붙이는 것이 글쓰기의 전부다. 이 챕터는 짧은 문장 하나의 빈칸 하나를 끝까지 따라간다. 무엇이 들어가고 무엇이 나오는지, 그 숫자는 어떻게 배웠는지, 거기서 어떻게 글이 되는지를 아홉 개의 질문으로 본다.",
+  sub: llmIntro.sub,
   prologue,
   sections,
   ui: {

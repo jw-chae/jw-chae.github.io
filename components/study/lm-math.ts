@@ -193,7 +193,99 @@ export function bpeEncode(word: string, merges: [string, string][]): string[] {
   return pieces;
 }
 
+/* ---- essay additions: longer contexts, the evidence behind a row, training curves, sampling, sentences ---- */
+
+const MODEL_CACHE: Record<number, NGram> = { ...MODELS };
+/** The n-gram model that reads the last k tokens (k = 1 … 4), built once. */
+export function modelK(k: number): NGram {
+  if (!MODEL_CACHE[k]) MODEL_CACHE[k] = buildModel(k);
+  return MODEL_CACHE[k];
+}
+
+/** Every place in the corpus where the last k tokens of `history` occur: the sentence and the index of the token that follows. */
+export function contextHits(k: number, history: string[]): { sentence: number; at: number }[] {
+  const padded = [...new Array<string>(k).fill(START), ...history];
+  const key = padded.slice(padded.length - k).join(" ");
+  const out: { sentence: number; at: number }[] = [];
+  CORPUS.forEach((sent, si) => {
+    const toks = [...new Array<string>(k).fill(START), ...sent];
+    for (let i = k; i < toks.length; i++) if (toks.slice(i - k, i).join(" ") === key) out.push({ sentence: si, at: i - k });
+  });
+  return out;
+}
+
+export type Curve = { prev: string; answers: string[]; share: number[]; probs: number[][]; loss: number[]; floor: number };
+/** Gradient descent on one row of logits for the context "… prev", recorded at every step from 0 to `last`. */
+export function trainCurve(prev: string, last = 3000, lr = 1): Curve {
+  const answers = problemsAfter(prev).map((q) => q.answer);
+  const idx = answers.map((a) => VOCAB.indexOf(a));
+  const share = VOCAB.map((_, k) => idx.filter((a) => a === k).length / idx.length);
+  let z = VOCAB.map(() => 0);
+  const probs: number[][] = [], loss: number[] = [];
+  for (let t = 0; t <= last; t++) {
+    const m = Math.max(...z), e = z.map((v) => Math.exp(v - m)), sum = e.reduce((a, b) => a + b, 0), p = e.map((v) => v / sum);
+    probs.push(p);
+    loss.push(idx.reduce((a, k) => a - Math.log(p[k]), 0) / idx.length);
+    z = z.map((v, k) => v - lr * (p[k] - share[k]));
+  }
+  const floor = -share.reduce((a, s) => a + (s > 0 ? s * Math.log(s) : 0), 0);
+  return { prev, answers, share, probs, loss, floor };
+}
+
+/** Logits (log-probabilities) of a distribution, so temperature can divide them. */
+export const logits = (p: number[]) => p.map((v) => Math.log(Math.max(v, 1e-300)));
+
+/** softmax(z / T), then keep the k largest and renormalise. */
+export function temper(p: number[], T: number, k: number): number[] {
+  const z = logits(p).map((v) => v / T), m = Math.max(...z);
+  const e = z.map((v) => Math.exp(v - m));
+  const order = e.map((_, i) => i).sort((a, b) => e[b] - e[a] || a - b), keep = new Set(order.slice(0, Math.max(1, k)));
+  const kept = e.map((v, i) => (keep.has(i) ? v : 0)), s = kept.reduce((a, b) => a + b, 0);
+  return kept.map((v) => v / s);
+}
+
+/** Inverse-CDF sampling: the index whose slice of [0, 1) contains u. */
+export function drawIndex(p: number[], u: number): number {
+  let acc = 0;
+  for (let i = 0; i < p.length; i++) { acc += p[i]; if (u < acc) return i; }
+  for (let i = p.length - 1; i >= 0; i--) if (p[i] > 0) return i;
+  return 0;
+}
+
+/** A reproducible stream of uniform numbers. */
+export function uniforms(n: number, seed: number): number[] {
+  const r = mulberry(seed);
+  return Array.from({ length: n }, () => r());
+}
+export const rng = (seed: number) => mulberry(seed);
+
+/** Probability that the k-token model writes exactly this sentence (ending in "."). */
+export function sentenceProb(k: number, sent: string[]): number {
+  let p = 1;
+  for (let i = 0; i < sent.length; i++) p *= nextDist(modelK(k), sent.slice(0, i)).find((e) => e.token === sent[i])?.p ?? 0;
+  return p;
+}
+
+/** Share of all sentences the k-token model writes that are one of the fourteen it read. */
+export const corpusShare = (k: number) => CORPUS.reduce((a, s) => a + sentenceProb(k, s), 0);
+
+export const inCorpus = (toks: string[]) => CORPUS.some((c) => c.join(" ") === toks.join(" "));
+
+/* ---- the scaling law of Kaplan et al. (2020): test loss of a model trained to convergence vs. non-embedding parameters ---- */
+
+export const KAPLAN = { Nc: 8.8e13, alpha: 0.076, fitLo: 768, fitHi: 1.5e9 };
+export const kaplanLoss = (N: number) => Math.pow(KAPLAN.Nc / N, KAPLAN.alpha);
+
 /* ---- parameter counts of well-known models (from their papers) ---- */
+
+export const SIZE_MARKS: { name: string; params: number }[] = [
+  { name: "Transformer", params: 65e6 },
+  { name: "DINOv2 ViT-B", params: 86e6 },
+  { name: "GPT-1", params: 117e6 },
+  { name: "BERT-large", params: 340e6 },
+  { name: "GPT-2", params: 1.5e9 },
+  { name: "GPT-3", params: 175e9 },
+];
 
 export const MODEL_SIZES: { name: string; year: number; params: number; note: string }[] = [
   { name: "Transformer (base)", year: 2017, params: 65e6, note: "번역" },
