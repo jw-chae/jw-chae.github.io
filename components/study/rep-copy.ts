@@ -1,19 +1,14 @@
 import type { Prologue, StudySection } from "./chapters";
+import { repEssay, repIntro } from "./rep-essay-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: 계산은 거의 같은데 branch가 많으면 느리다",
-  paragraphs: [
-    "모델이 빠른지는 FLOPs(곱셈과 덧셈의 횟수)가 아니라 latency(입력 하나에 실제로 걸리는 시간)로 재야 한다. 둘이 어긋나는 가장 흔한 이유는 memory traffic이다. 계산은 금방 끝나는데, 그 계산에 쓸 feature map을 메모리에서 읽어 오고 결과를 다시 써 두는 데 시간이 더 드는 단계가 있다. 효율 챕터가 이것을 손으로 정한 장치에서 셌다. 이 챕터는 그 어긋남이 가장 선명한 경우 하나를 끝까지 판다. branch(갈래)가 여럿인 블록이다.",
-    "2014년의 VGG는 3×3 conv와 ReLU만 한 줄로 쌓았다. 구조가 단순하고 GPU에서 빠르지만, 깊게 쌓을수록 학습이 어려웠다. 2015년의 ResNet은 블록을 건너뛰는 shortcut branch를 더해 깊은 망을 학습시켰다. 대신 추론(inference), 곧 학습이 끝난 모델을 실제로 쓸 때도 branch가 남는다. branch마다 따로 계산하고, 결과를 더할 때까지 입력을 메모리에 들고 있어야 한다.",
-    "2021년 칭화대와 MEGVII의 Xiaohan Ding, Guiguang Ding 등이 낸 RepVGG는 둘을 떼어 놓았다. 학습 때는 branch가 셋인 블록을 쓰고, 학습이 끝나면 그 블록을 3×3 conv 하나로 바꿔 추론한다. 바꾼 뒤의 망은 모든 입력에 똑같은 출력을 낸다. 한 구조의 가중치를 다른 구조의 가중치로 옮겨 적는다는 뜻에서 이 방법을 structural reparameterization(구조적 재매개변수화)이라 부른다.",
-    "같은 그룹은 이 생각을 이어 갔다. RepViT는 mobile용 CNN의 depthwise conv에, PBConv는 3×3 안의 가운데가 아닌 자리에 같은 합치기를 썼다. LSNet은 입력에 따라 kernel이 바뀌는 연산을 넣었고, 그 부분은 더는 합쳐지지 않는다. 이 셋은 마지막 두 절에서 짧게 본다.",
-    "다 읽고 나면 세 가지를 말할 수 있어야 한다. branch 셋이 어떻게 숫자 하나 틀리지 않고 kernel 하나가 되는지, 그것이 FLOPs가 아니라 무엇을 줄여서 빠른지, 같은 함수인데 왜 굳이 branch를 둔 모양으로 학습하는지다. 들고 갈 것은 가로세로 5픽셀짜리 흑백 사진 한 장과 branch 셋짜리 블록 하나다. 계산으로 정확히 같은 것과 실험으로 보고된 것은 끝까지 나눠 둔다.",
-  ],
+  title: repIntro.title,
+  paragraphs: repIntro.paragraphs,
   timeline: [
     { year: "2014", text: "VGG, 3×3 conv와 ReLU만 한 줄로 쌓음" },
-    { year: "2015", text: "ResNet, shortcut branch로 깊은 망을 학습. 추론 때도 branch가 남음" },
+    { year: "2015", text: "ResNet, shortcut branch로 깊은 망을 학습. 쓸 때도 branch가 남음" },
     { year: "2019", text: "ACNet, 가로와 세로로 긴 kernel branch를 붙였다가 하나로 합침" },
-    { year: "2021", text: "RepVGG, 학습 때는 branch 셋, 추론 때는 3×3 conv 하나" },
+    { year: "2021", text: "RepVGG, 학습 때는 branch 셋, 쓸 때는 3×3 conv 하나" },
     { year: "2023", text: "RepViT, mobile CNN의 depthwise conv에 같은 방법. 학회 발표는 이듬해" },
     { year: "2025", text: "PBConv는 작은 kernel의 자리를, LSNet은 입력에 따라 바뀌는 kernel을" },
   ],
@@ -413,9 +408,9 @@ const sections: StudySection[] = [
 
 export const repCopy = {
   title: "학습할 때와 쓸 때 모양이 다른 모델: RepVGG에서 LSNet까지",
-  sub: "학습할 때는 branch가 여럿인 블록으로 배우고, 추론할 때는 그 블록을 3×3 conv 하나로 바꿔 돌린다. 바꾸기 전과 후의 출력은 숫자 하나 다르지 않다. 이 챕터는 5×5 사진 한 장과 branch 셋짜리 블록 하나로 branch 합치기와 BatchNorm folding을 손으로 한 뒤, 대표로 RepVGG를 깊게 읽는다. 왜 빨라지는지와 왜 굳이 branch로 학습하는지다. 끝으로 같은 합치기를 mobile과 다른 자리로 넓힌 RepViT와 PBConv, 자리마다 kernel이 달라져 더는 합칠 수 없는 LSNet을 짧게 본다.",
+  sub: repIntro.sub,
   prologue,
-  sections,
+  sections: sections.map((s) => ({ ...s, ...(repEssay[s.id] ?? {}) })),
   ui: {
     common: { input: "입력 x", window: "3×3 창", kernel: "kernel", out: "출력 feature map", center: "가운데", value: "값", same: "같음", step: "단계", paper: "논문이 보고한 값", hand: "손으로 정한 값" },
     branches: {

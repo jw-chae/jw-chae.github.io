@@ -319,3 +319,106 @@ export const PAPER = {
     searchShare: [1, 10],
   },
 } as const;
+
+/* ==================================================================== */
+/* Essay figures (rep-figs-a / rep-figs-b). Same running example.          */
+/* ==================================================================== */
+
+/* ---- 01 · what the branches cost at inference: a hand-set device, roofline timing ---- */
+
+/** Hand-set device: multiply-adds per second, memory bandwidth in bytes per second, bytes per number (fp32). */
+export const DEVICE = { mac: 10e12, bw: 500e9, bytes: 4 };
+/** Feature map side for the cost figure (one 56×56 map, batch 1). */
+export const FMAP = 56;
+export const CHANNELS = [16, 32, 64, 128, 256, 512];
+
+export type OpKey = "conv3" | "conv1" | "add" | "merged";
+export type OpCost = { key: OpKey; macs: number; bytes: number; tc: number; tm: number; t: number; reads: number; writes: number };
+/** One kernel launch: time is the larger of compute time and memory time (roofline). Times in microseconds. */
+function op(key: OpKey, macs: number, numbers: number, reads: number, writes: number): OpCost {
+  const bytes = numbers * DEVICE.bytes, tc = (macs / DEVICE.mac) * 1e6, tm = (bytes / DEVICE.bw) * 1e6;
+  return { key, macs, bytes, tc, tm, t: Math.max(tc, tm), reads, writes };
+}
+/** The block run as trained (3×3 conv, 1×1 conv, then one add that also reads the identity) versus merged into one 3×3 conv.
+ *  BatchNorm is taken as already folded and ReLU as fused into the last kernel in both shapes. `dw`: depthwise convs. */
+export function blockCost(C: number, dw = false) {
+  const M = FMAP * FMAP * C, hw = FMAP * FMAP;
+  const w3 = dw ? 9 * C : 9 * C * C, w1 = dw ? C : C * C;
+  const conv3 = op("conv3", hw * w3, 2 * M + w3, 1, 1);
+  const conv1 = op("conv1", hw * w1, 2 * M + w1, 1, 1);
+  const add = op("add", 0, 4 * M, 3, 1);
+  const merged = op("merged", hw * w3, 2 * M + w3, 1, 1);
+  const branch = [conv3, conv1, add];
+  const tB = branch.reduce((s, o) => s + o.t, 0), tM = merged.t;
+  const macB = conv3.macs + conv1.macs, macM = merged.macs;
+  return { branch, merged: [merged], tB, tM, macB, macM, mapsB: branch.reduce((s, o) => s + o.reads + o.writes, 0), mapsM: 2 };
+}
+
+/* ---- 02 · editable kernels: the branch sum and the merged kernel, position by position ---- */
+
+export const relu = (v: number) => Math.max(0, v);
+/** Output of the three branches computed separately; `reluIn` puts a ReLU inside the 3×3 branch before the add. */
+export const branchSumMap = (k3: Grid, k1: number, reluIn = false, x: Grid = X): Grid => {
+  const m3 = convMap(x, k3, 1, 1);
+  return x.map((row, r) => row.map((v, c) => (reluIn ? relu(m3[r][c]) : m3[r][c]) + k1 * v + v));
+};
+export const mergedKernel = (k3: Grid, k1: number): Grid => addG(addG(k3, padTo3([[k1]], 0, 0)), ID_PAD);
+export const mergedMap = (k3: Grid, k1: number, x: Grid = X): Grid => convMap(x, mergedKernel(k3, k1), 1, 1);
+
+/* ---- 03 · BatchNorm folding on the 3×3 branch, and BatchNorm while training ---- */
+
+export const B3_CENTER = B3_MAP[CENTER[0]][CENTER[1]];
+/** Both ways at the centre: conv then BatchNorm, and the folded kernel plus bias. */
+export function foldCentre(b: Bn) {
+  const a = foldScale(b), bias = foldBias(b);
+  const viaBn = bnApply(B3_CENTER, b), folded = convAt(X, scaleG(K3, a), 1, 1, CENTER[0], CENTER[1]);
+  return { a, bias, viaBn, folded, viaFold: folded + bias };
+}
+/** The other image of the batch made brighter or darker by `shift` (every pixel + shift). */
+export const otherShifted = (shift: number): Grid => OTHER_A.map((row) => row.map((v) => v + shift));
+export const B3_OTHER = (shift: number): Grid => convMap(otherShifted(shift), K3, 1, 1);
+
+/* ---- 05 · two coordinates of the kernel: the centre and the top middle; the other seven held at the target ---- */
+
+export const SLICE_A: [number, number] = [1, 1];
+export const SLICE_B: [number, number] = [0, 1];
+export const sliceKernel = (a: number, b: number): Grid => K_TARGET.map((row, i) => row.map((v, j) => (i === SLICE_A[0] && j === SLICE_A[1] ? a : i === SLICE_B[0] && j === SLICE_B[1] ? b : v)));
+export const sliceLoss = (a: number, b: number) => lossGrad(sliceKernel(a, b)).loss;
+export type SlicePt = { a: number; b: number; loss: number };
+/** Gradient descent in the slice. Merged: one number per cell. Branches: the centre is the 3×3 branch's centre plus the 1×1 number,
+ *  both get the same gradient, so the centre moves twice per step. */
+export function slicePath(a0: number, b0: number, steps: number, branch: boolean, lr = LR): SlicePt[] {
+  let a = a0, b = b0;
+  const out: SlicePt[] = [];
+  for (let t = 0; t <= steps; t++) {
+    const { loss, g } = lossGrad(sliceKernel(a, b));
+    out.push({ a, b, loss });
+    a -= lr * g[SLICE_A[0]][SLICE_A[1]] * (branch ? 2 : 1);
+    b -= lr * g[SLICE_B[0]][SLICE_B[1]];
+  }
+  return out;
+}
+export const SLICE_START: [number, number] = [-1, 3];
+
+/* ---- 06 · a small kernel at any offset: inside the 3×3 window it merges into a 3×3, outside it needs a 5×5 ---- */
+
+/** pt, pl: rows above and columns left of the output position where the small window starts. */
+export function placeSmall(k: Grid, pt: number, pl: number, r = CENTER[0], c = CENTER[1]) {
+  const kh = k.length, kw = k[0].length;
+  const inside = pt <= 1 && pt >= kh - 2 && pl <= 1 && pl >= kw - 2;
+  const size = inside ? 3 : 5, off = inside ? 1 : 2;
+  const merged = zeros(size, size);
+  K3.forEach((row, u) => row.forEach((w, v) => { merged[u + off - 1][v + off - 1] += w; }));
+  k.forEach((row, u) => row.forEach((w, v) => { merged[off - pt + u][off - pl + v] += w; }));
+  const sepMap = addG(B3_MAP, convMap(X, k, pt, pl)), oneMap = convMap(X, merged, off, off);
+  return { inside, size, merged, base: B3_MAP[r][c], branch: convAt(X, k, pt, pl, r, c), sep: sepMap[r][c], one: oneMap[r][c], gap: maxAbs(addG(oneMap, sepMap, -1)) };
+}
+export const SMALL_SHAPES: Grid[] = [[[2]], [[1, -1, 1]], [[1], [1], [-1]], [[1, 1], [-1, 1]]];
+
+/* ---- 07 · the toy LS weights under a whole-image scale ---- */
+
+export function lsScale(s: number) {
+  const x = scaleG(X, s);
+  return { fixed: convAt(x, K3, 1, 1, CENTER[0], CENTER[1]), ls: lsAt(x, CENTER[0], CENTER[1]), w: lsWeights(x, CENTER[0], CENTER[1])[LS_CELL[0]][LS_CELL[1]] };
+}
+export const withPixel = (r: number, c: number, v: number): Grid => X.map((row, i) => row.map((u, j) => (i === r && j === c ? v : u)));
