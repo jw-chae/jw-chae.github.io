@@ -1,4 +1,5 @@
 import type { Prologue, StudySection } from "./chapters";
+import { effEssay, effIntro, effRelated } from "./eff-essay-copy";
 
 const prologue: Prologue = {
   title: "이야기의 시작: \"빠르다\"를 숫자 하나로 적고 싶었다",
@@ -470,17 +471,15 @@ const sections: StudySection[] = [
   },
 ];
 
+/** The essay overlay (eff-essay-copy.ts) is merged over the older walk-form sections by id. */
+const essaySections: StudySection[] = sections.map((s) => ({ ...s, ...(effEssay[s.id] ?? {}) }));
+
 export const effCopy = {
   title: "빠른 모델은 무엇으로 재나",
-  sub: "파라미터 수, FLOPs, memory traffic, latency, throughput은 서로 다른 숫자이고 자주 어긋난다. 이 챕터는 ResNet-50의 3×3 conv 하나를 직접 세고, 설명을 위해 손으로 정한 장치에서 시간을 계산한 뒤, 한 번에 하나씩 바꿔 가며 곱셈이 적은데 느린 경우가 왜 생기는지 따라간다. 그 말로 RepViT와 YOLOv10의 표를 읽는다.",
-  prologue,
-  sections,
-  related: {
-    title: "이 챕터와 내 연구",
-    text: "메모리 기반 이상 탐지는 사진의 patch마다 memory bank에 저장된 정상 patch 전부와 거리를 잰다. 이 챕터의 말로 하면 bank는 가중치와 같은 자리에 있다. 쓸 때마다 창고에서 가져와야 하는 고정된 숫자다. patch 하나만 비교하면 bank의 숫자 하나를 가져와 MAC 한 번을 하니 arithmetic intensity가 약 1이고, 이 챕터의 장치에서는 memory-bound다. 사진 한 장의 patch 784개를 한꺼번에 비교하면 같은 bank를 한 번 가져와 784번 쓴다. bank에 patch 16,384개를 두고 patch마다 숫자 1,024개라고 손으로 정하면 arithmetic intensity가 약 750으로 올라 compute-bound가 된다. 05절의 batch와 같은 이야기다. coreset으로 bank를 줄이는 것은 모델을 줄이는 일처럼 보이지만, 실제로 아끼는 것은 질의마다의 memory traffic과 MACs다.",
-    link: "/anomaly/",
-    linkText: "Anomaly detection, visually →",
-  },
+  sub: effIntro.sub,
+  prologue: { ...prologue, title: effIntro.title, paragraphs: effIntro.paragraphs },
+  sections: essaySections,
+  related: effRelated,
   ui: {
     count: {
       step: "단계", steps: ["파라미터", "출력 하나", "전부"], vary: "바꿔 보기", variants: ["원래", "해상도 절반", "채널 두 배", "1×1 커널"],

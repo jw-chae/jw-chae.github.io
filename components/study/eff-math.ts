@@ -192,3 +192,38 @@ export function bankIntensity(q: number, N: number, d: number) {
   const flops = 2 * q * N * d, bytes = BYTES * (N * d + q * d + q);
   return flops / bytes;
 }
+
+/* ---- essay figures: the numbers the canvases draw ---- */
+
+/** 01 · the running conv at another map size: parameters stay, positions and MACs follow H². */
+export const H_MIN = 14, H_MAX = 112;
+export function countAt(H: number, C = 64, k = 3) {
+  const params = k * k * C * C, positions = H * H;
+  return { params, positions, perPos: params, macs: params * positions, flops: 2 * params * positions, perOut: k * k * C };
+}
+/** One change at a time, as a rectangle: width = parameters, height = positions, area = MACs. */
+export const AREA = VARIANTS.map((s) => ({ name: s.name, params: s.weights, positions: s.macs / s.weights, macs: s.macs }));
+
+/** 02 · roofline: the FLOP/s a step of intensity I can reach, and the time its FLOPs take there (µs). */
+export const roof = (I: number, d: Device = DEVICE) => Math.min(d.peak, d.bw * I);
+export const roofTime = (flops: number, I: number, d: Device = DEVICE) => (flops / roof(I, d)) * 1e6;
+export const BW_MIN = 10, BW_MAX = 80;
+
+/** 03 · multiply-adds behind one number: a 3×3×64 brick, a 3×3 patch on one channel, a 1×1×64 needle. */
+export const PER_NUMBER = { std: 3 * 3 * 64, dw: 3 * 3, pw: 64 };
+
+/** 04 · the 3×3 conv in the middle of a bottleneck block of each ResNet-50 stage (stride 1, map keeps its size). */
+export const STAGE_SIDE = [56, 28, 14, 7];
+export const STAGE_C = [64, 128, 256, 512];
+export const STAGES: Step[] = STAGE_SIDE.map((H, i) => conv(`layer${i + 1}`, H, STAGE_C[i], STAGE_C[i], 3));
+export const STAGE_COST = STAGES.map((s) => cost(s));
+/** Ratios to layer1: parameters, MACs, activation bytes, time. */
+export const STAGE_RATIO = STAGES.map((s, i) => ({
+  params: s.weights / STAGES[0].weights, macs: s.macs / STAGES[0].macs,
+  acts: STAGE_COST[i].aBytes / STAGE_COST[0].aBytes, time: STAGE_COST[i].time / STAGE_COST[0].time,
+  uses: STAGE_SIDE[i] * STAGE_SIDE[i],
+}));
+
+/** 05 · batch 1..16 on both layers. */
+export const N_MAX = 16;
+export const BATCH_ALL = [L1, L4].map((s) => Array.from({ length: N_MAX }, (_, i) => batchRow(s, i + 1)));

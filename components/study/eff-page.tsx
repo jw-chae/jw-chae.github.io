@@ -4,18 +4,25 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { effCopy as t } from "./eff-copy";
 import { effDoubts } from "./eff-doubts";
-import { BytesScene, CountScene, SeparableScene, TwinScene } from "./eff-scenes";
-import { BatchScene, BranchScene, RepvitScene, YoloScene } from "./eff-scenes2";
+import { AnatomyFig, AreaFig, RaceFig, RoofFig, SepBarsFig, SepRoofFig, SweepFig } from "./eff-figs-a";
+import { BranchFig, CurveFig, LanesFig, RepFig, StagesFig, YoloOffsetFig, YoloPairFig } from "./eff-figs-b";
 
+/** Essay figures, keyed "<section>:<name>" as the essay blocks in eff-essay-copy.ts name them. */
 const scenes: Record<string, () => ReactNode> = {
-  count: () => <CountScene />,
-  bytes: () => <BytesScene />,
-  separable: () => <SeparableScene />,
-  twin: () => <TwinScene />,
-  batch: () => <BatchScene />,
-  repvit: () => <RepvitScene />,
-  yolov10: () => <YoloScene />,
-  branch: () => <BranchScene />,
+  "count:sweep": () => <SweepFig />,
+  "count:area": () => <AreaFig />,
+  "bytes:race": () => <RaceFig />,
+  "bytes:roof": () => <RoofFig />,
+  "separable:anatomy": () => <AnatomyFig />,
+  "separable:bars": () => <SepBarsFig />,
+  "separable:roof": () => <SepRoofFig />,
+  "twin:stages": () => <StagesFig />,
+  "batch:lanes": () => <LanesFig />,
+  "batch:curve": () => <CurveFig />,
+  "repvit:scatter": () => <RepFig />,
+  "yolov10:pair": () => <YoloPairFig />,
+  "yolov10:offset": () => <YoloOffsetFig />,
+  "branch:steps": () => <BranchFig />,
 };
 
 export function EfficiencyPage() {

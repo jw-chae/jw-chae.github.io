@@ -107,12 +107,12 @@ export const chapters: Chapter[] = [
   {
     slug: "efficiency", num: "13", era: "기초", title: "빠른 모델은 무엇으로 재나",
     desc: "파라미터 수, FLOPs, memory traffic, latency, throughput은 서로 다른 숫자이고 자주 어긋난다. ResNet-50의 3×3 conv 하나를 직접 세고 설명을 위해 손으로 정한 장치에서 시간을 계산한 뒤, 곱셈이 적은데 느린 경우가 왜 생기는지 따라간다. 그 말로 RepViT와 YOLOv10의 표를 읽는다.",
-    href: "/study/efficiency/", tags: ["FLOPs", "latency", "roofline"], figures: 8,
+    href: "/study/efficiency/", tags: ["FLOPs", "latency", "roofline"], figures: 14,
   },
   {
     slug: "reparam", num: "14", era: "2021 · 2025", title: "학습할 때와 쓸 때 모양이 다른 모델: RepVGG에서 LSNet까지",
     desc: "학습할 때는 branch가 셋인 블록이 배우고, 추론할 때는 그것을 3×3 conv 하나로 바꿔 돌린다. 세 branch와 BatchNorm을 kernel 하나로 접는 계산을 손으로 한 뒤, RepVGG가 왜 빨라지는지(FLOPs가 아니라 memory traffic)와 왜 굳이 branch로 학습하는지를 읽는다. RepViT와 PBConv, 합치기가 멈추는 LSNet은 짧게 본다.",
-    href: "/study/reparam/", tags: ["re-parameterization", "RepViT", "LSNet"], figures: 8,
+    href: "/study/reparam/", tags: ["re-parameterization", "RepViT", "LSNet"], figures: 13,
   },
   {
     slug: "yolo", num: "15", era: "2016 · 2025", title: "실시간 검출은 어떻게 빨라졌나: YOLO에서 YOLOv10까지",
