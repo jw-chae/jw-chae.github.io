@@ -4,21 +4,25 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { resnetCopy as t } from "./resnet50-copy";
 import { resnet50Doubts } from "./resnet50-doubts";
-import { BatchNormScene, BlockOrderScene, BottleneckScene, ConvBasicsScene, OneByOneScene, ShapeFlowScene, SkipScene } from "./resnet50-scenes";
-import { ChainScene, OneLayerScene, TrainScene, TrunkScene } from "./resnet50-walk-scenes";
+import { DepthFig, MosaicFig, OneLineFig, PathsFig, TrainFig } from "./resnet50-figs-a";
+import { BottleneckFig, ConvFig, FlowFig, ProjectFig } from "./resnet50-figs-b";
+import { BatchNormFig, NormAxesFig, ReluFig, SkipFig, TrunkFig } from "./resnet50-figs-c";
 
 const scenes: Record<string, () => ReactNode> = {
-  one: () => <OneLayerScene />,
-  chain: () => <ChainScene />,
-  train: () => <TrainScene />,
-  basics: () => <ConvBasicsScene />,
-  flow: () => <ShapeFlowScene />,
-  bottleneck: () => <BottleneckScene />,
-  onebyone: () => <OneByOneScene />,
-  trunk: () => <TrunkScene />,
-  skip: () => <SkipScene />,
-  bn: () => <BatchNormScene />,
-  block: () => <BlockOrderScene />,
+  "one:line": () => <OneLineFig />,
+  "one:pattern": () => <MosaicFig />,
+  "chain:depth": () => <DepthFig />,
+  "chain:paths": () => <PathsFig />,
+  "train:race": () => <TrainFig />,
+  "basics:conv": () => <ConvFig />,
+  "flow:shapes": () => <FlowFig />,
+  "bottleneck:cost": () => <BottleneckFig />,
+  "onebyone:proj": () => <ProjectFig />,
+  "trunk:two": () => <TrunkFig />,
+  "skip:blocks": () => <SkipFig />,
+  "bn:dist": () => <BatchNormFig />,
+  "bn:axes": () => <NormAxesFig />,
+  "block:relu": () => <ReluFig />,
 };
 
 export function ResNet50Page() {
