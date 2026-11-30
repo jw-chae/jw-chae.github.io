@@ -1,25 +1,20 @@
 import type { Prologue, StudySection } from "./chapters";
+import { diffEssay, diffIntro } from "./diff-essay-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: 망가뜨리기는 쉽고 되살리기는 어렵다",
-  paragraphs: [
-    "LLM은 글을 왼쪽부터 한 토큰씩 이어 쓴다. 이 챕터는 그림을 만든다. 그림은 왼쪽 위 픽셀부터 차례로 그리지 않는다. 전체가 한꺼번에, 흐릿한 데서 또렷한 데로 나타난다.",
-    "2014년에 나온 GAN이 먼저 이 일을 해냈다. 위조 화가와 감정사를 맞붙여, 감정사가 속을 때까지 화가를 훈련시키는 방식이다. 그림은 선명했다. 하지만 둘의 힘이 조금만 어긋나도 학습이 무너졌고, 화가가 잘 속는 그림 몇 종류만 되풀이해 그리는 일이 잦았다.",
-    "2015년 스탠퍼드의 Sohl-Dickstein 등은 물리학에서 전혀 다른 길을 찾았다. 물에 떨어뜨린 잉크 방울은 저절로 퍼져 고르게 섞인다. 퍼지는 쪽은 쉽다. 반대로, 고르게 섞인 물에서 잉크 방울을 되살리는 것은 불가능해 보인다. 그런데 시간을 아주 잘게 쪼개면 이야기가 달라진다. 한 순간 동안의 퍼짐은 아주 작고 단순해서, 그 한 step을 되돌리는 것도 단순한 계산이 된다. 그림에 잡음을 조금씩 섞어 완전한 잡음으로 만드는 과정을 정해 두고, 그 한 step 한 step을 거꾸로 가는 법을 신경망에게 가르치자는 생각이다.",
-    "이 생각은 5년 동안 주목받지 못했다. 만든 그림이 흐릿했기 때문이다. 2020년 버클리의 Ho, Jain, Abbeel이 방법을 단순하게 다듬었다. 그림을 받아 같은 크기의 숫자들을 내놓는 신경망인 U-Net에게 \"이 그림에 섞인 잡음이 무엇인지 맞혀라\" 한 가지만 시킨 것이다. 이 모델 DDPM은 GAN만큼 선명한 그림을 냈고, 이듬해에는 GAN을 넘어섰다. 2022년 Stable Diffusion이 공개되면서 누구나 문장을 써서 그림을 만들게 됐다.",
-    "그런데 \"잡음을 맞힌다\", \"거꾸로 걷는다\", \"분포를 배운다\"는 말은 이대로는 계산이 아니다. 누가 무엇을 받아서 무엇을 내놓는지가 빠져 있다. 이 챕터는 그 빈자리를 채운다. 앞의 두 절은 숫자 하나짜리 그림으로 diffusion에 필요한 확률만 짚는다. 분포에서 뽑기와 잡음 섞기, 그리고 섞인 값에서 원래 값을 짐작하기다. 확률 자체는 확률 챕터가 따로 다룬다. 뒤의 네 절은 사진 한 장에 잡음을 섞고, 신경망이 그것을 받아 답을 내고, 그 답으로 한 step씩 되돌아가고, 원하는 그림을 시키는 데까지 따라간다.",
-    "절마다 맨 앞의 \"먼저 큰 그림\"에 답을 먼저 적었다. 다 읽고 나면 diffusion 모델이 학습 때 무엇을 받아 무엇을 맞히는지, 그림을 만들 때 그 답을 어떻게 한 step씩 쓰는지를 숫자로 말할 수 있다.",
-  ],
+  title: diffIntro.title,
+  paragraphs: diffIntro.paragraphs,
   timeline: [
     { year: "2014", text: "GAN, 위조 화가와 감정사. 선명하지만 학습이 불안정" },
     { year: "2015", text: "잉크가 퍼지는 과정을 거꾸로 돌리자는 생각이 처음 나옴" },
-    { year: "2020", text: "DDPM, \"섞인 잡음을 맞혀라\" 하나로 단순화" },
+    { year: "2020", text: "DDPM, 섞인 잡음 맞히기 하나로 단순화. 같은 해 DDIM" },
     { year: "2021", text: "그림 품질에서 GAN을 넘어섬. classifier-free guidance" },
     { year: "2022", text: "Stable Diffusion 공개. 문장으로 그림을 만드는 시대" },
   ],
 };
 
-const sections: StudySection[] = [
+/** The older walk-form text; the essay overlay in diff-essay-copy.ts replaces what the page shows. */
+const baseSections: StudySection[] = [
   {
     id: "dist", num: "01", kicker: "필요한 확률",
     question: "\"있을 법한 새 그림을 만든다\"와 \"잡음을 섞는다\"는 각각 숫자에 무엇을 하는 일인가?",
@@ -411,9 +406,11 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = baseSections.map((s) => ({ ...s, ...(diffEssay[s.id] ?? {}) }));
+
 export const diffCopy = {
   title: "Diffusion 모델은 어떻게 그림을 만드나",
-  sub: "Diffusion 모델은 문장을 받아 그림을 그려 내는 생성 모델의 뼈대다. 하는 일은 뜻밖에 단순하다. 그림에 잡음을 섞어 망가뜨리는 길을 정해 두고, 그 길을 한 step씩 거꾸로 걷는 법을 배운다. 이 챕터는 필요한 확률 두 가지를 짚은 뒤, 사진 한 장과 점 하나를 따라가며 그 한 step이 어떤 계산인지를 여섯 개 질문으로 확인한다.",
+  sub: diffIntro.sub,
   prologue,
   sections,
   related: {

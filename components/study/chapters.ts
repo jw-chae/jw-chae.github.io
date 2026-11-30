@@ -92,7 +92,7 @@ export const chapters: Chapter[] = [
   {
     slug: "diffusion", num: "10", era: "2015 · 2020", title: "Diffusion 모델은 어떻게 그림을 만드나",
     desc: "그림을 망가뜨리기는 쉽고 되살리기는 어렵다. 가우시안 잡음을 조금씩 섞는 길을 정해 두고, 그 길을 한 step씩 거꾸로 걷는 법을 배운다. 신경망이 무엇을 받아 무엇을 맞히는지, 그 답으로 어떻게 그림에 도착하고 원하는 그림을 시키는지 점 하나로 따라간다.",
-    href: "/study/diffusion/", tags: ["DDPM", "denoising", "guidance"], figures: 6,
+    href: "/study/diffusion/", tags: ["DDPM", "denoising", "guidance"], figures: 13,
   },
   {
     slug: "generative", num: "11", era: "2021 · 2026", title: "Latent diffusion에서 Sora까지: 이미지·영상 생성 모델의 구조",

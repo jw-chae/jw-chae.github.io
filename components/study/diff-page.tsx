@@ -4,15 +4,23 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { diffCopy as t } from "./diff-copy";
 import { diffDoubts } from "./diff-doubts";
-import { BayesScene, DenoiseScene, GuideScene, NoiseImageScene, ReverseScene, SampleScene } from "./diff-scenes";
+import { CloudFig, KickFig, MseFig, PhotoFig, PostFig, RainFig } from "./diff-figs-a";
+import { CrowdFig, FieldFig, GuideBendFig, GuideMixFig, MakeFig, WalkFig, WhyFig } from "./diff-figs-b";
 
 const scenes: Record<string, () => ReactNode> = {
-  dist: () => <SampleScene />,
-  bayes: () => <BayesScene />,
-  forward: () => <NoiseImageScene />,
-  denoise: () => <DenoiseScene />,
-  sample: () => <ReverseScene />,
-  guide: () => <GuideScene />,
+  "dist:rain": () => <RainFig />,
+  "dist:add": () => <KickFig />,
+  "bayes:post": () => <PostFig />,
+  "bayes:mse": () => <MseFig />,
+  "forward:photo": () => <PhotoFig />,
+  "forward:cloud": () => <CloudFig />,
+  "denoise:make": () => <MakeFig />,
+  "denoise:why": () => <WhyFig />,
+  "denoise:field": () => <FieldFig />,
+  "sample:walk": () => <WalkFig />,
+  "sample:cloud": () => <CrowdFig />,
+  "guide:mix": () => <GuideMixFig />,
+  "guide:bend": () => <GuideBendFig />,
 };
 
 export function DiffusionPage() {

@@ -271,3 +271,134 @@ export function pixelNoise(n: number, seed: number): Float32Array {
   for (let i = 0; i < a.length; i++) a[i] = normal(r);
   return a;
 }
+
+/* ================================================================== */
+/* Essay figures (2026-11-30): every number they draw or the text quotes */
+/* ================================================================== */
+
+/** 01 · the two-bump density, its height at the mean, and at its taller peak. */
+export const BUMPS = { sd: BUMP_SD, mean: BUMP_MEAN, peak: TWO_BUMPS.pdf(1), atMean: TWO_BUMPS.pdf(BUMP_MEAN) };
+
+/** A unit-variance draw of the chosen shape: Gaussian, or uniform on [−√3, √3]. */
+export const kick = (r: () => number, shape: "gauss" | "flat") => (shape === "gauss" ? normal(r) : (2 * r() - 1) * Math.sqrt(3));
+
+/** 01 · start at x0, kick twice with strengths s1 and s2. Same seed, same draws, whatever the strengths. */
+export function twoKicks(x0: number, s1: number, s2: number, shape: "gauss" | "flat", n: number, seed: number): number[] {
+  const r = mulberry(seed);
+  return Array.from({ length: n }, () => { const a = kick(r, shape), b = kick(r, shape); return x0 + s1 * a + s2 * b; });
+}
+
+/** Density of one kick of strength s around x0 (the curve two kicks are compared with). */
+export const oneKickPdf = (x: number, x0: number, s: number, shape: "gauss" | "flat") =>
+  shape === "gauss" ? normalPdf(x, x0, s) : Math.abs(x - x0) <= s * Math.sqrt(3) ? 1 / (2 * s * Math.sqrt(3)) : 0;
+
+/** 02 · the mean squared error of answering g when the truth is −1 with probability pA and +1 otherwise. */
+export const mseOf = (g: number, pA: number) => pA * (g + 1) ** 2 + (1 - pA) * (g - 1) ** 2;
+
+/** Draw n clean points from a mixture: a blob centre (uniformly), plus the blob's own spread. */
+export function drawMixture(mix: Mixture, n: number, r: () => number): P2[] {
+  return Array.from({ length: n }, () => {
+    const m = mix.mu[Math.floor(r() * mix.mu.length)];
+    return [m[0] + mix.s * normal(r), m[1] + mix.s * normal(r)] as P2;
+  });
+}
+
+/** 03 · a cloud of clean points and one fixed noise draw each; x_t = √ᾱ·x0 + √(1−ᾱ)·ε for any t. */
+export function forwardCloud(mix: Mixture, n: number, seed: number): { x0: P2[]; eps: P2[] } {
+  const r = mulberry(seed), x0 = drawMixture(mix, n, r);
+  return { x0, eps: x0.map(() => [normal(r), normal(r)] as P2) };
+}
+
+/** 04 · the smallest possible loss at each step: E‖ε − ε̂(x_t, t)‖² for the exact denoiser, by Monte Carlo. Index 0 is 0. */
+export function bestLoss(mix: Mixture, sch: Schedule, n: number, seed: number): number[] {
+  const r = mulberry(seed), out = [0];
+  for (let t = 1; t <= sch.T; t++) {
+    let L = 0;
+    for (let k = 0; k < n; k++) {
+      const x0 = drawMixture(mix, 1, r)[0], e: P2 = [normal(r), normal(r)];
+      const d = denoise(noised(x0, e, sch.abar[t]), sch.abar[t], mix);
+      L += (d.eps[0] - e[0]) ** 2 + (d.eps[1] - e[1]) ** 2;
+    }
+    out.push(L / n);
+  }
+  return out;
+}
+
+/** The same curve, fast enough for the page: every picture is noised with the same K noise draws at every t
+ *  (so the curve is smooth in t), and the exact denoiser is inlined without allocations. Index 0 is 0. */
+export function bestLossCurve(mix: Mixture, sch: Schedule, K: number, seed: number): number[] {
+  const r = mulberry(seed), n = mix.mu.length, e = new Float64Array(2 * K), lw = new Float64Array(n), out = [0];
+  for (let k = 0; k < 2 * K; k++) e[k] = normal(r);
+  for (let t = 1; t <= sch.T; t++) {
+    const ab = sch.abar[t], ra = Math.sqrt(ab), rn = Math.sqrt(1 - ab), v = ab * mix.s * mix.s + (1 - ab), shrink = (ra * mix.s * mix.s) / v;
+    let L = 0;
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < K; k++) {
+        const ex = e[2 * k], ey = e[2 * k + 1];
+        const m = mix.mu[i], c0 = mix.s * normal(r), c1 = mix.s * normal(r);
+        const x = ra * (m[0] + c0) + rn * ex, y = ra * (m[1] + c1) + rn * ey;
+        let mx = -Infinity;
+        for (let j = 0; j < n; j++) { const q = mix.mu[j], l = -((x - ra * q[0]) ** 2 + (y - ra * q[1]) ** 2) / (2 * v); lw[j] = l; if (l > mx) mx = l; }
+        let s = 0, hx = 0, hy = 0;
+        for (let j = 0; j < n; j++) {
+          const q = mix.mu[j], wj = Math.exp(lw[j] - mx);
+          s += wj; hx += wj * (q[0] + shrink * (x - ra * q[0])); hy += wj * (q[1] + shrink * (y - ra * q[1]));
+        }
+        hx /= s; hy /= s;
+        const px = (x - ra * hx) / rn, py = (y - ra * hy) / rn;
+        L += (px - ex) ** 2 + (py - ey) ** 2;
+      }
+    }
+    out.push(L / (n * K));
+  }
+  return out;
+}
+
+export type Walker = "ddpm" | "bare" | "ddim";
+
+/** 05 · n points walked back from pure noise. frames[k] = positions after k steps (frames[0] is the start, frames[T] the end).
+ *  "ddpm": the mean step plus fresh noise. "bare": the same mean step with no fresh noise. "ddim": the deterministic DDIM step. */
+export function walkBack(mix: Mixture, sch: Schedule, n: number, seed: number, how: Walker): P2[][] {
+  const r = mulberry(seed);
+  let xs: P2[] = Array.from({ length: n }, () => [normal(r), normal(r)] as P2);
+  const frames: P2[][] = [xs];
+  for (let t = sch.T; t >= 1; t--) {
+    const ab = sch.abar[t], abp = sch.abar[t - 1];
+    const cut = sch.beta[t] / Math.sqrt(1 - ab), grow = 1 / Math.sqrt(sch.alpha[t]);
+    const sigma = t > 1 ? Math.sqrt((sch.beta[t] * (1 - abp)) / (1 - ab)) : 0;
+    xs = xs.map((x) => {
+      const d = denoise(x, ab, mix);
+      if (how === "ddim") return [Math.sqrt(abp) * d.x0[0] + Math.sqrt(1 - abp) * d.eps[0], Math.sqrt(abp) * d.x0[1] + Math.sqrt(1 - abp) * d.eps[1]] as P2;
+      const m: P2 = [grow * (x[0] - cut * d.eps[0]), grow * (x[1] - cut * d.eps[1])];
+      return how === "bare" ? m : [m[0] + sigma * normal(r), m[1] + sigma * normal(r)] as P2;
+    });
+    frames.push(xs);
+  }
+  return frames;
+}
+
+/** Six pictures with picture 3 entered twice: the data the "twice as common" check uses. */
+export const SIX_PLUS3: Mixture = { mu: [...SIX.mu, SIX.mu[TRACK]], s: 0 };
+
+/** 06 · the guided DDIM walk of sampleGuided, keeping every frame. The last frame equals sampleGuided's result. */
+export function guidedWalk(mix: Mixture, sch: Schedule, n: number, seed: number, cls: number, w: number): P2[][] {
+  const r = mulberry(seed);
+  let xs: P2[] = Array.from({ length: n }, () => [normal(r), normal(r)] as P2);
+  const frames: P2[][] = [xs];
+  const clip = (v: number) => Math.max(-1.6, Math.min(1.6, v));
+  for (let t = sch.T; t >= 1; t--) {
+    const ab = sch.abar[t], abPrev = sch.abar[t - 1];
+    xs = xs.map((x) => {
+      const u = denoise(x, ab, mix).eps, c = denoise(x, ab, mix, cls).eps;
+      const e: P2 = [u[0] + w * (c[0] - u[0]), u[1] + w * (c[1] - u[1])];
+      const x0: P2 = [clip((x[0] - Math.sqrt(1 - ab) * e[0]) / Math.sqrt(ab)), clip((x[1] - Math.sqrt(1 - ab) * e[1]) / Math.sqrt(ab))];
+      return [Math.sqrt(abPrev) * x0[0] + Math.sqrt(1 - abPrev) * e[0], Math.sqrt(abPrev) * x0[1] + Math.sqrt(1 - abPrev) * e[1]] as P2;
+    });
+    frames.push(xs);
+  }
+  return frames;
+}
+
+/** The data sets the 2-D figures offer. */
+export const SPIRAL: Mixture = { mu: spiral(), s: 0.035 };
+export const FACE: Mixture = { mu: smiley(), s: 0.035 };
