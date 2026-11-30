@@ -54,7 +54,9 @@ export const tfWalkSections: StudySection[] = [
       {
         p: [
           "b가 a와 같은 방향을 가리킬수록 projection이 길어지고 내적이 커진다. 두 벡터가 직교하면 projection이 0이 되고, 반대 방향으로 넘어가면 음수가 된다. 그래서 내적은 두 벡터가 얼마나 같은 방향을 가리키는지를 재는 수로 쓰인다.",
-          "이제 번역기로 돌아온다. 디코더는 지금까지 쓴 \"나는\"에서 벡터 하나를 만든다. 이것이 query, Q다. 원문의 단어마다 key 벡터 K가 하나씩 있다. Q와 각 K의 내적이 그 단어의 attention score다. Q의 끝을 끌어 보라.",
+          "이제 번역기로 돌아온다. 여기서 쓰는 Q, K, V라는 이름은 검색(retrieval)에서 왔다. 도서관에서 책을 찾는 일에 빗대 보자. 찾고 싶은 것을 적은 쪽지가 query, 책등마다 붙은 분류표가 key, 책을 펼쳐 실제로 얻는 내용이 value다. 쪽지와 분류표를 맞춰 보고, 잘 맞는 책일수록 많이 펼쳐 읽는다.",
+          "데이터베이스는 query와 정확히 일치하는 key 하나를 찾아 그 value를 돌려준다. attention은 모든 key와 얼마나 맞는지를 내적으로 재고, 그 정도대로 value를 섞어서 돌려준다. 그래서 soft lookup이라고도 부른다.",
+          "디코더는 지금까지 쓴 \"나는\"에서 쪽지에 해당하는 벡터 하나를 만든다. 이것이 query, Q다. 원문의 단어마다 분류표에 해당하는 key 벡터 K가 하나씩 있다. Q와 각 K의 내적이 그 단어의 attention score다. Q의 끝을 끌어 보라.",
         ],
         fig: "where:score",
       },
@@ -69,7 +71,7 @@ export const tfWalkSections: StudySection[] = [
         p: [
           "‖Q‖가 커지면 score 사이의 차이도 같은 비율로 벌어져서 attention weight가 cats 하나로 쏠린다. 작아지면 세 단어가 고르게 나눠 갖는다.",
           "실제 모델의 벡터는 차원 d가 수백이다. 성분이 평균 0, 분산 1인 두 벡터를 내적하면 그 표준편차가 √d이므로, 학습하기 전부터 score가 크게 벌어진다. 슬라이더를 오른쪽 끝에 둔 상태와 같아서 softmax가 포화되고, weight를 다른 단어 쪽으로 옮기는 gradient가 거의 사라진다. Transformer가 score를 √d로 나누는(scaled dot-product attention) 이유가 이것이다.",
-          "어디를 읽을지 정했으면 무엇을 가져올지가 남는다. 단어마다 value 벡터 V가 하나 더 있다. 각 V에 그 단어의 attention weight를 곱해서 모두 더한 가중합(weighted sum)이 attention의 출력이다. 그림은 weight를 곱한 V를 차례로 이어 그려서 이 합을 보여 준다.",
+          "어디를 읽을지 정했으면 무엇을 가져올지가 남는다. 도서관으로 치면 고른 책들을 펼쳐 내용을 가져오는 단계다. 단어마다 value 벡터 V가 하나 더 있다. 각 V에 그 단어의 attention weight를 곱해서 모두 더한 가중합(weighted sum)이 attention의 출력이다. 그림은 weight를 곱한 V를 차례로 이어 그려서 이 합을 보여 준다.",
         ],
         fig: "where:value",
       },
@@ -82,7 +84,7 @@ export const tfWalkSections: StudySection[] = [
       },
       {
         p: [
-          "왼쪽은 그대로다. cats와 dogs의 K가 같아서 attention weight는 바뀌지 않는다. 바뀌는 것은 V 하나이고, 출력이 따라 넘어가서 다음 말이 \"개를\"이 된다. 어디를 읽을지는 K가 정하고, 읽어서 무엇을 가져올지는 V가 정한다.",
+          "왼쪽은 그대로다. cats와 dogs의 K가 같아서 attention weight는 바뀌지 않는다. 바뀌는 것은 V 하나이고, 출력이 따라 넘어가서 다음 말이 \"개를\"이 된다. 분류표는 그대로인데 책 내용만 바뀐 셈이다. 어디를 읽을지는 K가 정하고, 읽어서 무엇을 가져올지는 V가 정한다.",
           "Q를 love 쪽으로 돌리면 출력이 \"사랑한다\" 쪽으로 기운다. Q 하나가 attention weight를 정하고, 그것이 다음 말까지 정한다. 학습이 고치는 것이 바로 이 Q, K, V를 만드는 가중치다. 04절에서 그 과정을 본다.",
         ],
       },
