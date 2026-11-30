@@ -62,7 +62,7 @@ export const chapters: Chapter[] = [
   {
     slug: "cnn", num: "04", era: "1989 · 2012", title: "CNN은 어떻게 이미지를 보는가",
     desc: "컴퓨터에게 사진은 숫자 15만 개일 뿐이다. 고양이가 한 뼘만 옮겨 가도 숫자가 전부 바뀐다. 뇌의 시각 세포에서 실마리를 얻어, 작은 돋보기 하나로 사진 전체를 훑는 구조가 나오기까지.",
-    href: "/study/cnn/", tags: ["convolution", "receptive field", "pooling"], figures: 10,
+    href: "/study/cnn/", tags: ["convolution", "receptive field", "pooling"], figures: 12,
   },
   {
     slug: "resnet50", num: "05", era: "2015", title: "ResNet-50은 어떻게 50층을 쌓았나",

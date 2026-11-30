@@ -4,20 +4,23 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { cnnCopy as t } from "./cnn-copy";
 import { cnnDoubts } from "./cnn-doubts";
-import { HierarchyScene, PipelineScene, PoolScene, ReceptiveFieldScene, StridePadScene, WhyConvScene } from "./cnn-scenes";
-import { CellScene, KernelLearnScene, KernelScene, ReachScene } from "./cnn-walk-scenes";
+import { CellMathFig, KernelEditFig, LearnedFig, ScanFig, TrainFig } from "./cnn-figs-a";
+import { PokeFig, ShiftFig, StackFig, StrideFig } from "./cnn-figs-b";
+import { CornerFig, GapFig, PoolFig } from "./cnn-figs-c";
 
 const scenes: Record<string, () => ReactNode> = {
-  cell: () => <CellScene />,
-  kernel: () => <KernelScene />,
-  learn: () => <KernelLearnScene />,
-  why: () => <WhyConvScene />,
-  stride: () => <StridePadScene />,
-  reach: () => <ReachScene />,
-  rf: () => <ReceptiveFieldScene />,
-  pool: () => <PoolScene />,
-  hierarchy: () => <HierarchyScene />,
-  pipeline: () => <PipelineScene />,
+  "cell:scan": () => <ScanFig />,
+  "cell:math": () => <CellMathFig />,
+  "kernel:edit": () => <KernelEditFig />,
+  "learn:train": () => <TrainFig />,
+  "learn:cat": () => <LearnedFig />,
+  "why:shift": () => <ShiftFig />,
+  "stride:grid": () => <StrideFig />,
+  "reach:poke": () => <PokeFig />,
+  "rf:stack": () => <StackFig />,
+  "pool:shift": () => <PoolFig />,
+  "hierarchy:corner": () => <CornerFig />,
+  "pipeline:gap": () => <GapFig />,
 };
 
 export function CnnPage() {

@@ -360,3 +360,45 @@ export function cornerPeaks(input: Grid): number[] {
     return best;
   });
 }
+
+/* ================================================================== */
+/* Essay figures (cnn-figs-*.tsx)                                      */
+/* ================================================================== */
+
+/** Signed scale for showing a feature map: 0.3 × the sum of |kernel|, so a hand-set and a learned kernel saturate alike. */
+export const mapScale = (k: number[]) => 0.3 * k.reduce((s, v) => s + Math.abs(v), 0);
+
+/** Tap a kernel cell: 0 → 1 → −1 → 0. Anything else (1/9, 5) goes to the nearest step of that cycle. */
+export const nextWeight = (v: number) => (v >= 0.5 ? -1 : v <= -0.5 ? 0 : 1);
+
+/** Section 05: output side O = ⌊(N + 2P − K)/S⌋ + 1. */
+export const outSize = (n: number, k: number, pad: number, stride: number) => Math.floor((n + 2 * pad - k) / stride) + 1;
+
+/** Section 06: change one pixel of the 9×9 cat by ±REACH_DELTA (brighter if it is darker than 0.8, else darker),
+ *  then run the three 3×3 averaging layers (padding 1). Returns the input and the three maps. */
+export function pokeAt(r: number, c: number): Grid[] {
+  const input: Grid = { n: 9, d: [...CAT_IMG.d] };
+  if (r >= 0) { const i = r * 9 + c; input.d[i] += input.d[i] <= 0.8 ? REACH_DELTA : -REACH_DELTA; }
+  const layers = [input];
+  for (let l = 0; l < 3; l++) layers.push(conv(layers[l], AVG9, 1, 1));
+  return layers;
+}
+
+/** Section 07: receptive field r and jump j after each 3×3 layer, for any list of strides. */
+export function rfSteps(strides: number[]): { r: number; j: number }[] {
+  let r = 1, j = 1;
+  return strides.map((s) => { r += 2 * j; j *= s; return { r, j }; });
+}
+
+/** Section 04: an 8×8 picture with a vertical bar two columns wide starting at column `start`. */
+export const barAt = (start: number) => barImage(true, start, 2, 0.1, 0.9);
+
+/** Section 08: a fixed, faint 8×8 feature map with one cell set to 1.00 at (r, c). Background values are below 0.3. */
+const fract = (v: number) => v - Math.floor(v);
+const POOL_BG: number[] = Array.from({ length: 64 }, (_, i) => Math.round((0.04 + 0.22 * fract(Math.sin(i * 12.9898) * 43758.5453)) * 100) / 100);
+export const poolInput = (r: number, c: number): Grid => grid(8, (y, x) => (y === r && x === c ? 1 : POOL_BG[y * 8 + x]));
+
+/** Sections 09–10: a 5×5 bright box on the 12×12 input with its top-left at (r0, c0). */
+export const boxAt = (r0: number, c0: number): Grid => grid(N_IN, (r, c) => (r >= r0 && r < r0 + 5 && c >= c0 && c < c0 + 5 ? 1 : 0));
+/** Box corners kept at least two cells from the border, where edge and corner maps are not cut by the frame. */
+export const BOX_MIN = 2, BOX_MAX = 5;
