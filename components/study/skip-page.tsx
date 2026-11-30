@@ -4,17 +4,23 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { skipCopy as t } from "./skip-copy";
 import { skipDoubts } from "./skip-doubts";
-import { BalanceScene, CountScene, MaskScene, RouteScene } from "./skip-scenes";
-import { CacheScene, PostScene } from "./skip-scenes2";
+import { BalanceFig, MaskFig, MixFig, RouterFig, StoreFig } from "./skip-figs-a";
+import { CfgFig, DriftFig, ReuseFig, SpreadFig, WalkFig, WhereFig } from "./skip-figs-b";
 
-// CartesianMoE, DSMoE and RA-CFGCache are folded into the doubts of 04 and 06; their scenes (CartScene, DenseScene, CfgScene) are no longer shown.
+// CartesianMoE and DSMoE are folded into the doubts of 04; RA-CFGCache closes 05.
 const scenes: Record<string, () => ReactNode> = {
-  route: () => <RouteScene />,
-  count: () => <CountScene />,
-  balance: () => <BalanceScene />,
-  mask: () => <MaskScene />,
-  cache: () => <CacheScene />,
-  postcache: () => <PostScene />,
+  "route:router": () => <RouterFig />,
+  "route:mix": () => <MixFig />,
+  "count:store": () => <StoreFig />,
+  "count:drop": () => <MixFig withK />,
+  "balance:drift": () => <BalanceFig />,
+  "mask:clock": () => <MaskFig />,
+  "cache:drift": () => <DriftFig />,
+  "cache:reuse": () => <ReuseFig />,
+  "cache:where": () => <WhereFig />,
+  "cache:cfg": () => <CfgFig />,
+  "postcache:spread": () => <SpreadFig />,
+  "postcache:walk": () => <WalkFig />,
 };
 
 export function SkipPage() {

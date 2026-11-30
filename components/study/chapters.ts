@@ -156,8 +156,8 @@ export const chapters: Chapter[] = [
   },
   {
     slug: "skip", num: "23", era: "2017 · 2026", title: "매번 다 계산하지 않기: MoE와 diffusion 캐싱",
-    desc: "토큰마다 expert 몇 개만 계산하는 MoE, 이웃한 step의 계산을 다시 쓰는 diffusion caching. 토큰 하나와 점 하나를 손으로 따라가며 건너뛰어도 답이 거의 그대로인 때와 오차가 쌓이는 때를 본다. MaskMoE와 PoSTCache를 깊게, CartesianMoE, DSMoE, RA-CFGCache는 짧게.",
-    href: "/study/skip/", tags: ["mixture of experts", "diffusion cache"], figures: 6,
+    desc: "토큰마다 expert 몇 개만 계산하는 MoE, 이웃한 step의 계산을 다시 쓰는 diffusion caching. 토큰 하나와 점 하나를 손으로 따라가며 건너뛰어도 답이 거의 그대로인 때와 오차가 쌓이는 때를 본다. MaskMoE, PoSTCache, RA-CFGCache를 그림으로 따라가고, CartesianMoE와 DSMoE는 짧게 다룬다.",
+    href: "/study/skip/", tags: ["mixture of experts", "diffusion cache"], figures: 12,
   },
   {
     slug: "anomaly", num: "24", era: "지금", title: "Memory-bank anomaly detection",

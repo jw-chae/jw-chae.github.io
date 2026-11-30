@@ -400,3 +400,76 @@ export function gainAt(x0: Vec, k: number): { local: number; final: number; gain
   const fin = norm(sub(per.xs[STEPS], ref.xs[STEPS]));
   return { local, final: fin, gain: local > 1e-12 ? fin / local : 0 };
 }
+
+/* ------------------------------------------------------------------ */
+/* Essay figures: the router's map, the MaskMoE training clock,         */
+/* schedules for the cache figures, and the CFG error                   */
+/* ------------------------------------------------------------------ */
+
+/** A router row turned by angle a (radians, counter-clockwise). */
+export const turnRow = (r: Vec, a: number): Vec => [r[0] * Math.cos(a) - r[1] * Math.sin(a), r[0] * Math.sin(a) + r[1] * Math.cos(a)];
+/** Router logits of x with an extra bias per expert and the whole router turned by `turn`. */
+export const logitsAt = (x: Vec, bias: Vec = [0, 0, 0, 0], turn = 0): Vec => ROUTER.map((r, i) => dot(turnRow(r, turn), x) + bias[i]);
+/** The visible expert with the highest logit (top-1). */
+export function topAt(x: Vec, bias: Vec = [0, 0, 0, 0], turn = 0, visible: number[] = [0, 1, 2, 3]): number {
+  const l = logitsAt(x, bias, turn);
+  let best = visible[0];
+  for (const i of visible) if (l[i] > l[best]) best = i;
+  return best;
+}
+
+/* ---- 04 · the training clock ---- */
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+/** How far the router has turned at nine evenly spaced moments of training, in degrees (hand-set). Cosine-interpolated in between. */
+export const DRIFT_DEG = [0, -20, 10, 42, 15, -25, -40, -52, -20];
+export function driftAt(tau: number): number {
+  const s = clamp01(tau) * (DRIFT_DEG.length - 1), i = Math.min(DRIFT_DEG.length - 2, Math.floor(s)), f = s - i, e = (1 - Math.cos(Math.PI * f)) / 2;
+  return ((DRIFT_DEG[i] + (DRIFT_DEG[i + 1] - DRIFT_DEG[i]) * e) * Math.PI) / 180;
+}
+export type Tok = "rare" | "freq";
+export type Rule = "learned" | "hash" | "mask";
+/** When in training (0 to 1) each occurrence comes: "삵" four times, "고양이" twelve times. */
+export const OCC_TIMES: Record<Tok, number[]> = {
+  rare: [0.11, 0.36, 0.6, 0.82],
+  freq: Array.from({ length: 12 }, (_, j) => Number(((j + 0.5) / 12 + 0.012 * Math.sin(j * 2.3)).toFixed(3))),
+};
+export const TOK_X: Record<Tok, Vec> = { rare: X_RARE, freq: X_CAT };
+/** Hash Layer: one expert per token, fixed before training. MaskMoE: the experts each token may see, fixed before training. */
+export const HASH_EXPERT: Record<Tok, number> = { rare: 1, freq: 3 };
+export const VISIBLE: Record<Tok, number[]> = { rare: [1], freq: [0, 2] };
+export const visibleOf = (tok: Tok, rule: Rule): number[] => (rule === "hash" ? [HASH_EXPERT[tok]] : rule === "mask" ? VISIBLE[tok] : [0, 1, 2, 3]);
+/** The expert an occurrence of `tok` goes to at training time tau. */
+export const destAt = (tok: Tok, rule: Rule, tau: number) => topAt(TOK_X[tok], [0, 0, 0, 0], driftAt(tau), visibleOf(tok, rule));
+export const destinations = (tok: Tok, rule: Rule) => OCC_TIMES[tok].map((tau) => destAt(tok, rule, tau));
+
+/* ---- 05 · schedules ---- */
+
+/** Call the network every n steps. */
+export const everyN = (n: number): boolean[] => Array.from({ length: STEPS }, (_, k) => k % n === 0);
+export const schedOf = (list: number[]): boolean[] => Array.from({ length: STEPS }, (_, k) => list.includes(k));
+/** Mean end deviation over the 200 extra starts for one schedule. */
+export function meanDev(s: boolean[]): number {
+  let d = 0;
+  MANY.forEach((x) => { d += norm(sub(walk(x, s).xs[STEPS], walk(x, SCHEDULES.all).xs[STEPS])); });
+  return d / MANY.length;
+}
+/** The best placement of `calls` calls for one start (step 0 always called), found by trying every placement. Slow; for checking only. */
+export function bestPlacement(x0: Vec, calls: number): { steps: number[]; dev: number; tried: number } {
+  const ref = walk(x0, SCHEDULES.all);
+  let best: number[] = [], bd = Infinity, tried = 0;
+  const acc: number[] = [];
+  const go = (from: number, left: number) => {
+    if (left === 0) { tried++; const d = norm(sub(walk(x0, schedOf([0, ...acc])).xs[STEPS], ref.xs[STEPS])); if (d < bd) { bd = d; best = [0, ...acc]; } return; }
+    for (let k = from; k < STEPS; k++) { acc.push(k); go(k + 1, left - 1); acc.pop(); }
+  };
+  go(1, calls - 1);
+  return { steps: best, dev: bd, tried };
+}
+/** bestPlacement(START, 7).steps, written out so the page does not search 27,132 placements on load. */
+export const BEST7 = [0, 7, 10, 12, 14, 15, 17];
+
+/* ---- 05 · classifier-free guidance ---- */
+
+/** The error the sampler walks with when both branches are reused: (1 − s)·δu + s·δc. */
+export const guidedError = (du: Vec, dc: Vec, s = GUIDE.s): Vec => add(scale(du, 1 - s), scale(dc, s));
