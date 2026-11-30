@@ -342,3 +342,95 @@ export function wandaLayerwise(): Net {
   argsort(flat).slice(0, 20).forEach((f) => { m[f] = 0; });
   return applyMasks(DENSE, ONES_W1, DENSE.W2.map((r, i) => r.map((_, j) => m[i * 8 + j])));
 }
+
+/* ================================================================== */
+/* essay figures (2026-11-30): everything the new figures draw          */
+/* ================================================================== */
+
+/** The true part's logit minus the best other part's logit, for one cell. Below zero the cell is answered wrong. */
+export function margin(n: Net, cell: number): number {
+  const z = pass(n, HEAD_RGB[cell]).z, y = HEAD_LABEL[cell];
+  return z[y] - Math.max(...z.filter((_, i) => i !== y));
+}
+/** Which of the 256 cells a net answers wrong. */
+export const wrongCells = (n: Net) => HEAD_RGB.map((x, i) => argmax(pass(n, x).q) !== HEAD_LABEL[i]);
+
+/** 01 · the first k weights of W1 cut, in the order of |w| or of the OBD saliency, k = 0..CUT_MAX. */
+export const CUT_NETS = {
+  mag: Array.from({ length: CUT_MAX + 1 }, (_, k) => cutFirst(MAG_ORDER_W1, k)),
+  obd: Array.from({ length: CUT_MAX + 1 }, (_, k) => cutFirst(OBD_ORDER_W1, k)),
+};
+export const CUT_STATS = {
+  mag: CUT_NETS.mag.map((n) => ({ correct: correct(n), eye: eyeCorrect(n), loss: meanLoss(n), wrong: wrongCells(n) })),
+  obd: CUT_NETS.obd.map((n) => ({ correct: correct(n), eye: eyeCorrect(n), loss: meanLoss(n), wrong: wrongCells(n) })),
+};
+/** Every cell's margin after each of the k magnitude cuts: MARGIN_MAG[cell][k]. */
+export const MARGIN_MAG = HEAD_RGB.map((_, c) => CUT_NETS.mag.map((n) => margin(n, c)));
+
+/** 03 · W2 with its k smallest |w| cut (k of 40). */
+export function magMaskK(W: number[][], k: number): number[][] {
+  const flat = W.flat(), m = flat.map(() => 1);
+  argsort(flat.map(Math.abs)).slice(0, k).forEach((f) => { m[f] = 0; });
+  return W.map((r, i) => r.map((_, j) => m[i * r.length + j]));
+}
+/** Rows of W2 where the 2:4 mask and the 50% unstructured mask differ. */
+export const ROWS_24_DIFFER = M24_W2.filter((r, i) => r.some((v, j) => v !== MU50_W2[i][j])).length;
+
+/** 04 · the eight hidden values of the tracked eye cell. */
+export const EYE_H = pass(DENSE, HEAD_RGB[EYE_CELL]).h;
+export const H_NORMS = hiddenNorms(DENSE);
+
+/** 05 · C-SGD snapshots projected on the two main directions of the units' [incoming weights, bias] (pooled over all snapshots). */
+function topDirections(X: number[][], k: number): number[][] {
+  const d = X[0].length, mu = Array.from({ length: d }, (_, j) => mean(X.map((r) => r[j])));
+  const C = Array.from({ length: d }, (_, a) => Array.from({ length: d }, (_, b) => mean(X.map((r) => (r[a] - mu[a]) * (r[b] - mu[b])))));
+  const out: number[][] = [];
+  for (let n = 0; n < k; n++) {
+    let v: number[] = Array.from({ length: d }, (_, j) => (j === n ? 1 : 0.3));
+    for (let it = 0; it < 500; it++) {
+      let u = C.map((row) => dot(row, v));
+      out.forEach((p) => { const s = dot(u, p); u = u.map((x, j) => x - s * p[j]); });
+      const l = Math.hypot(...u); v = u.map((x) => x / l);
+    }
+    out.push(v);
+  }
+  return [mu, ...out];
+}
+const CSGD_POINTS = CSGD.snaps.flatMap((s) => s.W1.map((r, i) => [...r, s.b1[i]]));
+const [CSGD_MU, CSGD_D1, CSGD_D2] = topDirections(CSGD_POINTS, 2);
+export const csgdXY = (s: { W1: number[][]; b1: number[] }) =>
+  s.W1.map((r, i) => { const p = [...r, s.b1[i]].map((v, j) => v - CSGD_MU[j]); return [dot(p, CSGD_D1), dot(p, CSGD_D2)]; });
+export const CSGD_XY = CSGD.snaps.map(csgdXY);
+export const CSGD_MERGED_ACC = accuracy(CSGD_MERGED);
+export const RESREP_MERGED_ACC = accuracy(RESREP_MERGED);
+
+/** 06 · Wanda versus |W| when unit 1 is written at c times its size (c > 0; the net computes the same thing for every c). */
+export function pruneAtScale(method: "mag" | "wanda", c: number) {
+  const base = rescaleUnit(DENSE, RESCALE_UNIT, c), norms = H_NORMS.map((v, j) => (j === RESCALE_UNIT ? v * c : v));
+  const score = method === "mag" ? base.W2.map((r) => r.map(Math.abs)) : base.W2.map((r) => r.map((w, j) => Math.abs(w) * norms[j]));
+  const mask = perRowMask(score, LLM_K), net = applyMasks(base, ONES_W1, mask);
+  return { norms, mask, W2: base.W2, correct: correct(net), eye: eyeCorrect(net), col1: mask.filter((r) => r[RESCALE_UNIT] === 0).length };
+}
+/** Each output row's value over the 256 cells: original, Wanda's mask as is, and Wanda's mask with the kept weights refitted. */
+const WANDA = llmPrune("wanda", false), REFIT = llmPrune("update", false);
+const rowOut = (n: Net) => HEAD_RGB.map((x) => pass(n, x).z);
+export const RECON = { orig: rowOut(DENSE), wanda: rowOut(WANDA.net), refit: rowOut(REFIT.net), mask: WANDA.mask, W2wanda: WANDA.net.W2, W2refit: REFIT.net.W2 };
+/** Root-mean-square gap to the original output of one row, over the 256 cells. */
+export const rowGap = (which: "wanda" | "refit", row: number) => Math.sqrt(mean(RECON[which].map((z, c) => (z[row] - RECON.orig[c][row]) ** 2)));
+export const LLM_SCORES = {
+  mag: { correct: correct(llmPrune("mag", false).net), eye: eyeCorrect(llmPrune("mag", false).net) },
+  wanda: { correct: correct(WANDA.net), eye: eyeCorrect(WANDA.net) },
+  refit: { correct: correct(REFIT.net), eye: eyeCorrect(REFIT.net) },
+  magX: { correct: correct(llmPrune("mag", true).net), eye: eyeCorrect(llmPrune("mag", true).net) },
+};
+
+/** 07 · every variant of the toy side by side: weight bits relative to the 16-bit original, accuracy, eye cells right of 11. */
+export const VARIANTS = [
+  { key: "dense", bits: TOY_BITS.dense, acc: DENSE_CHECK.acc, eye: DENSE_CHECK.eye },
+  { key: "csr50", bits: TOY_BITS.csr50, acc: RETRAIN[5].retrain, eye: RETRAIN[5].eye },
+  { key: "w24", bits: TOY_BITS.w24, acc: W2SPARSE.r24, eye: W2SPARSE.r24eye },
+  { key: "units4", bits: TOY_BITS.units4, acc: STRUCTURED[4].retrain, eye: STRUCTURED[4].eye },
+  { key: "q8", bits: TOY_BITS.q8, acc: accuracy(NET_Q8), eye: eyeCorrect(NET_Q8) },
+  { key: "q4", bits: TOY_BITS.q4, acc: accuracy(NET_Q4), eye: eyeCorrect(NET_Q4) },
+  { key: "kd", bits: TOY_BITS.student4, acc: DISTILL.kd, eye: DISTILL.kdEye },
+];

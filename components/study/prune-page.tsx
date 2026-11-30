@@ -4,18 +4,26 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { pruneCopy as t } from "./prune-copy";
 import { pruneDoubts } from "./prune-doubts";
-import { MagScene, RetrainScene, SparseScene } from "./prune-scenes";
-import { CompareScene, DingScene, LlmScene, StructScene } from "./prune-scenes2";
+import { CutFig, MarginFig, ObdFig, RetrainFig, TicketFig } from "./prune-figs-a";
+import { CsrFig, L1Fig, SnapFig, WholeFig } from "./prune-figs-b";
+import { AreaFig, CsgdFig, ReconFig, ResRepFig, WandaFig } from "./prune-figs-c";
 
-// OBD and the lottery ticket are folded into 01 and the doubts of 02; their scenes (ObdScene, TicketScene) are no longer shown.
+// Every section is an essay now; the older walk-form scenes (prune-scenes.tsx, prune-scenes2.tsx) are no longer shown.
 const scenes: Record<string, () => ReactNode> = {
-  magnitude: () => <MagScene />,
-  retrain: () => <RetrainScene />,
-  sparse: () => <SparseScene />,
-  structured: () => <StructScene />,
-  ding: () => <DingScene />,
-  llm: () => <LlmScene />,
-  compare: () => <CompareScene />,
+  "magnitude:cut": () => <CutFig />,
+  "magnitude:margin": () => <MarginFig />,
+  "magnitude:obd": () => <ObdFig />,
+  "retrain:curve": () => <RetrainFig />,
+  "retrain:ticket": () => <TicketFig />,
+  "sparse:csr": () => <CsrFig />,
+  "sparse:24": () => <SnapFig />,
+  "structured:whole": () => <WholeFig />,
+  "structured:l1": () => <L1Fig />,
+  "ding:csgd": () => <CsgdFig />,
+  "ding:resrep": () => <ResRepFig />,
+  "llm:wanda": () => <WandaFig />,
+  "llm:recon": () => <ReconFig />,
+  "compare:area": () => <AreaFig />,
 };
 
 export function PrunePage() {

@@ -152,7 +152,7 @@ export const chapters: Chapter[] = [
   {
     slug: "pruning", num: "22", era: "1989 · 2023", title: "가중치를 0으로: 가지치기, 그리고 증류·양자화와 무엇이 다른가",
     desc: "고양이 머리 그림의 색으로 부위를 맞히는 작은 망을 실제로 학습시키고, 가중치를 0으로 적을 때 눈 칸 하나의 답이 어떻게 바뀌는지 따라간다. 다시 학습이 메우는 것, 0이 많아도 GPU에서 빨라지지 않는 이유와 2:4, 뉴런을 통째로 지우는 ResRep, LLM을 다시 학습 없이 지우는 Wanda, 그리고 양자화·증류 가운데 언제 무엇을 고르나까지.",
-    href: "/study/pruning/", tags: ["pruning", "sparsity", "ResRep"], figures: 7,
+    href: "/study/pruning/", tags: ["pruning", "sparsity", "ResRep"], figures: 14,
   },
   {
     slug: "skip", num: "23", era: "2017 · 2026", title: "매번 다 계산하지 않기: MoE와 diffusion 캐싱",
