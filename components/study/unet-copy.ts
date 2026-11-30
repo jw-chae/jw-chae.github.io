@@ -1,24 +1,9 @@
-import type { Prologue, StudySection } from "./chapters";
+import type { StudySection } from "./chapters";
+import { unetEssay, unetPrologue, unetSub } from "./unet-essay-copy";
 import { unetWalkSections } from "./unet-walk-copy";
 
-const prologue: Prologue = {
-  title: "이야기의 시작: 답이 한 단어가 아니라 그림이어야 할 때",
-  paragraphs: [
-    "CNN 챕터의 끝에서 사진은 \"고양이\" 한 단어가 됐다. 그 과정에서 일부러 위치 정보를 버렸다. pooling으로 feature map을 조금씩 줄이고, 마지막에는 전체를 평균 내 숫자 한 줄로 만들었다. 분류에는 \"어디에\"가 필요 없었기 때문이다.",
-    "그런데 현미경 사진에서 세포의 윤곽을 따야 하는 생물학자에게는 \"어디에\"가 전부다. 세포가 있다는 것은 이미 안다. 알고 싶은 것은 어느 픽셀까지가 세포인가다. 종양의 크기를 재려는 의사도, 차선을 따라가야 하는 자동차도 마찬가지다. 픽셀마다 답을 매기는 이 일을 segmentation, 우리말로 분할이라 한다.",
-    "2012년 무렵의 방법은 정직했다. 픽셀 하나를 고르고, 그 주변을 작게 오려 낸 patch를 CNN에 넣어 \"세포냐 아니냐\"를 묻는다. 이것을 모든 픽셀에 대해 반복한다. 되기는 했다. 하지만 사진 한 장에 CNN을 수십만 번 돌려야 했고, 뒤에서 보듯 피할 수 없는 딜레마가 하나 있었다.",
-    "2015년 초 FCN이라는 논문이 방향을 열었다. 오려서 넣지 말고 사진 전체를 한 번에 넣자. 그리고 줄어든 feature map을 다시 키우자. 같은 해 독일 프라이부르크 대학의 Ronneberger, Fischer, Brox가 그 생각을 좌우 대칭으로 끝까지 밀어붙인 구조를 냈다. 구조도를 그리면 U자가 되어 이름이 U-Net이다.",
-    "이 망은 학습 사진이 30장뿐인 전자현미경 segmentation 과제에서 이전 최고 기록을 넘었고, 같은 해 세포 추적 대회에서 큰 차이로 우승했다. 이 챕터는 먼저 샴고양이 그림에서 자른 작은 조각 하나로 픽셀 하나의 답이 나오기까지를 끝까지 따라가고, 그다음 실제 U-Net의 부품을 하나씩 본다. 다 읽고 나면 U-Net이 왜 줄였다가 키우는지, 그리고 그 사이를 잇는 skip connection이 픽셀 하나의 답에 무엇을 보태는지 설명할 수 있다.",
-  ],
-  timeline: [
-    { year: "2012", text: "픽셀마다 주변 patch를 오려 CNN으로 분류 (Cireşan 등)" },
-    { year: "2015", text: "FCN, 사진 전체를 한 번에 넣고 줄였다가 키움" },
-    { year: "2015", text: "U-Net, 대칭 구조와 skip connection. 학습 사진 30장으로 성공" },
-    { year: "2020~", text: "diffusion 모델의 잡음 제거 망으로 다시 쓰임" },
-  ],
-};
-
-const sections: StudySection[] = [
+/** The older section text; the essay overlay in unet-essay-copy.ts replaces what is shown. */
+const base: StudySection[] = [
   ...unetWalkSections,
   {
     id: "window", num: "05", kicker: "그 전에는",
@@ -222,10 +207,12 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = base.map((s) => ({ ...s, ...(unetEssay[s.id] ?? {}) }));
+
 export const unetCopy = {
   title: "U-Net은 왜 U자 모양인가",
-  sub: "U-Net은 사진의 픽셀 하나하나에 답을 매기는 신경망이다. \"이 사진은 세포다\"가 아니라 \"이 픽셀은 세포, 저 픽셀은 배경\"을 낸다. 이 일을 segmentation이라 한다. 2015년에 의료 영상용으로 나왔고, 지금은 그림을 생성하는 모델의 몸통으로도 쓰인다. 구조도가 U자로 생긴 데는 이유가 있다.",
-  prologue,
+  sub: unetSub,
+  prologue: unetPrologue,
   sections,
   ui: {
     photo: "사진", truth: "정답", pred: "예측", iou: "IoU",

@@ -174,6 +174,96 @@ export function warp(src: Grid, w: Warp): Grid {
   });
 }
 
+/* ---- essay figures ---- */
+
+/** 05 · IoU of the patch-mean answer against the truth for every patch size the figure offers. */
+export const PATCH_SIZES = [1, 3, 5, 7, 9, 11];
+export const patchIoU = (k: number) => iou(patchPredict(PHOTO, k), TRUTH);
+
+/** 06 · Receptive field of one cell, layer by layer through the U-Net encoder (3×3 convs, 2×2 pools, padded, 256 input). */
+export type RFStep = { op: "in" | "conv" | "pool"; level: number; rf: number; jump: number; res: number; ch: number };
+export function encoderRF(input = 256, levels = 4, ch0 = 64): RFStep[] {
+  const out: RFStep[] = [{ op: "in", level: 0, rf: 1, jump: 1, res: input, ch: 1 }];
+  let rf = 1, jump = 1, res = input;
+  for (let l = 0; l <= levels; l++) {
+    if (l > 0) { rf += jump; jump *= 2; res /= 2; out.push({ op: "pool", level: l, rf, jump, res, ch: ch0 * 2 ** (l - 1) }); }
+    for (let k = 0; k < 2; k++) { rf += 2 * jump; out.push({ op: "conv", level: l, rf, jump, res, ch: ch0 * 2 ** l }); }
+  }
+  return out;
+}
+
+/** 06 · The cat mask shrunk `depth` times and copied back, and its IoU with the full mask. */
+export const maskIoU = (depth: number) => iou(downThenUp(CAT_MASK, depth).back, CAT_MASK);
+
+/** 07 · The single 2×2 stamp that comes closest (least squares) to the original when it grows `small` back to `big`. */
+export function bestStamp(small: Grid, big: Grid): number[] {
+  return [0, 1, 2, 3].map((q) => {
+    const u = q >> 1, v = q & 1;
+    let num = 0, den = 0;
+    for (let i = 0; i < small.n; i++) for (let j = 0; j < small.n; j++) {
+      const m = small.d[i * small.n + j];
+      num += m * big.d[(2 * i + u) * big.n + 2 * j + v]; den += m * m;
+    }
+    return num / den;
+  });
+}
+/** Mean absolute difference between two maps of the same size. */
+export const meanAbs = (a: Grid, b: Grid) => a.d.reduce((s, v, i) => s + Math.abs(v - b.d[i]), 0) / a.d.length;
+/** Root mean squared difference between two maps of the same size (what bestStamp minimises). */
+export const rmse = (a: Grid, b: Grid) => Math.sqrt(a.d.reduce((s, v, i) => s + (v - b.d[i]) ** 2, 0) / a.d.length);
+
+/** 09 · Overlap-tile in the original paper: a 388 output tile needs a 572 input tile, 92 more on every side. */
+export const TILE = { out: 388, in: 572, border: (572 - 388) / 2, tiles: 3 };
+
+/** 09 · Feature map sides through the U. "same" pads every 3×3 conv; "valid" is the original paper (572 in, 388 out). */
+export type UStage = { side: "down" | "bottom" | "up" | "out"; level: number; res: number; ch: number; inRes: number; skipRes?: number };
+export function uStages(pad: "same" | "valid", input = pad === "same" ? 256 : 572, levels = 4, ch0 = 64): UStage[] {
+  const cut = pad === "same" ? 0 : 2, out: UStage[] = [], skip: number[] = [];
+  let r = input;
+  for (let l = 0; l < levels; l++) {
+    const inR = r; r -= 2 * cut;
+    out.push({ side: "down", level: l, res: r, ch: ch0 * 2 ** l, inRes: inR });
+    skip.push(r); r /= 2;
+  }
+  const inB = r; r -= 2 * cut;
+  out.push({ side: "bottom", level: levels, res: r, ch: ch0 * 2 ** levels, inRes: inB });
+  for (let l = levels - 1; l >= 0; l--) {
+    const up = r * 2; r = up - 2 * cut;
+    out.push({ side: "up", level: l, res: r, ch: ch0 * 2 ** l, inRes: up, skipRes: skip[l] });
+  }
+  out.push({ side: "out", level: 0, res: r, ch: 2, inRes: r });
+  return out;
+}
+
+/** 09 · Weights and biases of the original U-Net (1 input channel, 2 classes). */
+export function uParams(inCh = 1, classes = 2, levels = 4, ch0 = 64): number {
+  const conv = (k: number, i: number, o: number) => k * k * i * o + o;
+  let n = 0, c = inCh;
+  for (let l = 0; l <= levels; l++) { const o = ch0 * 2 ** l; n += conv(3, c, o) + conv(3, o, o); c = o; }
+  for (let l = levels - 1; l >= 0; l--) { const o = ch0 * 2 ** l; n += conv(2, c, o) + conv(3, 2 * o, o) + conv(3, o, o); c = o; }
+  return n + conv(1, c, classes);
+}
+
+/** 10 · Elastic deformation as in the paper: displacements on a coarse 3×3 grid, interpolated smoothly over the picture. */
+export const WARP_NODES = 3;
+const lag = (t: number) => [2 * (t - 0.5) * (t - 1), -4 * t * (t - 1), 2 * t * (t - 0.5)];   // quadratic through t = 0, ½, 1
+/** Where the 3×3 nodes sit along each side (fractions of the side); the field is held flat beyond the outer nodes. */
+export const NODE_POS = [1 / 6, 1 / 2, 5 / 6];
+/** Displacement at (x, y) in [0, 1]² from the 3×3 node displacements `d` (row-major, [dx, dy] each). */
+export function displaceAt(d: [number, number][], x: number, y: number): [number, number] {
+  const tt = (v: number) => Math.min(1, Math.max(0, (v - NODE_POS[0]) / (NODE_POS[2] - NODE_POS[0])));
+  const wx = lag(tt(x)), wy = lag(tt(y));
+  let dx = 0, dy = 0;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const k = wy[i] * wx[j]; dx += k * d[i * 3 + j][0]; dy += k * d[i * 3 + j][1]; }
+  return [dx, dy];
+}
+/** A random 3×3 grid of displacements with standard deviation `sd` (in the same unit as the picture side). */
+export function randomNodes(seed: number, sd: number): [number, number][] {
+  const r = mulberry(seed * 7919 + 3);
+  const gauss = () => { const u = Math.max(1e-9, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  return Array.from({ length: 9 }, () => [gauss() * sd, gauss() * sd] as [number, number]);
+}
+
 /* ---- scene 5: the U, with padded convolutions and a 256×256 input ---- */
 
 export type UNode = { side: "down" | "bottom" | "up" | "out"; level: number; res: number; ch: number };

@@ -147,3 +147,44 @@ export function train(steps: number[], lr = LR, photo: Map2 = PHOTO8, truth: Map
 }
 export const LR = 2;
 export const TRAIN_STEPS = [0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 3000, 5000];
+
+/* ---- essay figures: the (quarter mean, own brightness) plane of 01, 03 and 04 ---- */
+
+/** The number that comes back up at every pixel: the mean of its 4×4 quarter (pooled twice, copied back). */
+export const UP8 = trace().up;
+
+/** Where the line a·u + b·s + c = 0 crosses the vertical at u: the brightness below which the pixel is called cat. */
+export const cutAt = (r: Rule, u: number) => -(r.a * u + r.c) / r.b;
+
+/**
+ * The rule whose zero line passes through (u1, s1) and (u2, s2), with the length of (a, b) fixed to `norm` and the
+ * cat side on the same side as `ref` (so dragging the line never flips which side is cat).
+ */
+export function lineRule(u1: number, s1: number, u2: number, s2: number, ref: Rule = RULES.both): Rule {
+  let a = s2 - s1, b = -(u2 - u1);
+  const n = Math.hypot(a, b) || 1, norm = Math.hypot(ref.a, ref.b);
+  a = (a / n) * norm; b = (b / n) * norm;
+  if (a * ref.a + b * ref.b < 0) { a = -a; b = -b; }
+  return { a, b, c: -(a * u1 + b * s1) };
+}
+
+/** Wrong cells of a rule on this picture. */
+export const wrongOf = (r: Rule) => decide(r).wrong;
+
+/** Steps for a smooth training scrub: 0, then roughly log-spaced up to 5000. */
+export const DENSE_STEPS: number[] = (() => {
+  const s = new Set<number>([0]);
+  for (let x = 0; x <= Math.log10(5000) + 1e-9; x += 0.025) s.add(Math.round(10 ** x));
+  [40, 50, 100, 2433, 3000, 5000].forEach((v) => s.add(v));   // 40: ① crosses 50%; 2433: ③ crosses 50%
+  return [...s].sort((p, q) => p - q);
+})();
+
+/** Per-pixel cross-entropy: −log of the probability given to the right answer. */
+export const pixelLoss = (pCat: number, y: number) => -Math.log(y ? pCat : 1 - pCat);
+
+/** First requested step at which pixel `i` is on the right side of 50%, and stays there for the rest of the run. */
+export function settlesAt(snaps: Snap[], i: number, truth: Map2 = TRUTH8): number {
+  let at = -1;
+  snaps.forEach((s) => { const ok = (s.p[i] > 0.5 ? 1 : 0) === truth.d[i]; if (ok && at < 0) at = s.step; if (!ok) at = -1; });
+  return at;
+}
