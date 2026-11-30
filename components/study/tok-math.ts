@@ -314,6 +314,43 @@ export function prefixKV(budget: number, iters = 12): { counts: number[]; p: num
 }
 export const keptImportance = (counts: number[]) => counts.map((k, l) => IMPORTANCE[l].slice(0, k).reduce((a, b) => a + b, 0));
 
+/* ---- essay figures: the extra arithmetic they draw ---- */
+
+/** 01 · Per-token work of one layer measured in score-table cells (one cell = one score and one V mix, 2d multiply-adds). A standard
+ *  layer gives 6d; Vicuna's three-matrix MLP gives 2d + 1.5 × 11008. The layer's work is then an N × (strip + N) rectangle of cells. */
+export const stripWidth = (p: Preset) => linearPart(presetCost(p, 1)) / (2 * p.d);
+
+/** 02 · [CLS] reads the given tokens with any query (the draggable Q of the essay figure). */
+export function clsReadWith(q: number[], tokens: Token[], prop = true): Read {
+  const keys = [CLS, ...tokens.map((t) => t.v)];
+  const scores = keys.map((k, i) => dot(q, k) + (i > 0 && prop ? Math.log(tokens[i - 1].s) : 0));
+  const w = softmax(scores);
+  const read = [0, 1].map((d) => w.reduce((s, wi, i) => s + wi * keys[i][d], 0));
+  return { scores: scores.slice(1), weights: w.slice(1), self: w[0], read, out: CLS.map((c, d) => c + read[d]) };
+}
+
+/** 03 · After merging down to k tokens: each token's attention weight with and without log s, next to the summed weight its patches
+ *  had before merging, and how far [CLS]'s read moved from the unmerged read in each case. */
+export function propRows(k: number) {
+  const tokens = mergeTo(k), on = clsRead(tokens, true), off = clsRead(tokens, false);
+  const rows = tokens.map((t, i) => ({ token: t, before: t.members.reduce((s, m) => s + FULL.weights[m], 0), on: on.weights[i], off: off.weights[i] }));
+  return { rows, readOn: on.read, readOff: off.read, gapOn: dist(on.read, FULL.read), gapOff: dist(off.read, FULL.read) };
+}
+
+/** 05 · Segments with one cut after frame g (0-based), as the draggable cut of the essay figure sets it. */
+export const cutAfter = (g: number) => segmentsFrom([g]);
+/** The transition DySeg cuts with c = 2: the least similar one (τ = 0.9 cuts nothing here). */
+export const DYSEG_CUT = TRANS.indexOf(Math.min(...TRANS));
+
+/** 06 · Vicuna-7B's parameters: 32 layers of attention (4d²) and a three-matrix MLP, plus the input embedding and the output head over a
+ *  32000-token vocabulary. Norms are left out. */
+export const VOCAB = 32000;
+export const VICUNA_PARAMS = VICUNA.layers * (4 * VICUNA.d * VICUNA.d + VICUNA.mats * VICUNA.d * VICUNA.width) + 2 * VOCAB * VICUNA.d;
+export const GiB = 2 ** 30;
+/** 16-bit weights and the cache of B sequences of n tokens, in GiB. */
+export const weightsGiB = () => (VICUNA_PARAMS * 2) / GiB;
+export const cacheGiB = (n: number, B: number) => (n * B * KV_BYTES_PER_TOKEN) / GiB;
+
 /* ---- published values the chapter quotes (from the papers, not computed) ---- */
 
 export const PUBLISHED = {

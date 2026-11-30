@@ -1,14 +1,9 @@
 import type { Prologue, StudySection } from "./chapters";
+import { tokEssay, tokIntro } from "./tok-essay-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: 토큰이 계산을 정한다",
-  paragraphs: [
-    "RepVGG나 YOLOv10 같은 앞 챕터들의 빠른 모델은 층의 모양을 고쳐서 빨라졌다. ViT와 그 위에 얹은 LLM에는 손잡이가 하나 더 있다. 층은 그대로 두고, 층에 들어가는 토큰의 수를 줄이는 것이다. 이런 모델은 같은 층을 토큰마다 되풀이하므로 계산의 양이 토큰 수로 정해진다.",
-    "토큰은 생각보다 많다. 사진을 함께 읽는 LLM, 곧 MLLM인 LLaVA-1.5는 사진 한 장을 시각 토큰 576개로 바꿔 LLM에 넣는다. 영상을 32프레임 넣는 LLaVA-OneVision에서는 6272개가 된다. 그런데 그 토큰들은 서로 많이 닮았다. 배경을 찍은 patch(사진을 자른 조각) 수십 개는 거의 같은 벡터이고, 영상의 이웃 프레임은 거의 같은 사진이다.",
-    "줄이는 길은 크게 둘이다. 덜 중요한 토큰을 버리는 token pruning(토큰 가지치기)과 비슷한 토큰을 하나로 합치는 token merging(토큰 합치기)이다. 2022년의 ToMe가 합치기를 학습 없이 ViT에 넣는 법을 보였고, 2024년부터 Guiguang Ding 교수 그룹이 이것을 MLLM과 영상으로 넓혔다. 이 챕터는 그 가운데 셋을 깊게 본다. ViT의 [CLS]가 토큰마다 준 attention weight, 곧 각 토큰을 읽는 비율로 시각 토큰을 고르는 VTC-CLS, 영상을 장면 단위로 끊은 뒤 버리기와 합치기를 함께 하는 FastVID, 그리고 답을 쓰는 동안 들고 있는 KV cache의 크기를 층마다 다르게 정하는 PrefixKV다.",
-    "그림 한 장을 끝까지 들고 간다. 샴고양이 그림에서 왼쪽 귀부터 가슴까지를 잘라 4 × 4로 나눈 patch 16개다. 대부분은 배경과 크림색 털이고, 푸른 눈 하나가 한 patch에 들어 있다. 토큰을 줄이면 계산이 얼마나 주는지, 무엇을 버리고 무엇을 합치는지, 그때 눈 patch에 무슨 일이 생기는지를 본다. 영상은 같은 고양이가 눈을 감는 장면이고, KV cache도 같은 그림에서 출발한다.",
-    "다 읽고 나면 세 가지를 스스로 말할 수 있어야 한다. 토큰을 반으로 줄이면 계산이 왜 대개 반쯤 주는지, 버리기와 합치기가 각각 무엇을 잃는지, 그리고 계산을 줄이는 것과 KV cache를 줄이는 것이 왜 다른 일인지다.",
-  ],
+  title: tokIntro.title,
+  paragraphs: tokIntro.paragraphs,
   timeline: [
     { year: "2020", text: "ViT, 사진을 patch 토큰으로 자름. 토큰 수가 계산을 정함" },
     { year: "2022", text: "ToMe, 비슷한 토큰을 평균 내어 합침. 학습 없이 ViT throughput 2배" },
@@ -20,7 +15,7 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [
+const base: StudySection[] = [
   {
     id: "cost", num: "01", kicker: "토큰 수와 계산",
     question: "토큰을 반으로 줄이면 계산은 반이 되나, 4분의 1이 되나?",
@@ -124,7 +119,7 @@ const sections: StudySection[] = [
       "q_cls: [CLS]의 Q. 그림의 [−0.5, −1]. 손으로 정한 값이다",
       "k_j, v_j: j번 patch의 K와 V. 그림에서는 patch의 벡터 그대로다",
       "α_j: [CLS]가 j번 patch를 읽는 attention weight. [CLS] 자신을 포함한 토큰 전체의 합이 100%다. 귀 21.4%, 눈 3.5%",
-      "n: 남길 patch 수. 그림의 손잡이",
+      "n: 남길 patch 수. 그림에서 자르는 선의 위치",
       "r'_cls: 남은 patch만으로 다시 읽은 것. kept에는 [CLS] 자신이 늘 들어 있다",
     ],
     takeaway: "학습된 [CLS]가 patch마다 준 attention weight를 중요도로 쓰고 작은 것부터 버린다. [CLS]의 결과는 버린 weight만큼만 흔들리지만, [CLS]가 덜 읽은 patch에만 있던 정보는 함께 사라진다.",
@@ -446,7 +441,7 @@ const sections: StudySection[] = [
     formula: "I_\\ell^{\\,n} = \\frac{1}{H}\\sum_{h=1}^{H}\\sum_{m} a_\\ell^{h,m,n}, \\qquad \\mathcal{I}_\\ell^{\\,n} = \\frac{I_\\ell^{\\,n}}{\\sum_j I_\\ell^{\\,j}}\nR_\\ell(p) = \\min\\{\\, o : P_\\ell^{\\,o} \\ge p \\,\\}, \\qquad \\text{find } p \\text{ such that } \\textstyle\\sum_\\ell R_\\ell(p) = \\text{budget}",
     symbols: [
       "a_ℓ^{h,m,n}: ℓ층 h번 head에서 m번 토큰이 n번 entry를 읽은 attention weight",
-      "𝓘_ℓ^n: ℓ층 n번 entry의 중요도. 층 안에서 합이 1이다. 그림의 막대",
+      "𝓘_ℓ^n: ℓ층 n번 entry의 중요도. 층 안에서 합이 1이다. 그림의 곡선은 이것을 큰 것부터 쌓아 올린 것",
       "P_ℓ^o: ℓ층에서 중요도가 큰 o개를 더한 값",
       "p: 모든 층에 공통인 문턱. 그림의 20% 예산에서 0.575",
       "R_ℓ(p): ℓ층이 남기는 entry 수. 그림의 8, 2, 4, 2",
@@ -457,14 +452,17 @@ const sections: StudySection[] = [
   },
 ];
 
+/** The older section text with the essays laid over it by id. */
+const sections: StudySection[] = base.map((s) => ({ ...s, ...(tokEssay[s.id] ?? {}) }));
+
 export const tokCopy = {
   title: "토큰을 덜 쓰면 얼마나 빨라지나: 가지치기와 합치기",
-  sub: "ViT와 MLLM의 계산은 토큰 수로 정해진다. 사진 한 장이 576개, 영상은 수천 개의 토큰이 된다. 무엇을 버리고 무엇을 합칠지, 영상은 어디서 끊을지, 답을 쓰는 동안 들고 있는 KV cache는 층마다 얼마나 남길지를 샴고양이 그림 한 장과 그 푸른 눈 하나로 따라간다. 일곱 개의 질문이다.",
+  sub: tokIntro.sub,
   prologue,
   sections,
   related: {
     title: "이 챕터와 내 연구",
-    text: "토큰을 고르는 일은 memory-bank 이상 탐지에서 memory bank에 넣을 정상 patch를 고르는 일과 닮았다. 둘 다 전부 들고 있기에는 많아서 일부만 남긴다. 그런데 남기는 기준이 반대다. [CLS]의 attention weight로 고르면 [CLS]가 많이 읽은 털을 남기고 드문 눈 patch를 버릴 수 있다. memory bank에서 그렇게 하면 드물게 나오는 정상 무늬가 빠지고, 그 무늬가 다시 나올 때 결함으로 보인다. 그래서 PatchCore류의 coreset은 이미 고른 것에서 가장 먼 patch를 하나씩 더해 가며, 비슷한 것이 많은 곳은 적게 남기고 혼자 떨어진 것은 꼭 남긴다. 03절의 합치기가 눈을 지킨 것과 같은 방향이다.",
+    text: "토큰을 고르는 일은 내 연구인 memory-bank 이상 탐지에서 memory bank에 넣을 정상 patch를 고르는 일과 꽤 닮았다. 둘 다 전부 들고 있기엔 너무 많아서 일부만 남긴다. 근데 남기는 기준이 정반대다. [CLS]의 attention weight로 고르면 [CLS]가 많이 읽은 털을 남기고 드문 눈 patch를 버릴 수 있다. memory bank에서 그렇게 했다간 드물게 나오는 정상 무늬가 빠지고, 그 무늬가 다시 나올 때 결함으로 보인다. 그래서 PatchCore류의 coreset은 이미 고른 것에서 가장 먼 patch를 하나씩 더해 가며, 비슷한 게 많은 곳은 적게 남기고 혼자 떨어진 건 꼭 남긴다. 03절의 합치기가 눈을 지킨 것과 같은 방향이다.",
     link: "/anomaly/",
     linkText: "Anomaly detection, visually →",
   },
