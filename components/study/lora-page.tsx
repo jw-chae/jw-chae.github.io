@@ -4,21 +4,29 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { loraCopy as t } from "./lora-copy";
 import { loraDoubts } from "./lora-doubts";
-import { DirectionScene, LoraScene, MergeScene, QloraScene, RankScene, TrainScene, WallScene, WhereScene } from "./lora-scenes";
-import { MatVecScene, SideScene, SimpleScene } from "./lora-walk-scenes";
+import { FullTuneFig, HourglassFig, PlaidFig, PlaneMapFig, PushFig, SquashFig, StorageFig, WiresFig } from "./lora-figs-a";
+import { AlphaFig, LayersFig, RankFloorFig, ShapesFig, SideTrainFig } from "./lora-figs-b";
+import { FitFig, FoldFig, MixFig, ModulesFig, SnapFig } from "./lora-figs-c";
 
 const scenes: Record<string, () => ReactNode> = {
-  wall: () => <WallScene />,
-  matrix: () => <MatVecScene />,
-  simple: () => <SimpleScene />,
-  direction: () => <DirectionScene />,
-  rank: () => <RankScene />,
-  lora: () => <LoraScene />,
-  learn: () => <SideScene />,
-  train: () => <TrainScene />,
-  merge: () => <MergeScene />,
-  where: () => <WhereScene />,
-  qlora: () => <QloraScene />,
+  "wall:stack": () => <StorageFig />,
+  "matrix:wires": () => <WiresFig />,
+  "matrix:tune": () => <FullTuneFig />,
+  "simple:plaid": () => <PlaidFig />,
+  "simple:hourglass": () => <HourglassFig />,
+  "direction:map": () => <PlaneMapFig />,
+  "direction:squash": () => <SquashFig />,
+  "direction:push": () => <PushFig />,
+  "rank:layers": () => <LayersFig />,
+  "lora:shapes": () => <ShapesFig />,
+  "learn:train": () => <SideTrainFig />,
+  "train:rank": () => <RankFloorFig />,
+  "train:alpha": () => <AlphaFig />,
+  "merge:fold": () => <FoldFig />,
+  "merge:mix": () => <MixFig />,
+  "where:modules": () => <ModulesFig />,
+  "qlora:snap": () => <SnapFig />,
+  "qlora:fit": () => <FitFig />,
 };
 
 export function LoraPage() {

@@ -1,6 +1,8 @@
 import type { Prologue, StudySection } from "./chapters";
+import { loraEssay, loraIntro } from "./lora-essay-copy";
 
-const prologue: Prologue = {
+/** The older prologue text, kept for reference; the page shows loraIntro. */
+const oldPrologue: Prologue = {
   title: "이야기의 시작: 모델은 커졌는데 고쳐 쓸 방법이 없었다",
   paragraphs: [
     "LLM이나 그림 생성 모델처럼 거대한 모델은 한 번 학습해 두면 온갖 일에 쓸 수 있다. 하지만 그대로는 내 일에 딱 맞지 않는다. 회사의 말투로 답하게 하고 싶고, 의학 용어를 정확히 쓰게 하고 싶고, 내 그림체로 그리게 하고 싶다.",
@@ -20,7 +22,9 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [
+const prologue: Prologue = { title: loraIntro.title, paragraphs: loraIntro.paragraphs, timeline: oldPrologue.timeline };
+
+const oldSections: StudySection[] = [
   {
     id: "wall", num: "01", kicker: "문제",
     question: "모델을 내 일에 맞추는 것이 왜 그렇게 비싸졌나?",
@@ -537,9 +541,11 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = oldSections.map((s) => ({ ...s, ...(loraEssay[s.id] ?? {}) }));
+
 export const loraCopy = {
   title: "LoRA는 거대 모델을 어떻게 싸게 고쳐 쓰나",
-  sub: "LoRA는 이미 학습된 거대 모델을 내 일에 맞추는 방법이다. 모델은 한 글자도 고치지 않고, 바뀌어야 할 양만 작은 행렬 두 개로 적어 덧붙인다. 350GB짜리 결과물이 40MB도 안 되는 파일이 된다. 이 챕터는 작은 행렬 하나와 입력 하나를 끝까지 따라가며, 그 두 행렬이 어떤 숫자이고 무엇을 바꾸는지를 열한 개 질문으로 본다.",
+  sub: loraIntro.sub,
   prologue,
   sections,
   related: {
