@@ -102,7 +102,7 @@ export const chapters: Chapter[] = [
   {
     slug: "lora", num: "12", era: "2021 · 2023", title: "LoRA는 거대 모델을 어떻게 싸게 고쳐 쓰나",
     desc: "모델이 너무 커져서 내 일에 맞게 고쳐 쓸 수가 없게 됐다. 모델은 한 글자도 고치지 않고, 바뀌어야 할 양만 작은 행렬 두 개로 적어 덧붙인다. 행렬과 rank의 기초부터 시작해 merge와 QLoRA까지.",
-    href: "/study/lora/", tags: ["행렬 기초", "low-rank", "QLoRA"], figures: 11,
+    href: "/study/lora/", tags: ["행렬 기초", "low-rank", "QLoRA"], figures: 18,
   },
   {
     slug: "efficiency", num: "13", era: "기초", title: "빠른 모델은 무엇으로 재나",
@@ -147,7 +147,7 @@ export const chapters: Chapter[] = [
   {
     slug: "compress", num: "21", era: "2015 · 2026", title: "큰 모델을 작게: 증류와 양자화",
     desc: "큰 모델의 답을 작은 모델에게 베끼게 하는 증류, 숫자를 적는 비트를 줄이는 양자화. 고양이 사진 한 장의 세 확률에서 student가 라벨에 없는 무엇을 베끼는지, 가중치 하나가 float 값, 저장된 정수, 되돌린 값으로 어떻게 갈라지는지 계산하고 DINO-PCB, CAIT, Quantized Prompt로 간다.",
-    href: "/study/compress/", tags: ["distillation", "quantization"], figures: 9,
+    href: "/study/compress/", tags: ["distillation", "quantization"], figures: 15,
   },
   {
     slug: "pruning", num: "22", era: "1989 · 2023", title: "가중치를 0으로: 가지치기, 그리고 증류·양자화와 무엇이 다른가",

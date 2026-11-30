@@ -4,19 +4,26 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { cmpCopy as t } from "./cmp-copy";
 import { cmpDoubts } from "./cmp-doubts";
-import { FeatureScene, LabelScene, LossScene, TempScene } from "./cmp-scenes";
-import { CaitScene, ChannelScene, PcbScene, QatScene, QuantScene } from "./cmp-scenes2";
+import { LabelFig, PairFig, SpaceFig, SpringFig, TempFig, TrainFig } from "./cmp-figs-a";
+import { CaitPruneFig, CaitTableFig, PcbEmbedFig, PcbFlowFig } from "./cmp-figs-b";
+import { KmeansFig, OutlierFig, QatTrainFig, SnapFig, SteFig } from "./cmp-figs-c";
 
 const scenes: Record<string, () => ReactNode> = {
-  label: () => <LabelScene />,
-  temp: () => <TempScene />,
-  loss: () => <LossScene />,
-  feature: () => <FeatureScene />,
-  dinopcb: () => <PcbScene />,
-  cait: () => <CaitScene />,
-  quant: () => <QuantScene />,
-  channel: () => <ChannelScene />,
-  qat: () => <QatScene />,
+  "label:photo": () => <LabelFig />,
+  "temp:soften": () => <TempFig />,
+  "loss:spring": () => <SpringFig />,
+  "loss:train": () => <TrainFig />,
+  "feature:pair": () => <PairFig />,
+  "feature:space": () => <SpaceFig />,
+  "dinopcb:flow": () => <PcbFlowFig />,
+  "dinopcb:embed": () => <PcbEmbedFig />,
+  "cait:prune": () => <CaitPruneFig />,
+  "cait:table": () => <CaitTableFig />,
+  "quant:snap": () => <SnapFig />,
+  "channel:outlier": () => <OutlierFig />,
+  "qat:ste": () => <SteFig />,
+  "qat:train": () => <QatTrainFig />,
+  "qat:kmeans": () => <KmeansFig />,
 };
 
 export function CmpPage() {

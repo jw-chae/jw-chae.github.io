@@ -278,3 +278,123 @@ export const storeBytes = (n: number, bits: number, scales = 0) => (n * bits) / 
 /** A model with 6.74 billion weights (the size the LoRA chapter counts with), in GB at 16, 8 and 4 bits. */
 export const MODEL7 = 6.74e9;
 export const modelGB = (bits: number) => (MODEL7 * bits) / 8 / 1e9;
+
+/* ------------------------------------------------------------------ */
+/* essay figures: extra arithmetic the draggable versions need           */
+/* ------------------------------------------------------------------ */
+
+/** 03 · The student's three probabilities moved by hand: set class i to v and rescale the other two so the three still add to 1. */
+export function setShare(q: number[], i: number, v: number): number[] {
+  const rest = 1 - q[i], nv = Math.max(0.005, Math.min(0.99, v));
+  return q.map((x, j) => (j === i ? nv : rest > 1e-9 ? (x / rest) * (1 - nv) : (1 - nv) / (q.length - 1)));
+}
+
+/** 04 · The feature loss for any student vector s (two numbers). */
+export function featAt(s: number[]) {
+  const ps = matVec(FEAT_P, s);
+  return { ps, diff: ps.map((v, i) => v - FEAT_T[i]), l2: sqDist(ps, FEAT_T), cos: cosine(ps, FEAT_T) };
+}
+/** The student vector with the smallest squared L2 distance: least squares, s* = (PᵀP)⁻¹ Pᵀ t. Its direction is also where cosine peaks. */
+export const FEAT_BEST: number[] = (() => {
+  const P = FEAT_P, a = dot(P.map((r) => r[0]), P.map((r) => r[0])), b = dot(P.map((r) => r[0]), P.map((r) => r[1])), d = dot(P.map((r) => r[1]), P.map((r) => r[1]));
+  const u = dot(P.map((r) => r[0]), FEAT_T), v = dot(P.map((r) => r[1]), FEAT_T), det = a * d - b * b;
+  return [(d * u - b * v) / det, (a * v - b * u) / det];
+})();
+
+/** 05 · Supervised contrastive learning in a plane, as a picture of DINO-PCB's object-level step. Teacher RoI embeddings of five
+ *  defect kinds sit still; each student query is pulled toward the teacher points of its own kind and pushed from the others.
+ *  Similarity is minus the squared distance over τ. Positions are hand-set; the motion is real gradient descent on that loss. */
+export const PCB_KINDS = 5;
+const KIND_AT = Array.from({ length: PCB_KINDS }, (_, k) => {
+  const a = (Math.PI * 2 * k) / PCB_KINDS + 0.5;
+  return [Math.cos(a) * 1.15, Math.sin(a) * 1.15];
+});
+/** Three teacher points per kind, close to the kind's centre. */
+export const PCB_TEACHER: { kind: number; at: number[] }[] = KIND_AT.flatMap((c, k) =>
+  [[0.16, 0.05], [-0.1, 0.14], [-0.05, -0.15]].map((o) => ({ kind: k, at: [c[0] + o[0], c[1] + o[1]] })));
+/** Two student queries per kind, starting scattered (hand-set, deterministic). */
+export const PCB_STUDENT0: { kind: number; at: number[] }[] = [
+  [0.55, -0.35], [-0.6, 0.2], [0.1, 0.75], [-0.25, -0.7], [0.75, 0.3],
+  [-0.45, -0.25], [0.3, -0.55], [-0.75, 0.55], [0.4, 0.45], [-0.1, 0.05],
+].map((at, i) => ({ kind: i % PCB_KINDS, at }));
+export const PCB_TAU = 0.5;
+export const PCB_STEPS = 120;
+export function pcbRun(steps = PCB_STEPS, lr = 0.015): number[][][] {
+  let xs = PCB_STUDENT0.map((s) => [...s.at]);
+  const out = [xs.map((x) => [...x])];
+  for (let t = 0; t < steps; t++) {
+    xs = xs.map((x, i) => {
+      const k = PCB_STUDENT0[i].kind;
+      const e = PCB_TEACHER.map((p) => Math.exp(-sqDist(x, p.at) / PCB_TAU));
+      const all = e.reduce((a, b) => a + b, 0), pos = e.reduce((a, b, j) => a + (PCB_TEACHER[j].kind === k ? b : 0), 0);
+      // gradient of −log(pos/all) with respect to x; d e_j / dx = e_j · (−2 (x − p_j) / τ)
+      const g = [0, 1].map((d) => PCB_TEACHER.reduce((s, p, j) => {
+        const de = e[j] * (-2 * (x[d] - p.at[d])) / PCB_TAU;
+        return s + de / all - (p.kind === k ? de / pos : 0);
+      }, 0));
+      return [x[0] - lr * g[0], x[1] - lr * g[1]];
+    });
+    out.push(xs.map((x) => [...x]));
+  }
+  return out;
+}
+/** Mean distance from each student query to the teacher points of its own kind, and to those of the other kinds. */
+export function pcbGap(xs: number[][]) {
+  let same = 0, ns = 0, other = 0, no = 0;
+  xs.forEach((x, i) => PCB_TEACHER.forEach((p) => {
+    const d = Math.sqrt(sqDist(x, p.at));
+    if (p.kind === PCB_STUDENT0[i].kind) { same += d; ns++; } else { other += d; no++; }
+  }));
+  return { same: same / ns, other: other / no };
+}
+
+/** 06 · Which channel positions are cut. "score": the n lowest scores anywhere. "even": CAIT's rule, the global lowest first and then
+ *  the lowest inside each other head, repeated n / heads times so every head keeps the same width. */
+export function pruneBy(score: number[][], perHead: number, rule: "score" | "even"): { head: number; ch: number }[] {
+  const cells = score.flatMap((row, h) => row.map((v, c) => ({ head: h, ch: c, v })));
+  if (rule === "score") return cells.sort((a, b) => a.v - b.v).slice(0, perHead * score.length).map(({ head, ch }) => ({ head, ch }));
+  const cut: { head: number; ch: number }[] = [];
+  const left = (h: number) => cells.filter((c) => c.head === h && !cut.some((k) => k.head === h && k.ch === c.ch)).sort((a, b) => a.v - b.v);
+  for (let r = 0; r < perHead; r++) {
+    const first = cells.filter((c) => !cut.some((k) => k.head === c.head && k.ch === c.ch)).sort((a, b) => a.v - b.v)[0];
+    cut.push({ head: first.head, ch: first.ch });
+    score.forEach((_, h) => { if (h !== first.head) { const c = left(h)[0]; cut.push({ head: h, ch: c.ch }); } });
+  }
+  return cut;
+}
+
+/** 08 · The same table with the outlier (car row, column 3) set to v. */
+export const withOutlier = (v: number): Mat => W_LAST.map((row, i) => row.map((x, j) => (i === 2 && j === 2 ? v : x)));
+export function tableProbs(W: Mat, bits: number, perChannel: boolean) {
+  const t = quantizeTable(W, bits, perChannel);
+  return { ...t, probs: softmax(matVec(t.deq, X_A)), floatProbs: softmax(matVec(W, X_A)) };
+}
+
+/** 09 · Two hundred and forty numbers shaped like a standard normal distribution (its quantiles), standing in for a prompt's
+ *  normalised weights. Uniform levels over [min, max] against K-Means levels, both with 2^b levels. */
+function probit(p: number): number {
+  // Acklam's rational approximation of the inverse normal CDF (relative error about 1e-9)
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const lo = 0.02425;
+  if (p < lo) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - lo) return -probit(1 - p);
+  const q = p - 0.5, r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+export const NORMAL_SET: number[] = Array.from({ length: 240 }, (_, i) => probit((i + 0.5) / 240));
+export function levelsFor(v: number[], bits: number, kind: "uniform" | "kmeans"): number[] {
+  const n = 2 ** bits;
+  if (kind === "kmeans") return [...kmeans1d(v, n, 80).centers].sort((a, b) => a - b);
+  const lo = Math.min(...v), hi = Math.max(...v);
+  return Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
+}
+export const snapTo = (x: number, lv: number[]) => lv.reduce((best, c) => (Math.abs(x - c) < Math.abs(x - best) ? c : best), lv[0]);
+export const mseOn = (v: number[], lv: number[]) => v.reduce((s, x) => s + (snapTo(x, lv) - x) ** 2, 0) / v.length;
+/** 08 · Mean absolute rounding error over the cat and dog rows, the two rows without the outlier. */
+export const otherRowsError = (W: Mat, bits: number, perChannel: boolean) => {
+  const t = quantizeTable(W, bits, perChannel), e = t.rows.slice(0, 2).flatMap((r) => r.err.map(Math.abs));
+  return e.reduce((a, b) => a + b, 0) / e.length;
+};

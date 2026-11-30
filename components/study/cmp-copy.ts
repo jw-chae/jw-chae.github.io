@@ -1,16 +1,9 @@
 import type { Prologue, StudySection } from "./chapters";
+import { cmpEssay, cmpIntro } from "./cmp-essay-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: 토큰은 줄였는데 모델은 그대로다",
-  paragraphs: [
-    "토큰 챕터에서는 같은 모델에 토큰을 덜 넣었다. 버리거나 합친 만큼 attention과 MLP의 계산이 줄었다. attention 챕터에서는 토큰 수를 그대로 두고 attention 자체를 싸게 계산했다. 그런데 두 챕터 어디에서도 모델 자체는 줄지 않았다. 가중치의 개수도, 가중치 하나를 적는 비트 수도 그대로다. 그래서 모델을 올려 두는 메모리와 파일의 크기는 토큰을 아무리 줄여도 움직이지 않는다.",
-    "모델 자체를 줄이는 길은 둘이다. 하나는 더 작은 모델을 새로 두고, 큰 모델(teacher, 선생 모델)이 하는 일을 그 작은 모델(student, 학생 모델)에게 배우게 하는 것이다. 이것을 증류(knowledge distillation)라 한다. 다른 하나는 모델은 그대로 두고 숫자 하나를 적는 비트를 줄이는 것이다. 이것을 양자화(quantization)라 한다. 앞의 것은 가중치의 개수를 줄이고, 뒤의 것은 가중치 하나의 크기를 줄인다.",
-    "2006년 Caruana 등은 여러 모델을 모은 앙상블의 답을 작은 신경망 하나에 옮겨 담을 수 있음을 보였다. 2015년 Google의 Hinton, Vinyals, Dean은 이것을 증류라고 부르고, softmax에 temperature를 넣어 큰 모델의 확률을 부드럽게 만든 뒤 작은 모델이 그것을 따라 하게 했다. 같은 해 FitNets는 출력 대신 중간의 feature를 따라 하게 했다.",
-    "양자화는 2017년 Google의 Jacob 등이 가중치와 activation(층을 지나며 나오는 값)을 8비트 정수로 적고 곱셈까지 정수로 하는 방법을 정리했다. 휴대폰 CPU에서 정확도를 조금 내주고 시간을 줄였다. LoRA 챕터의 QLoRA는 같은 생각을 학습 메모리에 썼다. 얼린 큰 모델을 4비트로 적고, 그 옆에 붙인 작은 행렬만 학습했다.",
-    "챕터의 뒤쪽은 Tsinghua MIG 연구실, 곧 Guiguang Ding 교수 그룹의 세 논문이다. 큰 DINO의 feature를 실시간 검출기 RT-DETR에 증류해 회로 기판의 결함을 찾는 DINO-PCB, ViT의 채널을 잘라 낸 뒤 원래 모델을 teacher로 다시 학습시키는 CAIT, 그리고 양자화의 오차를 오히려 쓸모 있게 쓴 Quantized Prompt다.",
-    "처음부터 끝까지 예 하나를 들고 간다. 샴고양이 한 마리를 그린 그림 한 장과, 그 그림에 고양이, 개, 자동차 세 이름의 확률을 내는 모델이다. 고양이는 몸이 크림색이고 귀, 얼굴, 다리, 꼬리가 짙은 갈색이며 눈이 파랗다. 이 챕터는 이 그림을 사진 A라 부른다. 앞 절반은 큰 모델이 사진 A에 낸 확률 셋에서 작은 모델이 무엇을 베끼는지를 본다. 뒤 절반은 작은 모델의 마지막 가중치 행렬에 든 숫자 열여덟 개를 8비트와 4비트로 적으면 무엇이 저장되고 무엇이 달라지는지를 본다.",
-    "다 읽고 나면 두 가지를 스스로 말할 수 있어야 한다. 작은 모델이 정답 라벨에는 없는 무엇을 큰 모델에게서 받는지, 그리고 가중치를 4비트로 적으면 무엇이 저장되고 계산에는 무엇이 쓰이며 파일이 작아진 만큼 왜 빨라지지는 않는지다.",
-  ],
+  title: cmpIntro.title,
+  paragraphs: cmpIntro.paragraphs,
   timeline: [
     { year: "2006", text: "Caruana 등, 앙상블의 답을 작은 신경망 하나로 옮김" },
     { year: "2015", text: "Hinton 등의 증류, temperature로 부드럽게 한 확률을 따라 하게 함. FitNets는 중간 feature를" },
@@ -22,7 +15,7 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [
+const baseSections: StudySection[] = [
   {
     id: "label", num: "01", kicker: "라벨과 확률",
     question: "정답 라벨과 큰 모델의 확률은 같은 사진에 대해 무엇을 다르게 말하나?",
@@ -536,9 +529,11 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = baseSections.map((s) => ({ ...s, ...(cmpEssay[s.id] ?? {}) }));
+
 export const cmpCopy = {
   title: "큰 모델을 작게: 증류와 양자화",
-  sub: "증류는 작은 모델에게 큰 모델의 답을 베끼게 하고, 양자화는 숫자 하나를 적는 비트를 줄인다. 이 챕터는 샴고양이 그림 한 장과 세 이름의 확률을 끝까지 따라가며, student가 라벨에 없는 무엇을 베끼는지, 그리고 가중치 하나가 float 값, 저장된 정수, 되돌린 값으로 어떻게 갈라지는지를 아홉 개 질문으로 본다.",
+  sub: cmpIntro.sub,
   prologue,
   sections,
   related: {
