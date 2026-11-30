@@ -365,3 +365,60 @@ export function splitEntropy() {
   return { nLo: lo.length, nHi: hi.length, pLo: sh(lo), pHi: sh(hi), hLo, hHi, h: (lo.length * hLo + hi.length * hHi) / dark.length };
 }
 export const LOG2E = Math.LOG2E;
+
+/* ------------------------------------------------------------------ */
+/* essay figures: extra arithmetic the new figures draw                  */
+/* ------------------------------------------------------------------ */
+
+/** For each part, indices into CELLS sorted from dark to bright: the order the cells stack in a pile (section 03). */
+export const PILE_ORDER: Record<Part, number[]> = Object.fromEntries(
+  PARTS.map((p) => [p, CELLS.map((k, i) => [k.x, i] as const).filter(([, i]) => CELLS[i].part === p).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, i]) => i)]),
+) as Record<Part, number[]>;
+export const TRACK_INDEX = TRACK.r * N + TRACK.c;
+
+/** Temperature: the six dark-cell logits divided by T. */
+export const atTemp = (T: number, z: number[] = Z_DARK) => softmax(z.map((v) => v / T));
+/** Fixed uniforms for the sampling strip, so the same draw recolours smoothly as T moves. */
+export const TEMP_U = (() => { const r = mulberry(29); return Array.from({ length: 60 }, () => r()); })();
+/** Inverse-CDF draw: which part a uniform u lands on under the shares q. */
+export function pickBy(q: number[], u: number) {
+  let s = 0;
+  for (let i = 0; i < q.length; i++) { s += q[i]; if (u < s) return i; }
+  return q.length - 1;
+}
+
+/** P(part | dark) for every part at a threshold: counts among the dark cells. */
+export function givenDark(th = DARK) {
+  const j = joint(th);
+  return { counts: j.dark, n: j.nDark, shares: j.dark.map((v) => (j.nDark ? v / j.nDark : 0)) };
+}
+
+/** Bayes square for the cat: A is one part, S is "dark". Shares of the 256 cells. */
+export function catSquare(part: Part, th = DARK) {
+  const c = cond(part, th), nB = N_CELLS - c.nPart, bSig = c.nDark - c.both;
+  return { prior: c.nPart / N_CELLS, likA: c.nPart ? c.both / c.nPart : 0, likB: nB ? bSig / nB : 0, aSig: c.both, bSig, nA: c.nPart, nB };
+}
+
+/** Sample means for the essay's n choices (4, 16, 64), 200 repetitions each, seeded per n. */
+export const ESS_N = [4, 16, 64];
+export const SAMPLES_E: Record<number, { picks: number[][]; means: number[] }> = Object.fromEntries(ESS_N.map((n) => [n, sampleMeans(n)]));
+export const sdMeasuredE = (n: number, k = REPS) => Math.sqrt(varOf(SAMPLES_E[n].means.slice(0, k)));
+
+/** Histogram counts of values between lo and hi in bins of width step. */
+export function histo(xs: number[], lo: number, hi: number, step: number) {
+  const n = Math.round((hi - lo) / step), c = Array(n).fill(0);
+  xs.forEach((x) => { const i = Math.floor((x - lo) / step + 1e-9); if (i >= 0 && i < n) c[i]++; });
+  return c as number[];
+}
+
+/** The brightness ledger for the seesaw: average signed distance of the 256 cells from a pivot f. Zero only at the mean. */
+export const pull = (f: number, xs: number[] = ALL_X) => meanOf(xs.map((x) => x - f));
+
+/** Change one share to v and rescale the other five so the six still add to 1 (they keep their ratios). */
+export function setShare(q: number[], i: number, v: number) {
+  const rest = 1 - q[i], nv = Math.max(0.001, Math.min(0.995, v));
+  return q.map((x, j) => (j === i ? nv : rest > 1e-9 ? (x / rest) * (1 - nv) : (1 - nv) / (q.length - 1)));
+}
+
+/** Sum of squared gaps from μ, and its minimiser (the mean). */
+export const sqSum = (xs: number[], mu: number) => xs.reduce((s, x) => s + (x - mu) ** 2, 0);

@@ -4,18 +4,27 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { probCopy as t } from "./prob-copy";
 import { probDoubts } from "./prob-doubts";
-import { BayesScene, CondScene, DistScene, SoftmaxScene } from "./prob-scenes";
-import { EntropyScene, GaussScene, MeanScene, MleScene } from "./prob-scenes2";
+import { DarkFig, DrawFig, LogitFig, PileFig, ScopeFig, TempFig } from "./prob-figs-a";
+import { BalanceFig, BayesCatFig, FactoryFig, SampleFig } from "./prob-figs-b";
+import { BellFig, LikFig, ReshapeFig, ShiftFig, SquaresFig, SurpriseFig } from "./prob-figs-c";
 
 const scenes: Record<string, () => ReactNode> = {
-  dist: () => <DistScene />,
-  softmax: () => <SoftmaxScene />,
-  cond: () => <CondScene />,
-  bayes: () => <BayesScene />,
-  expect: () => <MeanScene />,
-  gauss: () => <GaussScene />,
-  mle: () => <MleScene />,
-  entropy: () => <EntropyScene />,
+  "dist:draw": () => <DrawFig />,
+  "dist:scope": () => <ScopeFig />,
+  "softmax:drag": () => <LogitFig />,
+  "softmax:temp": () => <TempFig />,
+  "cond:dark": () => <DarkFig />,
+  "cond:three": () => <PileFig />,
+  "bayes:square": () => <BayesCatFig />,
+  "bayes:factory": () => <FactoryFig />,
+  "expect:balance": () => <BalanceFig />,
+  "expect:sample": () => <SampleFig />,
+  "gauss:bell": () => <BellFig />,
+  "gauss:z": () => <ShiftFig />,
+  "mle:slide": () => <LikFig />,
+  "mle:squares": () => <SquaresFig />,
+  "entropy:surprise": () => <SurpriseFig />,
+  "entropy:reshape": () => <ReshapeFig />,
 };
 
 export function ProbPage() {
