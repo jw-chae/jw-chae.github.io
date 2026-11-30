@@ -1,15 +1,15 @@
 import type { Prologue, StudySection } from "./chapters";
 import { vitWalkSections } from "./vit-walk-copy";
+import { vitEssay } from "./vit-essay-copy";
 
 const prologue: Prologue = {
   title: "이야기의 시작: 문장을 위해 만든 구조에 사진을 넣다",
   paragraphs: [
-    "2017년 Transformer가 나온 뒤 언어 쪽은 2년 만에 전부 이 구조로 바뀌었다. 이미지 쪽은 달랐다. 2012년부터 CNN이 잘하고 있었고, 사진은 문장과 달리 단어로 나뉘어 있지 않다. 연구자들은 CNN의 일부 층을 attention으로 바꾸거나 CNN 위에 attention을 조금 얹는 정도에서 머물렀다.",
-    "2020년 Google의 한 팀이 가장 단순한 실험을 했다. CNN을 전혀 쓰지 않고, 사진을 격자로 잘라 patch(같은 크기로 자른 한 조각) 하나를 단어 하나처럼 Transformer에 그대로 넣었다. 구조는 거의 손대지 않았다. 이 모델이 ViT(Vision Transformer)다.",
-    "결과에는 조건이 붙어 있었다. 사진 130만 장으로 학습하면 CNN보다 못했다. 3억 장으로 학습하자 CNN을 넘었다. \"가까운 픽셀끼리 관련 있다\"는 CNN의 가정이 없는 대신, 그것을 데이터에서 배울 만큼 사진이 많아야 했던 것이다.",
-    "그 뒤의 연구는 이 조건을 푸는 쪽으로 갔다. 2021년 DINO는 라벨이 하나도 없는 사진만으로 ViT를 학습시키는 방법을 냈다. 그렇게 학습한 ViT는 시키지도 않았는데 사진 속 물체의 윤곽을 따라 attention을 줬다. 2023년의 DINOv2는 이것을 1억 4천만 장으로 키워, 어떤 일에든 가져다 쓸 수 있는 범용 이미지 토큰을 만들었다.",
-    "내 이상 탐지 연구가 쓰는 것이 이 DINOv2 ViT-B/14다. 이 챕터는 Transformer 챕터의 부품을 그대로 들고 와서 이미지에서 달라지는 것만 본다. 그 부품의 핵심은 하나다. 토큰마다 Q, K, V라는 벡터 셋을 만들고, Q와 K의 내적으로 누구를 얼마나 읽을지 정해 V를 섞는다. 이 비율을 attention weight라 한다. 절마다 맨 앞의 \"먼저 큰 그림\"에 답을 먼저 적었다.",
-    "01절부터 샴고양이 얼굴 그림 한 장을 들고 다닌다. 02절부터는 그 얼굴을 네 patch로 잘라 왼쪽 귀가 든 patch 하나를 따라간다. 다 읽고 나면 사진 한 장이 토큰들이 되는 과정, 귀 patch의 벡터가 옆 patch에 따라 달라지는 이유, 라벨 없이 ViT를 학습하는 방법, 그 토큰으로 결함을 찾는 원리를 같은 그림 위에서 설명할 수 있다.",
+    "2017년 Transformer가 나오고 언어 쪽은 2년도 안 돼 거의 전부 이 구조로 넘어갔다. 이미지 쪽은 사정이 달랐다. 2012년부터 CNN이 너무 잘하고 있었고, 무엇보다 사진은 문장처럼 단어로 나뉘어 있지 않았다. 그래서 한동안은 CNN의 일부를 attention으로 바꾸거나 CNN 위에 attention을 조금 얹어 보는 정도에 머물렀다.",
+    "2020년 Google의 한 팀이 가장 무식해 보이는 실험을 했다. CNN을 아예 빼고, 사진을 격자로 잘라 조각 하나를 단어 하나처럼 Transformer에 그대로 밀어 넣은 것이다. 구조는 거의 손대지 않았다. 이게 ViT(Vision Transformer)다. 핵심 아이디어는 생각보다 단순하다. 사진을 patch라는 조각으로 자르고 나면, 나머지는 Transformer 장에서 본 attention 그대로다.",
+    "다만 결과에는 조건이 하나 붙어 있었다. 사진 130만 장으로 학습하면 CNN보다 못했고, 3억 장으로 학습하자 CNN을 넘었다. 가까운 픽셀끼리 관련 있다는 CNN의 가정을 버린 대신, 그 사실을 데이터에서 스스로 배울 만큼 사진이 많아야 했던 것이다. 그 뒤의 연구는 이 조건을 푸는 쪽으로 흘러갔다. 2021년 DINO는 라벨 하나 없는 사진으로 ViT를 학습시켰고, 2023년 DINOv2는 이걸 1억 4천만 장으로 키워 어디에든 가져다 쓸 수 있는 이미지 토큰을 만들었다.",
+    "내 이상 탐지 연구가 쓰는 것도 이 DINOv2의 ViT-B/14다. 이 장은 Transformer 장의 부품을 그대로 들고 와서, 사진으로 바뀌면서 달라지는 것만 본다. 거기서 attention은 평면 위의 화살표였다. 토큰마다 query, key, value 세 벡터를 만들고, Q와 K의 내적으로 누구를 얼마나 읽을지 정해 V를 섞었다. 도서관으로 치면 쪽지를 책등의 분류표와 맞춰 보고 잘 맞는 책을 많이 펼쳐 읽는 셈이었다. 이번에는 서가에 책 대신 사진 조각이 꽂혀 있을 뿐이다.",
+    "같이 들고 다닐 그림은 샴고양이 얼굴 그림 한 장이다. 01절에서 이 그림을 patch로 자르고, 02절부터는 얼굴을 네 조각으로 크게 잘라 왼쪽 귀가 든 조각 하나를 끝까지 따라간다. 이 장이 끝날 즈음엔 사진 한 장이 토큰들의 줄이 되는 과정, 귀 조각의 토큰이 옆 조각에 따라 달라지는 이유, 라벨 없이 ViT를 학습시키는 방법, 그 토큰으로 결함을 찾는 원리가 한 그림 위에서 이어져 있을 것이다.",
   ],
   timeline: [
     { year: "2020", text: "ViT, 사진을 patch로 잘라 Transformer에 그대로 넣음. 큰 데이터가 필요" },
@@ -472,11 +472,11 @@ const memory: StudySection = {
   bridge: "사진을 patch로 잘라 Transformer에 넣는 이야기는 여기까지다. 같은 구조가 글에서는 어디까지 갔을까. 다음 챕터는 2017년의 번역기에서 절반을 떼어 내 만든 것, LLM이다.",
 };
 
-const sections: StudySection[] = [patch, ...vitWalkSections, cls, shuffle, pos2d, compare, dinoSection, memory];
+const sections: StudySection[] = [patch, ...vitWalkSections, cls, shuffle, pos2d, compare, dinoSection, memory].map((x) => ({ ...x, ...(vitEssay[x.id] ?? {}) }));
 
 export const vitCopy = {
   title: "ViT는 사진을 어떻게 읽나",
-  sub: "ViT(Vision Transformer)는 문장을 위해 만든 Transformer에 사진을 넣은 것이다. 사진을 격자로 잘라 patch 하나를 단어 하나처럼 다룬다. 이 챕터는 Transformer 챕터의 부품을 그대로 들고 와서 이미지에서 달라지는 것만 보고, 라벨 없이 학습하는 방법과 그 토큰으로 결함을 찾는 원리까지 간다.",
+  sub: "ViT(Vision Transformer)는 번역기로 태어난 Transformer에 사진을 넣어 본 모델이다. 사진을 격자로 잘라 조각 하나를 단어 하나처럼 다루면, 나머지는 Transformer 장에서 본 attention 그대로라 할 수 있겠다. 이 장은 무엇이 그대로이고 무엇이 달라지는지를 고양이 그림 한 장으로 따라가고, 라벨 없이 학습하는 DINO와 그 토큰으로 결함을 찾는 memory bank까지 간다.",
   prologue,
   sections,
   related: {

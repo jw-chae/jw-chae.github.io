@@ -4,23 +4,28 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { vitCopy as t } from "./vit-copy";
 import { vitDoubts } from "./vit-doubts";
-import { vitWalkDoubts } from "./vit-walk-copy";
-import { PatchLookScene, PatchSwapScene } from "./vit-walk-scenes";
-import { ClsReadScene, PlaceScene } from "./vit-walk-scenes2";
-import { DinoScene, MemoryScene, Pos2DScene, ReachScene, TokenScene } from "./vit-scenes";
+import { EmbedFig, GridFig, MapFig, ReadFig, SwapFig } from "./vit-figs-a";
+import { ClsFig, FixedFig, PosFig, ReachFig, ShuffleFig } from "./vit-figs-b";
+import { BankFig, CenterFig, DinoStepFig, EmaFig, HazelFig } from "./vit-figs-c";
 
 const scenes: Record<string, () => ReactNode> = {
-  patch: () => <TokenScene />,
-  look: () => <PatchLookScene />,
-  swap: () => <PatchSwapScene />,
-  cls: () => <ClsReadScene />,
-  shuffle: () => <PlaceScene />,
-  pos2d: () => <Pos2DScene />,
-  compare: () => <ReachScene />,
-  dino: () => <DinoScene />,
-  memory: () => <MemoryScene />,
+  "patch:grid": () => <GridFig />,
+  "patch:embed": () => <EmbedFig />,
+  "look:read": () => <ReadFig />,
+  "look:map": () => <MapFig />,
+  "swap:fig": () => <SwapFig />,
+  "cls:fig": () => <ClsFig />,
+  "shuffle:fig": () => <ShuffleFig />,
+  "pos2d:fig": () => <PosFig />,
+  "compare:reach": () => <ReachFig />,
+  "compare:fixed": () => <FixedFig />,
+  "dino:step": () => <DinoStepFig />,
+  "dino:ema": () => <EmaFig />,
+  "dino:center": () => <CenterFig />,
+  "memory:bank": () => <BankFig />,
+  "memory:hazel": () => <HazelFig />,
 };
 
 export function VitPage() {
-  return <ChapterPage slug="vit" title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={{ ...vitWalkDoubts, ...vitDoubts }} related={t.related} />;
+  return <ChapterPage slug="vit" title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={vitDoubts} related={t.related} />;
 }
