@@ -1,14 +1,9 @@
 import type { Prologue, StudySection } from "./chapters";
+import { yoloEssay, yoloIntro } from "./yolo-essay-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: 답이 몇 개인지 모르는 문제",
-  paragraphs: [
-    "앞의 챕터들에서 사진을 받는 모델은 대개 사진 한 장에 클래스 하나를 냈다. 공장 카메라나 자동차에 필요한 것은 다르다. 사진에 물체가 몇 개 있는지 모르고, 물체마다 어디 있는지와 무엇인지를 내야 한다. 어디 있는지는 물체를 두르는 상자, 곧 bounding box(줄여서 box)로 적는다. 그것도 한 장을 몇 ms 안에 끝내야 한다. 이것이 실시간 object detection이다.",
-    "2016년 Redmon 등의 YOLO는 이 문제를 신경망 한 번의 계산으로 풀었다. 사진을 격자로 나누고, 격자의 칸(grid cell, 줄여서 cell)마다 box 몇 개와 그 클래스 점수를 적게 했다. 대신 한 물체 위에 이웃한 여러 cell이 저마다 box를 적는 일이 생겼다. 겹친 box를 지우는 후처리가 NMS(non-maximum suppression)다. 그 뒤 YOLO는 판을 거듭하는 동안 NMS를 놓지 못했다.",
-    "NMS는 신경망 밖에서 돈다. 그래서 FLOPs, 곧 신경망이 하는 곱셈과 덧셈의 횟수에는 잡히지 않고, latency, 곧 사진 한 장에 실제로 걸리는 시간에만 잡힌다. 2024년 YOLOv10 논문이 T4 GPU에서 잰 YOLOv8-S는 신경망 계산이 2.33 ms인데 후처리까지 넣으면 7.07 ms였다.",
-    "2024년 칭화대 Guiguang Ding 연구실의 Ao Wang 등은 YOLOv10에서 이 단계를 없앴다. 추론 때의 구조가 아니라 학습 때 정답을 나눠 주는 규칙, 곧 label assignment를 바꿨다. 그러자 남은 시간은 모두 신경망 계산이 됐고, 논문의 둘째 절반은 그 계산을 head, downsampling 층, 블록에서 하나씩 덜어 낸다.",
-    "이 챕터는 사진 한 장을 끝까지 들고 간다. 가로세로 160픽셀에 샴고양이 한 마리와 컵 하나가 있고, 그 위에 4×4 격자가 있다. 한 cell이 무엇을 적는지, 한 고양이에 box가 넷 뜨면 무엇을 지우는지, 학습 때 어느 cell에 \"이것이 고양이다\"라고 말해 주는지를 따라간다. 다 읽고 나면, NMS가 왜 필요했는지와 YOLOv10이 학습 규칙 하나로 그것을 어떻게 없앴는지를 같은 사진 위에서 말할 수 있어야 한다.",
-  ],
+  title: yoloIntro.title,
+  paragraphs: yoloIntro.paragraphs,
   timeline: [
     { year: "2016", text: "YOLO, 격자의 cell마다 box와 클래스를 적어 한 번에 검출. 겹친 box는 NMS로 지움" },
     { year: "2020", text: "DETR, 물체 하나에 예측 하나만 짝지어 학습해 NMS 없이 검출" },
@@ -16,7 +11,7 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [
+const baseSections: StudySection[] = [
   {
     id: "cell", num: "01", kicker: "cell 하나의 출력",
     question: "격자의 한 cell은 무엇을 적어 내나?",
@@ -335,9 +330,11 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = baseSections.map((s) => ({ ...s, ...(yoloEssay[s.id] ?? {}) }));
+
 export const yoloCopy = {
   title: "실시간 검출은 어떻게 빨라졌나: YOLO에서 YOLOv10까지",
-  sub: "YOLO는 사진 한 장을 한 번 계산해 물체 여럿의 bounding box와 클래스를 낸다. 한 물체 위에 겹쳐 뜬 box는 NMS라는 후처리가 지웠다. YOLOv10은 학습 때 정답을 나눠 주는 규칙, label assignment를 바꿔 그 단계를 없앴고, 남은 신경망 계산을 head와 블록의 설계로 줄였다. 샴고양이와 컵이 있는 사진 한 장과 4×4 격자를 다섯 개 질문으로 끝까지 따라간다.",
+  sub: yoloIntro.sub,
   prologue,
   sections,
   ui: {
