@@ -1,12 +1,14 @@
 import type { Prologue, StudySection } from "./chapters";
+import { lossEssay } from "./loss-essay-copy";
 
 const prologue: Prologue = {
   title: "이야기의 시작: 틀린 정도를 적는 방법이 학습을 정한다",
   paragraphs: [
-    "확률 챕터는 모델의 출력을 확률로 읽는 데서 끝났다. 모델이 고양이에 준 확률과 정답 사이의 차이를 숫자 하나로 적는 길은 여럿이다. 학습이 낮출 숫자로 어느 것을 골라야 하나? 그 숫자를 loss(손실)라 부르고, loss를 계산하는 규칙을 loss function(손실 함수)이라 부른다.",
-    "이 챕터를 다 읽으면 한 문장을 자기 말로 설명할 수 있게 된다. 학습은 loss의 값이 아니라 loss의 기울기(gradient)를 보고 가중치를 움직인다. 그래서 같은 오답이라도 loss의 모양이 다르면 기울기가 다르고, 고쳐지는 것이 달라진다. 지금 쓰이는 loss들의 모양은 거의 전부 이 문장으로 설명된다.",
-    "loss의 모양을 두고 한 고민은 오래됐다. 19세기 초 Legendre와 Gauss는 차이를 제곱해 더한 값을 가장 작게 하는 최소제곱법을 냈고, Gauss는 오차가 정규분포를 따른다고 믿으면 바로 그 방법이 나온다고 보였다. loss 하나를 고르는 것이 오차가 어떻게 생겼다고 믿는지를 고르는 일이라는 생각이 여기서 시작됐다. 신경망의 분류에서는 cross-entropy가 표준이 됐고, 그 뒤의 loss들은 대부분 cross-entropy나 제곱을 어딘가 고친 것이다. 수만 개의 배경을 다룬 focal loss, 정답에 100%를 요구하지 않는 label smoothing, 정답 클래스 없이 짝만으로 배우는 triplet loss가 그렇다.",
-    "처음부터 끝까지 그림 한 장을 들고 간다. 가로세로 160픽셀에 샴고양이 한 마리와 컵 하나가 있다. YOLO 챕터와 DETR 챕터가 쓰는 그림과 같다. 고양이는 주인이 직접 그린 그림이고, 고양이를 두르는 정답 bounding box(물체를 두르는 네모, 줄여서 box)는 그림에서 쟀다. 너비 61픽셀, 높이 107픽셀이다. 검출기는 이 고양이에 대해 두 가지를 적는다. 고양이, 개, 컵 세 클래스의 점수와 box의 숫자 넷이다.",
+    "딥러닝 논문을 읽다 보면 모델 구조보다 loss 식 한 줄이 더 많은 걸 바꾼 경우가 꽤 있다. 검출기 RetinaNet은 구조는 평범한 편이었고 핵심은 cross-entropy에 곱 하나를 붙인 focal loss였다. DETR 논문은 box에 어떤 loss를 함께 더하느냐에 따라 AP가 몇 점씩 오가는 표를 따로 실었다. loss는 모델이 얼마나 틀렸는지를 숫자 하나로 적는 규칙이고, 학습은 그 숫자를 줄이는 쪽으로만 움직인다. 그러니 그 규칙을 어떻게 짜느냐가 모델이 무엇을 배울지를 거의 정해 버린다고 할 수 있겠다.",
+    "핵심 아이디어는 생각보다 단순하다. 학습은 loss의 값을 보지 않는다. 보는 건 loss의 gradient, 곧 가중치를 조금 움직였을 때 loss가 얼마나 변하느냐다. 그래서 같은 오답이라도 loss가 어떻게 생겼느냐에 따라 세게 밀리기도 하고 거의 안 밀리기도 한다. 안개 낀 산을 발밑 경사만 느끼며 내려가는 것과 같다. 다만 그 산을 우리가 직접 깎을 수 있다는 게 다르다.",
+    "loss의 모양을 두고 한 고민은 꽤 오래됐다. 19세기 초 Legendre와 Gauss는 차이를 제곱해 더한 값을 가장 작게 하는 최소제곱법을 냈고, Gauss는 오차가 정규분포를 따른다고 믿으면 바로 그 방법이 나온다고 보였다. loss 하나를 고르는 게 곧 오차가 어떻게 생겼다고 믿는지를 고르는 일이라는 생각이 여기서 시작됐다. 신경망의 분류에서는 cross-entropy가 표준이 됐고, 그 뒤의 loss들은 대부분 cross-entropy나 제곱을 어딘가 고친 것이다.",
+    "처음부터 끝까지 그림 한 장을 들고 간다. 가로세로 160픽셀에 샴고양이 한 마리와 컵 하나가 있는, YOLO와 DETR 챕터에서도 쓰는 그림이다. 고양이는 주인이 직접 그린 그림이고, 고양이를 두르는 정답 bounding box(줄여서 box)는 그림에서 쟀다. 너비 61픽셀, 높이 107픽셀이다. 검출기는 이 고양이에 대해 두 가지를 적는다. 고양이, 개, 컵 세 클래스의 점수와 box의 숫자 넷이다. 이 두 가지가 loss에 보태는 숫자를 끝까지 따라가 보자.",
+    "이 장이 끝날 때쯤이면 focal loss의 (1 − p_t)^γ나 label smoothing의 ε 같은 것들이 외워야 할 트릭이 아니라, gradient를 어디로 보낼지 정하는 손잡이로 보이게 될 것이다.",
   ],
   timeline: [
     { year: "1805", text: "Legendre, 최소제곱법 출판. 1809년 Gauss가 정규분포의 오차로 정당화" },
@@ -20,7 +22,7 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [
+const oldSections: StudySection[] = [
   {
     id: "step", num: "01", kicker: "숫자 하나, 한 step",
     question: "틀린 정도를 숫자 하나로 적으면, 가중치 하나는 어떻게 움직이나?",
@@ -469,9 +471,11 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = oldSections.map((s) => ({ ...s, ...(lossEssay[s.id] ?? {}) }));
+
 export const lossCopy = {
   title: "손실 함수는 왜 그 모양인가: cross-entropy에서 focal loss까지",
-  sub: "학습은 loss(손실)라는 숫자 하나를 낮추는 일이고, 실제로 가중치를 움직이는 것은 그 숫자의 기울기다. 샴고양이와 컵이 있는 그림 한 장에서 고양이의 클래스와 bounding box가 loss에 보태는 숫자를 끝까지 따라가며, loss의 모양을 바꾸면 같은 오답에 걸리는 기울기가 어떻게 달라지는지를 여덟 개 질문으로 본다.",
+  sub: "학습은 loss라는 숫자 하나를 줄이는 일인데, 실제로 가중치를 미는 건 그 숫자의 값이 아니라 gradient다. 그래서 같은 오답이라도 loss가 어떻게 생겼느냐에 따라 세게 고쳐지기도 하고 거의 안 고쳐지기도 한다. 샴고양이와 컵이 있는 그림 한 장에서 고양이의 클래스와 box가 loss에 보태는 숫자를 끝까지 따라가며, cross-entropy부터 Huber, focal loss, label smoothing, triplet loss, GIoU까지 여덟 개의 질문으로 본다.",
   prologue,
   sections,
   related: {

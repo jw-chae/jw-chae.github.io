@@ -280,6 +280,13 @@ export function giou(a: Box, b: Box): number {
   const u = area(a) + area(b) - i;
   return i / u - (c - u) / c;
 }
+/** The three box terms for any predicted box against an answer, on a picture of side S (L1 on cx, cy, w, h divided by S). */
+export function boxTerms(gt: Box, pred: Box, S = IMG) {
+  const a = cxcywh(gt), b = cxcywh(pred), l1px = a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0);
+  return { l1px, l1n: l1px / S, iou: iou(gt, pred), giou: giou(gt, pred) };
+}
+/** The smallest box around both, for drawing GIoU's empty share. */
+export const hull = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 export type BoxStats = { gt: Box; pred: Box; l1px: number; l1n: number; iou: number; giou: number; name: number; total: number; totalPx: number };
 /** One object's terms at a picture scale k (1 = 160 px, 2 = 320 px). L1 on (cx, cy, w, h); normalized by the picture size as in DETR. */
 export function boxStats(obj: "cat" | "cup", f: number, k = 1): BoxStats {
@@ -287,4 +294,49 @@ export function boxStats(obj: "cat" | "cup", f: number, k = 1): BoxStats {
   const a = cxcywh(gt), b = cxcywh(pred), l1px = a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0), l1n = l1px / (IMG * k);
   const io = iou(gt, pred), gi = giou(gt, pred), name = NAME_LOSS[obj];
   return { gt, pred, l1px, l1n, iou: io, giou: gi, name, total: name + LAMBDA_L1 * l1n + LAMBDA_IOU * (1 - gi), totalPx: name + LAMBDA_L1 * l1px + LAMBDA_IOU * (1 - gi) };
+}
+
+/* ---- essay figures: the extra arithmetic they draw ---- */
+
+/** 01 · the box whose width and height miss the answer by (ew, eh), same centre as the answer. */
+export const errBox = (ew: number, eh: number): Box => {
+  const cx = (GT_CAT[0] + GT_CAT[2]) / 2, cy = (GT_CAT[1] + GT_CAT[3]) / 2, w = CAT_W + ew, h = CAT_H + eh;
+  return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+};
+/** 01 · the cat's box with only the width changed, centred on the answer. */
+export const widthBox = (width: number): Box => {
+  const cx = (GT_CAT[0] + GT_CAT[2]) / 2;
+  return [cx - width / 2, GT_CAT[1], cx + width / 2, GT_CAT[3]];
+};
+export const widthLoss = (w: number, h: number) => (w * h - CAT_W) ** 2;
+export const widthGrad = (w: number, h: number) => 2 * (w * h - CAT_W) * h;
+
+/** 05 · focal loss of one anchor without α: −(1 − p_t)^γ log p_t. γ = 0 is cross-entropy. */
+export const focal = (pt: number, gamma: number) => -((1 - pt) ** gamma) * Math.log(pt);
+
+/** 05 · where the summed loss sits on the picture: each anchor's loss spread evenly over the cells its box covers,
+ *  per group (positive, hard negative, easy negative), on an n × n grid over the 160-pixel picture. Ignored anchors add nothing. */
+export const HEAT_N = 40;
+export function anchorHeat(row: LossRow, m: Moment, n = HEAT_N) {
+  const grid = [new Float64Array(n * n), new Float64Array(n * n), new Float64Array(n * n)];
+  const cell = (v: number) => Math.min(n - 1, Math.max(0, Math.floor((v / IMG) * n)));
+  for (const a of ANCHORS) {
+    if (isIgnored(a)) continue;
+    const pos = isPos(a), pt = pT(a, m), g = pos ? 0 : pt < EASY_PT ? 1 : 2, G = grid[g];
+    const c0 = cell(a.b[0]), c1 = Math.max(c0, cell(a.b[2] - 1e-6)), r0 = cell(a.b[1]), r1 = Math.max(r0, cell(a.b[3] - 1e-6));
+    const each = anchorLoss(pt, pos, row) / ((c1 - c0 + 1) * (r1 - r0 + 1));
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) G[r * n + c] += each;
+  }
+  return grid;
+}
+
+/** 07 · the triplet loss for any three points, and the pull-only loss ‖a − p‖². */
+export function tripletOf(a: V2, p: V2, n: V2) {
+  const dap = d2(a, p), dan = d2(a, n), raw = dap - dan + MARGIN, k = raw > 0 ? 2 : 0;
+  return {
+    dap, dan, loss: Math.max(0, raw), pull: dap,
+    ga: [k * (n[0] - p[0]), k * (n[1] - p[1])] as V2,
+    gp: [k * (p[0] - a[0]), k * (p[1] - a[1])] as V2,
+    gn: [k * (a[0] - n[0]), k * (a[1] - n[1])] as V2,
+  };
 }
