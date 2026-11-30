@@ -122,12 +122,12 @@ export const chapters: Chapter[] = [
   {
     slug: "detr", num: "16", era: "2020 · 2025", title: "NMS 없이 물체를 세는 법: DETR",
     desc: "정해진 개수의 슬롯에 답을 집합으로 적고, 물체가 없는 슬롯은 \"no object\"를 적는다. 고양이와 컵 그림 한 장으로 슬롯 하나가 토큰을 읽는 cross-attention, Hungarian matching, 슬롯끼리 중복을 줄이는 과정을 손으로 따라가고, Deformable DETR, DINO, RT-DETR과 정답 없는 새 환경의 FRANCK까지.",
-    href: "/study/detr/", tags: ["DETR", "set prediction", "Hungarian matching"], figures: 9,
+    href: "/study/detr/", tags: ["DETR", "set prediction", "Hungarian matching"], figures: 20,
   },
   {
     slug: "openvocab", num: "17", era: "2021 · 2025", title: "이름을 미리 정하지 않고 찾기: 열린 어휘 검출",
-    desc: "학습 때 정한 클래스만 찾던 검출기가 처음 받은 이름도 찾게 됐다. CLIP의 contrastive loss를 짝 세 개로 손으로 계산하고, 그 비교를 cell마다 하는 YOLOE의 head와 visual prompt, prompt-free까지 같은 고양이 그림으로 따라간다. YOLO-World와 Grounding DINO는 마지막에 나란히 놓는다.",
-    href: "/study/openvocab/", tags: ["open vocabulary", "CLIP", "YOLOE"], figures: 7,
+    desc: "학습 때 정한 클래스만 찾던 검출기가 처음 받은 이름도 찾게 됐다. CLIP의 contrastive loss를 짝 세 개로 직접 학습시켜 보고, 그 비교를 cell마다 하는 YOLOE의 head와 visual prompt, prompt-free까지 같은 고양이 그림으로 따라간다. YOLO-World와 Grounding DINO는 마지막에 나란히 놓는다.",
+    href: "/study/openvocab/", tags: ["open vocabulary", "CLIP", "YOLOE"], figures: 12,
   },
   {
     slug: "vla", num: "18", era: "2022 · 2025", title: "VLA는 어떻게 말을 로봇의 움직임으로 바꾸나",
@@ -142,7 +142,7 @@ export const chapters: Chapter[] = [
   {
     slug: "attention", num: "20", era: "2019 · 2024", title: "Attention은 왜 N²이고, 어떻게 줄이나",
     desc: "고양이 그림을 2048픽셀까지 키우면 점수 표가 계산과 메모리를 다 먹는다. 눈 patch 하나의 점수 한 행을 따라가며 FlashAttention, window attention, linear attention, GQA가 각각 무엇을 아끼고 무엇을 잃는지 센다.",
-    href: "/study/attention/", tags: ["attention", "FlashAttention", "linear attention"], figures: 7,
+    href: "/study/attention/", tags: ["attention", "FlashAttention", "linear attention"], figures: 13,
   },
   {
     slug: "compress", num: "21", era: "2015 · 2026", title: "큰 모델을 작게: 증류와 양자화",

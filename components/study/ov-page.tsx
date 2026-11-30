@@ -4,17 +4,23 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { ovCopy as t } from "./ov-copy";
 import { ovDoubts } from "./ov-doubts";
-import { ClosedScene, ContrastScene, RegionScene, ZeroShotScene } from "./ov-scenes";
-import { FoldScene, FusionScene, PromptScene } from "./ov-scenes2";
+import { ClipTrainFig, ClosedFig, CollapseFig, TempFig, ZeroShotFig } from "./ov-figs-a";
+import { AlignFig, FoldFig, RegionFig } from "./ov-figs-b";
+import { FreeFig, GateFig, VisualFig, WhereFig } from "./ov-figs-c";
 
 const scenes: Record<string, () => ReactNode> = {
-  closed: () => <ClosedScene />,
-  clip: () => <ContrastScene />,
-  zeroshot: () => <ZeroShotScene />,
-  region: () => <RegionScene />,
-  fusion: () => <FusionScene />,
-  fold: () => <FoldScene />,
-  prompts: () => <PromptScene />,
+  "closed:fig": () => <ClosedFig />,
+  "clip:train": () => <ClipTrainFig />,
+  "clip:collapse": () => <CollapseFig />,
+  "zeroshot:list": () => <ZeroShotFig />,
+  "zeroshot:temp": () => <TempFig />,
+  "region:drag": () => <RegionFig />,
+  "region:align": () => <AlignFig />,
+  "fold:fig": () => <FoldFig />,
+  "prompts:visual": () => <VisualFig />,
+  "prompts:free": () => <FreeFig />,
+  "fusion:gate": () => <GateFig />,
+  "fusion:where": () => <WhereFig />,
 };
 
 export function OpenVocabPage() {

@@ -1,13 +1,9 @@
 import type { Prologue, StudySection } from "./chapters";
+import { ovBridge, ovEssay, ovVoiceIntro } from "./ov-essay-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: head에 없는 이름",
-  paragraphs: [
-    "YOLO 챕터와 DETR 챕터의 검출기는 클래스를 학습 때 정해 둔 목록에서만 고른다. COCO로 학습했다면 80개다. 클래스마다 점수를 내는 마지막 층, 곧 classification head에는 클래스마다 가중치 한 행이 있고, 그 행의 수는 학습이 끝나면 바뀌지 않는다. 공장에서 오늘 처음 들어온 부품을 찾으라고 하거나, 사진 속 고양이가 샴고양이인지 물으면 head에는 그 클래스의 자리가 없다. 쓸 때 처음 받은 이름도 찾는 검출을 open-vocabulary detection이라 한다.",
-    "2021년 OpenAI의 Radford 등이 낸 CLIP이 길을 열었다. 인터넷에서 모은 사진과 설명글 4억 쌍으로, 사진을 벡터로 바꾸는 image encoder와 글을 벡터로 바꾸는 text encoder를 함께 학습했다. 짝이 맞는 사진과 글의 벡터는 가깝게, 짝이 아닌 것은 멀게 놓는 contrastive learning이다. 그러자 이름도 글이니 벡터가 되고, 분류는 사진의 벡터를 이름의 벡터들과 견주는 일이 됐다. 다만 CLIP은 사진 한 장에 벡터 하나를 낸다. 무엇이 어디에 있는지는 말하지 않는다.",
-    "검출에서는 이 비교를 사진의 위치마다 해야 한다. 2025년 칭화대 Guiguang Ding 연구실의 YOLOE는 YOLO의 head가 클래스 점수 대신 위치마다 벡터를 내게 하고, 그것을 이름의 벡터와 견준다. 그러면서 쓸 때의 계산은 클래스가 정해진 YOLO와 같게 지킨다. 그보다 앞선 2023년의 Grounding DINO와 2024년의 YOLO-World는 이름을 사진의 특징과 미리 섞는 길을 택했다. 이 챕터는 CLIP과 YOLOE를 깊게 따라가고, 섞는 두 검출기는 마지막 절에서 나란히 놓는다.",
-    "이 챕터는 YOLO 챕터의 그림을 그대로 들고 간다. 가로세로 160픽셀에 샴고양이 한 마리와 컵 하나가 있고, 그 위에 4×4 격자가 있다. 따라가는 것은 고양이의 가슴과 앞다리가 든 cell A와, 학습 때 목록에 없던 이름 \"샴고양이\"다. 다 읽고 나면 세 가지를 설명할 수 있어야 한다. 처음 받은 이름이 어떻게 벡터가 되는지, 그 벡터가 cell A에서 어떻게 점수를 얻는지, 그 계산이 쓸 때 왜 1×1 합성곱 하나로 접히는지다.",
-  ],
+  title: ovVoiceIntro.title,
+  paragraphs: ovVoiceIntro.paragraphs,
   timeline: [
     { year: "2021", text: "CLIP, 사진과 설명글 4억 쌍으로 두 encoder를 함께 학습. 이름을 벡터로 바꿔 분류" },
     { year: "2023", text: "Grounding DINO, DETR 계열 검출기 안에서 글과 사진을 섞고 글로 query의 출발점을 고름" },
@@ -16,7 +12,7 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [
+const oldSections: StudySection[] = [
   {
     id: "closed", num: "01", kicker: "닫힌 head",
     question: "학습 때 정하지 않은 이름은 왜 못 찾나?",
@@ -408,9 +404,11 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = oldSections.map((s) => ({ ...s, ...(ovEssay[s.id] ?? {}), bridge: ovBridge[s.id] ?? s.bridge }));
+
 export const ovCopy = {
   title: "이름을 미리 정하지 않고 찾기: 열린 어휘 검출",
-  sub: "검출기의 classification head는 학습 때 정한 클래스마다 가중치 한 행을 둔다. CLIP은 사진과 설명글의 짝만으로 이름을 벡터로 바꾸는 법을 배웠고, 그 벡터를 cell마다의 벡터와 견주면 처음 받은 이름도 찾을 수 있다. 이 챕터는 CLIP의 contrastive learning과 zero-shot 분류를 따라간 뒤, YOLOE가 그 비교를 cell마다 하고 쓸 때는 합성곱 하나로 접어 넣는 방법과 visual prompt, prompt-free까지 본다. 마지막에 이름을 사진과 미리 섞는 YOLO-World, Grounding DINO와 나란히 놓는다. 샴고양이와 컵이 있는 그림 한 장으로 일곱 개 질문을 따라간다.",
+  sub: ovVoiceIntro.sub,
   prologue,
   sections,
   related: {
