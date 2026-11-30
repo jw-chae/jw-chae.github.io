@@ -47,7 +47,7 @@ export const chapters: Chapter[] = [
   {
     slug: "linalg", num: "01", era: "기초", title: "신경망은 왜 행렬 곱인가: 벡터, 내적, 랭크, SVD",
     desc: "고양이 머리 그림을 숫자 표로 놓고 파란 눈 한 칸을 벡터로 따라간다. 두 칸을 비교하는 내적과 코사인, 층 하나인 행렬 곱, 층이 보지 못하는 방향(null space)을 세는 rank, 그림을 rank-1 성분 몇 개로 다시 쌓는 SVD와 가장 크게 퍼진 방향을 찾는 PCA까지.",
-    href: "/study/linalg/", tags: ["vector", "matrix", "SVD"], figures: 7,
+    href: "/study/linalg/", tags: ["vector", "matrix", "SVD"], figures: 15,
   },
   {
     slug: "probability", num: "02", era: "기초", title: "모델은 왜 확률을 내놓나: 분포, 베이즈, 최대우도",

@@ -4,17 +4,26 @@ import type { ReactNode } from "react";
 import { ChapterPage } from "./chapter-page";
 import { laCopy as t } from "./la-copy";
 import { laDoubts } from "./la-doubts";
-import { ComposeScene, DotScene, LayerScene, TableScene } from "./la-scenes";
-import { NullScene, PcaScene, SvdScene } from "./la-scenes2";
+import { CubeFig, GridFig, OpsFig, PolarFig, RowFig, ShadeFig } from "./la-figs-a";
+import { CollapseFig, ColorFig, FlatFig, FoldFig } from "./la-figs-b";
+import { CloudFig, RsrFig, SpinFig, StackFig } from "./la-figs-c";
 
 const scenes: Record<string, () => ReactNode> = {
-  table: () => <TableScene />,
-  dot: () => <DotScene />,
-  layer: () => <LayerScene />,
-  compose: () => <ComposeScene />,
-  rank: () => <NullScene />,
-  svd: () => <SvdScene />,
-  pca: () => <PcaScene />,
+  "table:cube": () => <CubeFig />,
+  "table:ops": () => <OpsFig />,
+  "dot:polar": () => <PolarFig />,
+  "dot:shade": () => <ShadeFig />,
+  "layer:rows": () => <RowFig />,
+  "layer:grid": () => <GridFig />,
+  "compose:fold": () => <FoldFig />,
+  "compose:color": () => <ColorFig />,
+  "rank:gray": () => <CollapseFig />,
+  "rank:flat": () => <FlatFig />,
+  "svd:rsr": () => <RsrFig />,
+  "svd:stack": () => <StackFig />,
+  "pca:cloud": () => <CloudFig />,
+  "pca:spin": () => <SpinFig />,
+  "pca:keep": () => <CloudFig keep />,
 };
 
 export function LinalgPage() {
