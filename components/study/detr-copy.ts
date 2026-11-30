@@ -1,13 +1,9 @@
 import type { Prologue, StudySection } from "./chapters";
+import { detrEssay, detrIntro } from "./detr-essay-copy";
 
 const prologue: Prologue = {
-  title: "이야기의 시작: 지울 box를 만들지 않기",
-  paragraphs: [
-    "YOLO 챕터의 YOLO는 사진을 격자로 나누고 격자의 칸 하나하나, 곧 grid cell마다 답을 적었다. 고양이 한 마리 위에서 이웃한 cell 여럿이 저마다 bounding box(물체를 두르는 사각형, 줄여서 box)를 적었다. 겹친 box는 NMS(non-maximum suppression)가 지웠다. 점수가 가장 높은 box만 남기고 그것과 많이 겹치는 box를 지우는 후처리다. YOLOv10은 학습 때 물체 하나에 cell 하나만 정답을 주는 head를 더해 NMS를 없앴다. 그래도 답은 여전히 격자의 cell마다 하나씩 나온다.",
-    "2020년 Facebook AI의 Nicolas Carion 등이 낸 DETR(DEtection TRansformer)은 격자라는 틀을 버렸다. 답을 적을 빈칸을 미리 정한 개수만큼 둔다. 논문은 100개를 썼고, 이 빈칸을 슬롯이라 부른다. 슬롯마다 box 하나와 클래스 하나를 적고, 클래스 목록에는 \"no object\"가 들어 있다. 물체가 둘이면 두 슬롯이 물체를 적고 나머지는 no object를 적는다. 답을 순서 없는 집합으로 한 번에 내므로 set prediction이라 부른다. 학습할 때는 정답과 슬롯을 일대일로 짝짓는다. 겹친 box를 지우는 단계도, cell마다 미리 깔아 두는 기준 box인 anchor도 없다.",
-    "값도 치렀다. 논문의 주 비교에서 DETR은 500 epoch을 학습해야 했고, 작은 물체에서는 기존 검출기보다 약했다. 그 뒤 Deformable DETR, DINO, RT-DETR이 그 값을 하나씩 줄였다. 2025년 Guiguang Ding 교수가 참여한 FRANCK는 정답 없는 새 환경으로 DETR을 옮길 때 같은 matching을 다시 쓴다.",
-    "이 챕터는 YOLO 챕터의 그림을 그대로 들고 간다. 가로세로 160픽셀에 샴고양이 한 마리와 컵 하나가 있다. 다 읽고 나면 세 가지를 스스로 설명할 수 있어야 한다. 슬롯이 사진을 어떻게 읽어 답을 적는지, 학습 때 정답과 슬롯을 어떻게 짝짓는지, 같은 고양이를 두 슬롯이 함께 적지 않게 되는 것이 무엇 덕분인지다. 절마다 맨 앞의 \"먼저 큰 그림\"이 답을 먼저 적고, 그 아래의 계산이 그것을 확인한다.",
-  ],
+  title: detrIntro.title,
+  paragraphs: detrIntro.paragraphs,
   timeline: [
     { year: "2016", text: "YOLO, 격자의 cell마다 box와 클래스. 겹친 box는 NMS로 지움" },
     { year: "2020", text: "DETR, 슬롯 100개에 답을 집합으로. 정답과 Hungarian matching으로 일대일" },
@@ -19,7 +15,7 @@ const prologue: Prologue = {
   ],
 };
 
-const sections: StudySection[] = [
+const oldSections: StudySection[] = [
   {
     id: "set", num: "01", kicker: "답의 모양",
     question: "물체가 몇 개인지 모르는데, 답은 몇 칸에 적나?",
@@ -439,7 +435,7 @@ const sections: StudySection[] = [
         q: "DETR 계열을 나란히 놓으면 무엇이 보이나?",
         a: [
           "학습 epoch은 DETR 500, Deformable DETR 50, DINO 12로 줄었다. 줄인 방법이 다르다. Deformable DETR은 읽는 곳을 줄여 attention이 모이기 쉽게 했고, DINO는 matching에 기대지 않는 목표를 더했다.",
-          "쓸 때의 시간은 RT-DETR에서 크게 달라졌다. 논문의 RT-DETR은 YOLO처럼 실시간으로 돈다. YOLO 챕터의 표에서는 작은 RT-DETR이 46.5 AP에 4.58ms, YOLOv10-S가 46.3 AP에 2.49ms였다. 같은 GPU와 같은 설정에서 잰 값이다. 둘 다 NMS가 없고, 비슷한 AP에서 YOLOv10-S가 더 빠르다.",
+          "쓸 때의 시간은 RT-DETR에서 크게 달라졌다. 논문의 RT-DETR은 YOLO처럼 실시간으로 돈다. YOLO 챕터에서 본 대로 작은 RT-DETR이 46.5 AP에 4.58ms, YOLOv10-S가 46.3 AP에 2.49ms였다. 같은 GPU와 같은 설정에서 잰 값이다. 둘 다 NMS가 없고, 비슷한 AP에서 YOLOv10-S가 더 빠르다.",
           "세 방법 모두 이 챕터 앞쪽에서 본 뼈대는 그대로다. 슬롯마다 답을 적고, matching으로 짝을 짓고, 슬롯끼리 읽어 중복을 줄인다. 증류와 양자화 챕터의 DINO-PCB도 RT-DETR을 student로 쓴다. 큰 모델의 특징을 작은 모델이 베끼게 하는 증류(distillation)의 예다.",
         ],
       },
@@ -508,14 +504,16 @@ const sections: StudySection[] = [
   },
 ];
 
+const sections: StudySection[] = oldSections.map((s) => ({ ...s, ...(detrEssay[s.id] ?? {}) }));
+
 export const detrCopy = {
   title: "NMS 없이 물체를 세는 법: DETR",
-  sub: "DETR은 정해진 개수의 슬롯에 답을 집합으로 적고, 물체가 없는 슬롯은 \"no object\"를 적는다. 학습할 때는 정답과 슬롯을 Hungarian matching으로 일대일 짝짓는다. YOLO 챕터의 샴고양이와 컵 그림 한 장에서 슬롯 하나가 토큰 25개를 읽는 계산, matching의 cost 표, 슬롯끼리 읽어 중복을 줄이는 과정을 따라간다. 그다음 느린 학습과 작은 물체라는 값을 Deformable DETR이 어떻게 줄였는지 보고 DINO, RT-DETR과 나란히 놓는다. 끝으로 FRANCK가 정답 없는 새 환경에서 같은 matching을 어떻게 다시 쓰는지 본다.",
+  sub: detrIntro.sub,
   prologue,
   sections,
   related: {
     title: "이 챕터와 내 연구",
-    text: "FRANCK의 CMMB는 클래스마다 최대 100개의 슬롯 벡터를 담는 memory bank를 두고, 무엇을 넣을지를 점수 문턱 대신 matching으로 고른다. 논문의 실험에서 같은 0.3을 문턱으로 고를 때 43.7이던 mAP가 matching으로 고르면 44.9였다. 메모리 뱅크 이상 탐지도 bank에 무엇이 들어가는지가 결과를 정한다. 정상 사진 속에 결함과 닮은 patch가 섞여 bank에 들어가면 그 결함은 가까운 이웃을 찾아 정상처럼 보인다. 고양이 bank에 벽이 섞인 3단계의 그림과 같은 종류의 오염이다. 다른 점도 분명하다. FRANCK의 bank는 contrastive learning의 짝을 대 주는 데 쓰이고 검출 점수를 직접 내지 않는다. 이상 탐지의 bank는 그 자체로 점수를 낸다. 그래서 bank가 더러워졌을 때 치르는 값이 이상 탐지 쪽에서 더 직접적이다.",
+    text: "FRANCK의 CMMB는 클래스마다 슬롯 벡터를 최대 100개씩 담는 memory bank를 두고, 무엇을 넣을지를 점수 문턱 대신 matching으로 고른다. 논문에서 같은 0.3 문턱으로 고르면 43.7이던 mAP가 matching으로 고르면 44.9였다. 내가 하는 memory bank 기반 이상 탐지도 결국 bank에 무엇이 들어가느냐가 결과를 정한다. 정상 사진 속에 결함과 닮은 patch가 섞여 bank에 들어가면, 그 결함은 가까운 이웃을 찾아 정상처럼 보인다. 09절에서 고양이 bank에 벽이 섞인 것과 같은 종류의 오염이다. 다른 점도 분명하다. FRANCK의 bank는 contrastive learning의 짝을 대 주는 데만 쓰이고 검출 점수를 직접 내지 않는다. 이상 탐지의 bank는 그 자체로 점수를 낸다. 그래서 bank가 더러워졌을 때 치르는 값이 이상 탐지 쪽에서 훨씬 직접적이다.",
     link: "/anomaly/",
     linkText: "Anomaly detection, visually →",
   },

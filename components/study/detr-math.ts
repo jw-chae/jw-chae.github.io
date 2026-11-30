@@ -124,8 +124,8 @@ export const qVec = (q: Query, part: Part = "both") => [
   ...pe(q.u, q.v).map((v) => (part === "content" ? 0 : q.pos * v)),
 ];
 /** Scores, reading shares and what the slot gathers: share-weighted sum of the token values (cat share, cup share). */
-export function read(q: Query, part: Part = "both", toks: Token[] = TOKENS) {
-  const qv = qVec(q, part);
+export function read(q: Query, part: Part = "both", toks: Token[] = TOKENS, scale = 1) {
+  const qv = qVec(q, part).map((v) => v * scale);
   const score = toks.map((t) => dot(qv, keyOf(t)) / Math.sqrt(D_KEY));
   const share = softmax(score);
   const out = [toks.reduce((s, t, i) => s + share[i] * t.cat, 0), toks.reduce((s, t, i) => s + share[i] * t.cup, 0)];
@@ -308,15 +308,28 @@ export const OFFSETS: { dx: number; dy: number; logit: number }[] = [
   { dx: 6, dy: 40, logit: 0.2 },      // paws
 ];
 export const K_POINTS = OFFSETS.length;                 // Deformable DETR: K = 4 points per head (and per level), M = 8 heads
-export function deformRead(n = TOK) {
+export type Offset = { dx: number; dy: number; logit: number };
+/** Four sampled points around a reference point (07); the reference and offsets can be moved in the essay figure. */
+export function deformAt(ref: { x: number; y: number } = REF, offs: Offset[] = OFFSETS, n = TOK) {
   const cat = n === TOK ? CAT5 : CAT10, cup = n === TOK ? CUP5 : CUP10;
-  const w = softmax(OFFSETS.map((o) => o.logit));
-  const pts = OFFSETS.map((o, k) => {
-    const x = REF.x + o.dx, y = REF.y + o.dy;
+  const w = softmax(offs.map((o) => o.logit));
+  const pts = offs.map((o, k) => {
+    const x = Math.min(IMG, Math.max(0, ref.x + o.dx)), y = Math.min(IMG, Math.max(0, ref.y + o.dy));
     return { x, y, w: w[k], cat: bilinear(cat, x, y), cup: bilinear(cup, x, y) };
   });
   const out = [sum(pts.map((p) => p.w * p.cat)), sum(pts.map((p) => p.w * p.cup))];
   return { pts, out, p: classHead(out) };
+}
+export const deformRead = (n = TOK) => deformAt(REF, OFFSETS, n);
+/** The four token centres a bilinear read at (x, y) mixes, with their weights (they sum to 1). */
+export function bilinearTaps(n: number, x: number, y: number) {
+  const s = IMG / n;
+  const gx = Math.min(n - 1, Math.max(0, x / s - 0.5)), gy = Math.min(n - 1, Math.max(0, y / s - 0.5));
+  const x0 = Math.floor(gx), y0 = Math.floor(gy), x1 = Math.min(n - 1, x0 + 1), y1 = Math.min(n - 1, y0 + 1), fx = gx - x0, fy = gy - y0;
+  return [
+    { r: y0, c: x0, w: (1 - fx) * (1 - fy) }, { r: y0, c: x1, w: fx * (1 - fy) },
+    { r: y1, c: x0, w: (1 - fx) * fy }, { r: y1, c: x1, w: fx * fy },
+  ].filter((q, i, a) => q.w > 1e-9 && a.findIndex((o) => o.r === q.r && o.c === q.c) === i);
 }
 /** Reads per query and in the whole encoder (every token is a query there), dense versus four points. */
 export const reads = (tokensN: number, k = K_POINTS) => ({ denseQuery: tokensN, deformQuery: k, denseEnc: tokensN * tokensN, deformEnc: tokensN * k });
@@ -351,20 +364,20 @@ export const STUDENT: (SlotOut & { feat: number[] })[] = [
   { p: [0.34, 0.06, 0.6], box: [92, 14, 146, 64], feat: [0.05, 0.02] },
   { p: [0.06, 0.05, 0.89], box: [4, 120, 50, 158], feat: [0.03, 0.01] },
 ];
-export function pseudoLabels(): GtItem[] {
+export function pseudoLabels(thr = PSEUDO_THR): GtItem[] {
   const out: GtItem[] = [];
   TEACHER.forEach((s) => {
     const k = argmax(s.p.slice(0, 2));
-    if (s.p[k] > PSEUDO_THR) out.push({ cls: CLASSES[k] as "cat" | "cup", box: s.box, name: CLASSES[k] });
+    if (s.p[k] > thr) out.push({ cls: CLASSES[k] as "cat" | "cup", box: s.box, name: CLASSES[k] });
   });
   return out;
 }
 export type Bank = "cat" | "cup" | "bg";
 /** Which bank each student slot's feature goes to: by matching to the pseudo-labels (FRANCK's CMMB) or by the student's
  *  own confidence above a threshold (the alternative the paper compares against). */
-export function banks(rule: "match" | "thr", thr = PSEUDO_THR): Bank[] {
+export function banks(rule: "match" | "thr", thr = PSEUDO_THR, teacherThr = PSEUDO_THR): Bank[] {
   if (rule === "thr") return STUDENT.map((s) => { const k = argmax(s.p.slice(0, 2)); return s.p[k] > thr ? (CLASSES[k] as Bank) : "bg"; });
-  const pl = pseudoLabels(), { pick } = bestAssign(costMatrix(STUDENT, pl).map((r) => r.map((c) => c.total)));
+  const pl = pseudoLabels(teacherThr), { pick } = bestAssign(costMatrix(STUDENT, pl).map((r) => r.map((c) => c.total)));
   const b: Bank[] = STUDENT.map(() => "bg");
   pick.forEach((slot, j) => { b[slot] = pl[j].cls; });
   return b;
@@ -403,3 +416,78 @@ export const RTDETR_FACTS = { r50: { ap: 53.1, fps: 108 }, r101: { ap: 54.3, fps
 export const V10_VS = { rt18: { ap: 46.5, lat: 4.58 }, v10s: { ap: 46.3, lat: 2.49 } };
 /** FRANCK (Yao et al., IEEE TIP, arXiv 2510.11090), Cityscapes to Foggy Cityscapes, mAP at IoU 0.5. */
 export const FRANCK = { ours: 44.9, sourceOnly: 29.6, thr: [43.7, 44.4, 44.3], thrAt: [0.3, 0.6, 0.8], noisy: { thr: 42.1, match: 43.3 }, bank: 100, tau: 0.07 };
+
+/* ---- essay figures: what the reader can move ---- */
+
+/** Layer-1 outputs as slots: the cross-attention probabilities of 03 with the hand-set layer-1 boxes (05). */
+export const layer1Slots = (two = false): SlotOut[] => layer1(two).map((r, i) => ({ p: [r.p[0], r.p[1], r.p[2]], box: LAYER1_BOX[i] }));
+
+/** Self-attention among the slots that are present (05). Absent slots get 0 and read nothing; with `on` false every slot
+ *  reads only itself. Rows: the reading slot. */
+export function selfAttnAmong(present: boolean[], on = true, two = false) {
+  const l1o = layer1(two);
+  const V = QUERIES.map((q, i) => slotVec(q, l1o[i].out));
+  return V.map((a, i) => {
+    const row = V.map(() => 0);
+    if (!present[i]) return row;
+    if (!on) { row[i] = 1; return row; }
+    const idx = V.map((_, k) => k).filter((k) => present[k]);
+    const w = softmax(idx.map((k) => dot(a, V[k]) / Math.sqrt(a.length)));
+    idx.forEach((k, j) => { row[k] = w[j]; });
+    return row;
+  });
+}
+
+/** Best one-to-one matching over the slots that are present; `pick[j]` is the slot (index in the full list) answer j gets. */
+export function matchAmong(slots: SlotOut[], gts: GtItem[], present: boolean[] = slots.map(() => true)) {
+  const idx = slots.map((_, i) => i).filter((i) => present[i]);
+  const r = bestAssign(costMatrix(idx.map((i) => slots[i]), gts).map((row) => row.map((c) => c.total)));
+  return { pick: r.pick.map((j) => idx[j]), total: r.total };
+}
+
+/** NMS over the slots whose top class is not ∅: highest probability first; a box goes when its IoU with a kept box of the
+ *  same class exceeds `thr`. */
+export function nmsSlots(slots: SlotOut[], thr: number) {
+  const live = slots.map((s, i) => ({ i, k: argmax(s.p), v: Math.max(...s.p) })).filter((o) => o.k < 2).sort((a, b) => b.v - a.v);
+  const kept: number[] = [], removed: number[] = [];
+  live.forEach((o) => {
+    if (kept.some((j) => argmax(slots[j].p) === o.k && iou(slots[j].box, slots[o.i].box) > thr)) removed.push(o.i);
+    else kept.push(o.i);
+  });
+  return { kept, removed };
+}
+
+/** The answer boxes read against the answer sheet at IoU 0.5, highest probability first; each answer is found once. */
+export function evalBoxes(slots: SlotOut[], keep: number[], gts: GtItem[], thr = 0.5) {
+  const used = gts.map(() => false), hit: number[] = [], extra: number[] = [];
+  [...keep].sort((a, b) => Math.max(...slots[b].p) - Math.max(...slots[a].p)).forEach((i) => {
+    const k = argmax(slots[i].p);
+    let best = -1, bv = thr;
+    gts.forEach((g, j) => { const v = iou(slots[i].box, g.box); if (CLASSES[k] === g.cls && !used[j] && v >= bv) { best = j; bv = v; } });
+    if (best >= 0) { used[best] = true; hit.push(i); } else extra.push(i);
+  });
+  return { hit, extra, missed: used.filter((u) => !u).length };
+}
+
+/** DINO-style noised copy of an answer box (08): noise of size n moves corner coordinate i by n·DN_LAMBDA·dir[i] times half
+ *  the box's width or height. The directions have largest |dir| = 1, so the noise size is n. Positive below 1 (λ1),
+ *  negative from 1 up to 2 (λ2). Hand-set. */
+export const DN_LAMBDA = 0.4;
+export const DN_DIRS: number[][] = [[-0.7, 0.85, 0.55, -1], [0.9, -0.6, 1, 0.75], [-1, -0.8, -0.45, 0.6], [0.6, 1, -0.8, 0.5]];
+export function dnBox(n: number, dir: number[], g: Box = GT_CAT): Box {
+  const hw = (g[2] - g[0]) / 2, hh = (g[3] - g[1]) / 2, k = n * DN_LAMBDA;
+  return [g[0] + k * dir[0] * hw, g[1] + k * dir[1] * hh, g[2] + k * dir[2] * hw, g[3] + k * dir[3] * hh];
+}
+export const DN_L1 = 1, DN_L2 = 2;
+
+/** Query-key pairs one attention head computes over N tokens: every token against every token, or K points each. */
+export const densePairs = (N: number) => N * N;
+export const deformPairs = (N: number, points: number) => N * points;
+/** The stops of the 07 count figure: one map of the 800 × 1333 picture at stride 64, 32, 16, 8, then Deformable DETR's four
+ *  maps (strides 8, 16, 32, 64) with four points on each. */
+export const COUNT_STOPS = [
+  ...[64, 32, 16, 8].map((s) => ({ key: String(s), N: tokensAt(s), points: K_POINTS })),
+  { key: "4", N: tokensMulti([8, 16, 32, 64]), points: K_POINTS * 4 },
+];
+/** RT-DETR's choice on the toy picture (08): which maps' tokens attend to each other. */
+export const scaleTable = (on: boolean[]) => sum(SCALES.map((s, i) => (on[i] ? s.n : 0))) ** 2;
