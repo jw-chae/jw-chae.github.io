@@ -97,7 +97,7 @@ export const chapters: Chapter[] = [
   {
     slug: "generative", num: "11", era: "2021 · 2026", title: "Latent diffusion에서 Sora까지: 이미지·영상 생성 모델의 구조",
     desc: "2020년의 diffusion에서 나노바나나, GPT Image 2, Sora까지는 부품을 다섯 번쯤 갈아 끼운 거리다. 압축된 공간, Transformer, 직선 길, 글을 읽는 눈, 그리고 LLM이 직접 그리는 것. 영상은 거기에 시간 축을 더한다.",
-    href: "/study/generative/", tags: ["latent", "DiT", "video"], figures: 7,
+    href: "/study/generative/", tags: ["latent", "DiT", "video"], figures: 18,
   },
   {
     slug: "lora", num: "12", era: "2021 · 2023", title: "LoRA는 거대 모델을 어떻게 싸게 고쳐 쓰나",

@@ -414,3 +414,29 @@ export function sampleClip(joint: boolean, frames: number, seed: number, steps =
   const h = clipHistory(joint, frames, seed, steps, mix), pts = h[h.length - 1].pts;
   return { pts, ...looksOf(pts, mix) };
 }
+
+/* ---- essay figures: a few extra pieces ---- */
+
+/** Plain shrink by f per side: each f×f block becomes its mean. `grid` is the small picture, `recon` the block-painted full size. */
+export function pool(f: number): { grid: Img; recon: Img } {
+  const n = IMG / f;
+  const grid: Img = Array.from({ length: n }, (_, by) => Array.from({ length: n }, (__, bx) => {
+    let s = 0;
+    for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) s += PICTURE[by * f + j][bx * f + i];
+    return s / (f * f);
+  }));
+  return { grid, recon: PICTURE.map((row, y) => row.map((_, x) => grid[Math.floor(y / f)][Math.floor(x / f)])) };
+}
+
+/** Gaussian noise of the picture's size, fixed by a seed. */
+export function noiseImg(seed: number): Img {
+  const r = mulberry(seed);
+  return Array.from({ length: IMG }, () => Array.from({ length: IMG }, () => gauss(r)));
+}
+
+/** Shares after pooling only the frames in `use`: multiply their shares look by look and renormalise (adding logs before one softmax). */
+export function poolShares(own: number[][], use: boolean[]): number[] {
+  const logs = [0, 1, 2, 3, 4].map((k) => own.reduce((s, o, f) => (use[f] ? s + Math.log(Math.max(o[k], 1e-300)) : s), 0));
+  const mx = Math.max(...logs), e = logs.map((v) => Math.exp(v - mx)), z = e.reduce((a, b) => a + b, 0);
+  return e.map((v) => v / z);
+}

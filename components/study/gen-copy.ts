@@ -1,6 +1,7 @@
 import type { Prologue, StudySection } from "./chapters";
+import { genEssay, genIntro } from "./gen-essay-copy";
 
-const prologue: Prologue = {
+const oldPrologue = {
   title: "이야기의 시작: 뼈대는 그대로인데 부품이 전부 바뀌었다",
   paragraphs: [
     "Diffusion 챕터에서 본 diffusion은 2020년의 모습이다. 가우시안 잡음에서 출발해, 신경망이 예측한 잡음을 조금씩 빼며 그림에 도착한다. 손톱만 한 그림을 천 step에 걸쳐 만들었고, 시킬 수 있는 것은 \"고양이\" 같은 꼬리표 하나였다. 지금의 모델은 간판 글씨까지 정확한 포스터를 그리고, 내 사진에서 사람은 그대로 두고 배경만 바꾸고, 소리가 딸린 영상을 만든다.",
@@ -19,8 +20,9 @@ const prologue: Prologue = {
     { year: "2026", text: "GPT Image 2. 그리기 전에 먼저 생각하는 그림 모델" },
   ],
 };
+const prologue: Prologue = { ...oldPrologue, title: genIntro.title, paragraphs: genIntro.paragraphs };
 
-const sections: StudySection[] = [
+const oldSections: StudySection[] = [
   {
     id: "latent", num: "01", kicker: "그리는 장소",
     question: "왜 픽셀 위에서 그리지 않나?",
@@ -499,9 +501,12 @@ const sections: StudySection[] = [
   },
 ];
 
+/** The essay overlay (gen-essay-copy.ts) replaces the walk text section by section; the older fields stay for reference. */
+const sections: StudySection[] = oldSections.map((s) => ({ ...s, ...(genEssay[s.id] ?? {}) }));
+
 export const genCopy = {
   title: "Latent diffusion에서 Sora까지: 이미지·영상 생성 모델의 구조",
-  sub: "2020년의 diffusion에서 Stable Diffusion과 Sora, 그리고 LLM이 직접 그리는 지금의 모델까지는 부품을 다섯 번쯤 갈아 끼운 거리다. 샴고양이 그림 한 장에서 패치 하나를 골라, 그것이 줄인 숫자가 되고 토큰이 되고 번호가 되는 것을 따라간다. 걷는 길에서는 점 하나를, 영상에서는 프레임 한 장을 따라간다. 일곱 개 질문이다.",
+  sub: genIntro.sub,
   prologue,
   sections,
   related: {
