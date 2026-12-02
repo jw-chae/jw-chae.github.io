@@ -321,7 +321,7 @@ const oldSections: StudySection[] = [
         a: [
           "그림을 \"학습 시작\"에 두라. Q가 아직 아무것도 가리키지 않으면 점수가 모든 토큰에서 거의 같다. 이 예는 똑같다고 두었다. attention weight는 25개에 4%씩이다. 모은 고양이의 몫은 25칸의 평균인 0.159이고, 클래스는 no object 0.656, 고양이 0.263이다.",
           "Deformable DETR 논문은 DETR의 느린 수렴을 이렇게 설명한다. 처음에 cross-attention은 feature map 전체에 거의 고른 weight를 준다. 학습은 그 weight를 물체의 몇 군데로 모아 가야 하는데, 그것이 오래 걸린다. 슬롯이 토큰을 읽던 절의 슬롯 1처럼 몇 토큰에 weight가 몰린 상태까지 가야 한다.",
-          "다른 설명도 있다. DINO 논문은 느린 수렴의 원인으로 bipartite matching의 불안정을 든다. 04절의 matching은 그때그때의 예측으로 cost를 잰다. 예측이 크게 흔들리면 같은 고양이의 짝이 training step마다 다른 슬롯으로 옮겨 다니고, 슬롯 하나가 일관된 목표를 받지 못한다.",
+          "다른 설명도 있다. DINO가 바탕으로 삼은 DN-DETR 논문은 느린 수렴의 원인으로 bipartite matching의 불안정을 든다. 04절의 matching은 그때그때의 예측으로 cost를 잰다. 예측이 크게 흔들리면 같은 고양이의 짝이 training step마다 다른 슬롯으로 옮겨 다니고, 슬롯 하나가 일관된 목표를 받지 못한다.",
         ],
       },
       {

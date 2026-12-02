@@ -6,7 +6,7 @@ const prologue: Prologue = {
   paragraphs: vlaIntro.paragraphs,
   timeline: [
     { year: "2022", text: "RT-1, 로봇 13대의 시범 약 13만 개로 학습. 숫자마다 256칸, 3 Hz" },
-    { year: "2023", text: "ACT, 사진 한 장에서 100 step짜리 action chunk. Diffusion Policy, 잡음에서 action chunk를 만듦" },
+    { year: "2023", text: "ACT, 한 번 본 장면에서 100 step짜리 action chunk. Diffusion Policy, 잡음에서 action chunk를 만듦" },
     { year: "2023", text: "RT-2, VLM이 동작을 토큰으로 씀. VLA라는 이름. Open X-Embodiment, 로봇 22종의 궤적 100만 개 넘게" },
     { year: "2024", text: "OpenVLA, 공개된 7B VLA. π0, flow matching action expert로 50 step chunk" },
     { year: "2025", text: "FAST, DCT로 압축한 action token. GR00T N1과 Helix, 느린 VLM과 빠른 action 모델. π0.5, 처음 보는 집에서 정리" },
@@ -181,7 +181,7 @@ const baseSections: StudySection[] = [
       "악보를 보며 피아노를 치는 것과 같다. 음표 하나를 칠 때마다 악보로 눈을 돌리면 매번 어디까지 쳤는지 놓치기 쉽다. 한 마디를 눈에 담고 손이 그 마디를 치게 하면 흐름이 이어진다. 다만 눈을 떼고 있는 동안 누가 악보를 넘기면 그 마디는 틀린다. 마디의 길이가 k다.",
     ],
     lead: [
-      "2023년 스탠퍼드의 Tony Zhao 등이 낸 ACT(Action Chunking with Transformers)가 이 방법을 썼다. 값싼 양팔 로봇 ALOHA에게 50 Hz로 두 팔의 관절 목표 각도를 내게 하며 배터리 끼우기 같은 정밀한 일을 시켰다. ACT는 사진 한 장에서 앞으로 100 step, 2초 분량의 action을 한 번에 낸다.",
+      "2023년 스탠퍼드의 Tony Zhao 등이 낸 ACT(Action Chunking with Transformers)가 이 방법을 썼다. 값싼 양팔 로봇 ALOHA에게 50 Hz로 두 팔의 관절 목표 각도를 내게 하며 배터리 끼우기 같은 정밀한 일을 시켰다. ACT는 카메라 네 대의 사진을 한 번 보고 앞으로 100 step, 2초 분량의 action을 한 번에 낸다.",
       "탁자 장면에서 chunk 크기 k를 바꿔 가며 빨간 컵 일을 시킨다. 이 절의 정책은 시범을 그대로 따라 하는 이상적인 정책이고, 달라지는 것은 사진을 보는 간격뿐이다.",
     ],
     walk: [
@@ -210,7 +210,7 @@ const baseSections: StudySection[] = [
         q: "ACT는 늦은 반응을 어떻게 다뤘나?",
         a: [
           "chunk를 내는 것은 그대로 두고 사진은 step마다 본다. 그러면 지금 step의 action에 대한 예측이 여러 개 생긴다. 1 step 전에 낸 chunk의 둘째 action, 2 step 전에 낸 chunk의 셋째 action 하는 식이다. ACT는 이것들을 가중 평균해 실행했다. 논문은 이것을 temporal ensembling이라 불렀다.",
-          "결정의 횟수는 다시 늘지만, 새 사진이 매 step 반영되고 chunk가 바뀌는 경계에서 움직임이 툭 끊기지 않는다. 논문은 이 방식으로 시범 50개, 약 10분 분량만으로 정밀한 양팔 작업 6가지에서 80~90%의 성공률을 보고했다.",
+          "결정의 횟수는 다시 늘지만, 새 사진이 매 step 반영되고 chunk가 바뀌는 경계에서 움직임이 툭 끊기지 않는다. 논문은 이 방식으로 일마다 시범 50개(한 가지만 100개), 약 10분 분량만으로 정밀한 양팔 작업 6가지에서 80~90%의 성공률을 보고했다.",
         ],
       },
     ],
@@ -368,7 +368,7 @@ const baseSections: StudySection[] = [
         q: "로봇이 다르면 action도 다르지 않나?",
         a: [
           "다르다. 어떤 로봇의 숫자 일곱 개는 집게 끝의 위치 변화이고, ACT의 ALOHA는 두 팔의 관절 각도 14개다. 같은 +1.2도 로봇마다 뜻이 다르다. 그래서 여러 로봇의 자료를 섞을 때는 자료마다 숫자의 범위를 따로 맞추고, 새 로봇에는 그 로봇의 시범으로 모델을 조금 더 고쳐 쓴다.",
-          "이 고쳐 쓰기에 LoRA가 쓰인다. 큰 가중치는 그대로 두고, 바뀔 양만 작은 행렬 두 개의 곱으로 배우는 방법이다. OpenVLA 논문은 LoRA로 파라미터의 1.4%만 학습해 전체를 고친 것과 같은 성능을 냈다고 보고했다. 2026년 칭화대 Guiguang Ding 교수 등이 참여한 PhaseLoRA는 제어의 국면(control regime)에 따라 LoRA를 바꾸어, chunk 안의 step마다 고칠 양이 달라지게 했다.",
+          "이 고쳐 쓰기에 LoRA가 쓰인다. 큰 가중치는 그대로 두고, 바뀔 양만 작은 행렬 두 개의 곱으로 배우는 방법이다. OpenVLA 논문은 LoRA로 파라미터의 1.4%만 학습해 전체를 고친 것과 같은 성능을 냈다고 보고했다. 2026년 칭화대 Guiguang Ding 교수 등이 참여한 PhaseLoRA는 제어의 국면(control regime)에 따라 LoRA를 바꾸어, chunk를 새로 낼 때마다 그 순간의 국면에 맞춰 고칠 양이 달라지게 했다.",
         ],
       },
     ],
@@ -387,7 +387,7 @@ export const vlaCopy = {
   sections,
   related: {
     title: "이 챕터와 내 연구",
-    text: "04절의 compounding error는 정책이 시범에 없던 장면 앞에 서는 순간에서 시작한다. 그 순간을 잡아내는 건 결국 이상 탐지와 같은 물음이다. 시범에서 모은 정상 장면의 특징을 기억해 두고, 지금 장면의 특징이 그것들과 얼마나 먼지 재면 된다. 메모리 뱅크 이상 탐지가 정상 patch의 특징을 모아 두고 가장 가까운 것까지의 거리로 결함을 찾는 것과 같은 꼴이다. 실제로 NeurIPS 2025의 SAFE는 OpenVLA, π0, π0-FAST의 내부 특징으로 실패를 미리 알아채는 법을 다뤘고, 견주는 방법으로 VLA 특징 위의 Mahalanobis 거리와 kNN 거리를 썼다. 다른 점도 있다. 결함은 사진 한 장 안의 국소적인 이상이지만 정책의 실패는 시간에 걸쳐 쌓인다. step 하나의 거리는 작아도 열 step이 조금씩 같은 쪽으로 벗어나면 일이 틀어진다.",
+    text: "04절의 compounding error는 정책이 시범에 없던 장면 앞에 서는 순간에서 시작한다. 그 순간을 잡아내는 건 결국 이상 탐지와 같은 물음이다. 시범에서 모은 정상 장면의 특징을 기억해 두고, 지금 장면의 특징이 그것들과 얼마나 먼지 재면 된다. 메모리 뱅크 이상 탐지가 정상 patch의 특징을 모아 두고 가장 가까운 것까지의 거리로 결함을 찾는 것과 같은 꼴이다. 실제로 NeurIPS 2025의 SAFE는 OpenVLA, π0, π0-FAST의 내부 특징으로 실패를 미리 알아채는 법을 다뤘다. SAFE 자신은 그 특징 위에 작은 MLP나 LSTM을 학습한 탐지기이고, 비교 기준으로 VLA 특징 위의 Mahalanobis 거리와 kNN 거리를 함께 쟀다. 다른 점도 있다. 결함은 사진 한 장 안의 국소적인 이상이지만 정책의 실패는 시간에 걸쳐 쌓인다. step 하나의 거리는 작아도 열 step이 조금씩 같은 쪽으로 벗어나면 일이 틀어진다.",
     link: "/anomaly/",
     linkText: "Anomaly detection, visually →",
   },

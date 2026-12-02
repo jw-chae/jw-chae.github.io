@@ -104,7 +104,7 @@ export const vlaEssay: Record<string, Partial<StudySection>> = {
     essay: [
       {
         p: [
-          "2023년 스탠퍼드의 ACT(Action Chunking with Transformers)는 값싼 양팔 로봇 ALOHA에게 배터리 끼우기 같은 정밀한 일을 시켰다. 1초에 50번 움직이는 로봇인데, 사진 한 장을 보고 앞으로 100 step, 2초 분량의 action을 한 번에 낸다. 이렇게 앞으로 k step의 action을 묶어서 한꺼번에 내는 것을 action chunking, 그 묶음을 action chunk라고 부른다.",
+          "2023년 스탠퍼드의 ACT(Action Chunking with Transformers)는 값싼 양팔 로봇 ALOHA에게 배터리 끼우기 같은 정밀한 일을 시켰다. 1초에 50번 움직이는 로봇인데, 카메라 네 대의 사진을 한 번 보고 앞으로 100 step, 2초 분량의 action을 한 번에 낸다. 이렇게 앞으로 k step의 action을 묶어서 한꺼번에 내는 것을 action chunking, 그 묶음을 action chunk라고 부른다.",
           "탁자에서도 해보자. 시범을 완벽하게 따라 하는 정책이 사진을 k step마다 한 번만 본다. chunk 크기 k를 밀어 보자.",
         ],
         fig: "chunk:count",
@@ -120,7 +120,7 @@ export const vlaEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "k = 1이면 바로 다음 사진에서 밀린 컵을 보고 새 자리로 간다. k = 10이면 이미 낸 chunk를 끝까지 실행하느라 9 step을 못 보고 움직이다가, 컵이 없는 빈자리를 쥔다. 다음 사진을 볼 때에야 컵을 찾아가니 일이 1.1초 늦게 끝난다. chunk를 실행하는 동안은 장면을 보지 않는 open-loop 실행이라서 그렇다. 01절의 closed loop가 주던 힘, 빗나가도 다음 사진에서 바로잡는 힘을 그만큼 내려놓는 것이다.",
-          "ACT는 이 늦은 반응을 temporal ensembling으로 달랬다. chunk는 그대로 내되 사진은 매 step 본다. 그러면 지금 step에 대한 예측이 여러 개 생긴다. 1 step 전에 낸 chunk의 둘째 action, 2 step 전에 낸 chunk의 셋째 action 하는 식이다. 이것들을 가중 평균해서 실행하면 새 사진이 매 step 반영되면서도 chunk 경계에서 움직임이 툭 끊기지 않는다. 논문은 이렇게 시범 50개, 약 10분 분량만으로 정밀한 양팔 작업 여섯 가지에서 80~90%의 성공률을 보고했다.",
+          "ACT는 이 늦은 반응을 temporal ensembling으로 달랬다. chunk는 그대로 내되 사진은 매 step 본다. 그러면 지금 step에 대한 예측이 여러 개 생긴다. 1 step 전에 낸 chunk의 둘째 action, 2 step 전에 낸 chunk의 셋째 action 하는 식이다. 이것들을 가중 평균해서 실행하면 새 사진이 매 step 반영되면서도 chunk 경계에서 움직임이 툭 끊기지 않는다. 논문은 이렇게 일마다 시범 50개(한 가지만 100개), 약 10분 분량만으로 정밀한 양팔 작업 여섯 가지에서 80~90%의 성공률을 보고했다.",
         ],
       },
     ],
@@ -217,7 +217,7 @@ export const vlaEssay: Record<string, Partial<StudySection>> = {
           "갈림길에서 갈리는 건 하나뿐이다. MSE 회귀만 평균으로 가서 꽃병에 닿고, 나머지 셋은 확률을 매겨 한쪽을 고른다. 그 셋을 가르는 건 속도다. step마다 토큰을 쓰면 1초에 큰 모델의 forward pass가 30번이고 그중 10번은 새 사진까지 읽는다. FAST는 사진을 한 번 읽고 압축된 토큰 9개를 쓰니 9번이다. flow matching은 큰 모델을 한 번만 돌리고 작은 action expert를 10번 돌린다. 횟수만 보면 FAST와 flow matching이 비슷해 보이지만, 큰 모델 9번과 작은 모델 10번은 무게가 전혀 다르다.",
           "느린 생각과 빠른 손을 아예 나누는 구조도 나왔다. 2025년 NVIDIA의 GR00T N1에서는 VLM이 10 Hz로 사진과 지시문을 읽고, 작은 diffusion transformer가 그 결과를 받아 flow matching으로 action을 120 Hz로 낸다. Figure도 회사 블로그에서 Helix가 큰 VLM을 7~9 Hz로, 작은 정책을 200 Hz로 돌린다고 밝혔다. 탁자로 옮기면, 꽃병을 위로 돌지 아래로 돌지는 느린 쪽이 정하고 손끝이 컵에 닿기 직전의 미세한 조정은 빠른 쪽이 맡는 셈이다.",
           "그럼 VLA는 이제 뭐든 할까. 처음 보는 물건과 말에는 꽤 강해졌다. 파란 컵 대신 처음 보는 초록 컵을 놓고 \"초록 컵\"이라고 해도 VLM은 초록과 컵을 안다. RT-2 논문에서 시범에 없던 물체, 배경, 환경을 모은 평가의 평균 성공률은 가장 큰 RT-2가 62%, RT-1이 32%였다. 근데 처음 보는 동작은 얘기가 다르다. 컵을 뒤집어 놓으라고 했는데 그런 손목 움직임이 시범에 한 번도 없었다면, VLM이 \"뒤집다\"를 알아도 손은 모른다. 사진과 글에는 관절을 얼마나 돌릴지가 적혀 있지 않으니까. 그래서 VLA의 실력은 아직 로봇 시범의 양과 다양성에 묶여 있다. 2023년의 Open X-Embodiment가 21개 기관이 22종의 로봇에서 모은 궤적 100만 개 넘게를 한데 묶은 것도, OpenVLA와 π0이 그런 자료로 학습한 것도 그래서다.",
-          "로봇이 바뀌면 같은 숫자의 뜻도 바뀐다. 어떤 로봇의 숫자 일곱 개는 집게 끝의 위치 변화이고, ACT의 ALOHA는 두 팔의 관절 각도 14개다. 그래서 새 로봇에는 그 로봇의 시범으로 모델을 조금 더 고쳐 쓰고, 여기에 LoRA가 자주 쓰인다. 큰 가중치는 그대로 두고 바뀔 양만 작은 행렬 두 개의 곱으로 배우는 방법이다. OpenVLA 논문은 LoRA로 파라미터의 1.4%만 학습해 전체를 고친 것과 같은 성능을 냈다고 보고했다. 2026년 칭화대 Guiguang Ding 교수 등이 참여한 PhaseLoRA는 제어의 국면(control regime)에 따라 LoRA를 바꾸어, chunk 안의 step마다 고칠 양이 달라지게 했다.",
+          "로봇이 바뀌면 같은 숫자의 뜻도 바뀐다. 어떤 로봇의 숫자 일곱 개는 집게 끝의 위치 변화이고, ACT의 ALOHA는 두 팔의 관절 각도 14개다. 그래서 새 로봇에는 그 로봇의 시범으로 모델을 조금 더 고쳐 쓰고, 여기에 LoRA가 자주 쓰인다. 큰 가중치는 그대로 두고 바뀔 양만 작은 행렬 두 개의 곱으로 배우는 방법이다. OpenVLA 논문은 LoRA로 파라미터의 1.4%만 학습해 전체를 고친 것과 같은 성능을 냈다고 보고했다. 2026년 칭화대 Guiguang Ding 교수 등이 참여한 PhaseLoRA는 제어의 국면(control regime)에 따라 LoRA를 바꾸어, chunk를 새로 낼 때마다 그 순간의 국면에 맞춰 고칠 양이 달라지게 했다.",
         ],
       },
     ],

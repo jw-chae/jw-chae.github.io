@@ -72,7 +72,7 @@ export const detrEssay: Record<string, Partial<StudySection>> = {
     ],
     fine: [
       "토큰의 두 숫자는 칸마다 고양이와 컵이 덮은 비율을 그림에서 잰 값이다. 잘 학습된 backbone과 encoder라면 그 칸에 무엇이 있는지를 특징에 담고 있다고 치고, 사람이 읽을 수 있는 두 숫자로 대신했다.",
-      "positional encoding은 논문의 사인 positional encoding에서 축마다 파동 하나만 남긴 것이다. 논문은 축마다 주파수 64개를 쓴다.",
+      "positional encoding은 논문의 사인 positional encoding에서 축마다 파동 하나만 남긴 것이다. 논문은 축마다 주파수가 서로 다른 사인, 코사인 값을 d/2 = 128개씩 쓴다.",
     ],
   },
 
@@ -222,7 +222,7 @@ export const detrEssay: Record<string, Partial<StudySection>> = {
         p: [
           "Q가 0이면 토큰 25개가 4%씩 똑같이 나눠 갖는다. 모은 고양이 비율은 25칸의 평균인 0.159라서 no object가 0.656으로 이긴다. Q가 자라면서 weight가 고양이 쪽으로 모이고, 끝까지 키우면 03절의 슬롯 1이 된다. 학습이 해야 하는 일이 바로 이 모으기다.",
           "근데 실제 사진은 훨씬 크다. 짧은 변 800, 긴 변 1333픽셀로 키운 입력이면 stride 32에서도 토큰이 1,050개고, 처음에는 한 토큰에 0.1%씩 돌아간다. 그중 고양이가 든 몇 개를 찾아 weight를 몰아야 하니 오래 걸릴 수밖에 없다. Deformable DETR 논문이 DETR의 느린 수렴을 설명하는 방식이 이것이다.",
-          "다른 설명도 있다. DINO 논문은 bipartite matching이 불안정하다는 점을 든다. matching은 그때그때의 예측으로 cost를 재니, 예측이 크게 흔들리는 학습 초기에는 같은 고양이의 짝이 step마다 다른 슬롯으로 옮겨 다닌다. 04절에서 슬롯 1의 box를 조금 끌었을 뿐인데 짝이 슬롯 2로 넘어간 게 바로 그 장면이다.",
+          "다른 설명도 있다. DINO가 바탕으로 삼은 DN-DETR 논문은 bipartite matching이 불안정하다는 점을 든다. matching은 그때그때의 예측으로 cost를 재니, 예측이 크게 흔들리는 학습 초기에는 같은 고양이의 짝이 step마다 다른 슬롯으로 옮겨 다닌다. 04절에서 슬롯 1의 box를 조금 끌었을 뿐인데 짝이 슬롯 2로 넘어간 게 바로 그 장면이다.",
           "이번엔 작은 물체다. 컵은 어느 토큰에서도 절반을 덮지 못했다. 토큰을 잘게 쪼개면 어떻게 될까. stride를 16으로 바꿔 보자.",
         ],
         fig: "cost:stride",
@@ -285,7 +285,7 @@ export const detrEssay: Record<string, Partial<StudySection>> = {
     essay: [
       {
         p: [
-          "2022년 Hao Zhang 등이 낸 DINO는 이름만 같지 ViT 챕터의 DINO와는 다른 모델이다. 그쪽은 라벨 없이 ViT를 학습하는 방법이고, 이쪽은 DETR with Improved deNoising anchOr boxes의 줄임말인 검출기다. DINO가 겨냥한 건 06절의 두 번째 설명, matching의 흔들림이다.",
+          "2022년 Hao Zhang 등이 낸 DINO는 이름만 같지 ViT 챕터의 DINO와는 다른 모델이다. 그쪽은 라벨 없이 ViT를 학습하는 방법이고, 이쪽은 DETR with Improved deNoising anchOr boxes의 줄임말인 검출기다. DINO가 DN-DETR에서 이어받아 겨냥한 건 06절의 두 번째 설명, matching의 흔들림이다.",
           "아이디어는 연습 문제의 답을 살짝 흐려 놓고 되돌려 보라고 시키는 것이다. 학습할 때만 정답 box에 noise를 섞은 query를 디코더에 더 넣는다. 이걸 denoising query라 부른다. 조금 흔든 것은 원래 box로 되돌리게 하고, 많이 흔든 것은 no object를 말하게 한다. 아래에서 noise의 크기를 키워 보자.",
         ],
         fig: "later:dn",
