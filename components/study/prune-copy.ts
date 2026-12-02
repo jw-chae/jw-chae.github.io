@@ -9,7 +9,7 @@ const prologue: Prologue = {
     { year: "2015", text: "Han 등, 지우고 다시 학습하기. AlexNet 가중치 9분의 1" },
     { year: "2017", text: "Li 등, L1 노름으로 필터째 지우기" },
     { year: "2019", text: "lottery ticket 가설. C-SGD, 필터를 같게 만든 뒤 합치기" },
-    { year: "2021", text: "Ampere GPU의 2:4 sparsity. ResRep, compactor만 0으로" },
+    { year: "2021", text: "Mishra 등, Ampere GPU의 2:4 sparsity. ResRep, compactor만 0으로" },
     { year: "2023", text: "SparseGPT와 Wanda, 다시 학습 없이 LLM 절반 지우기" },
   ],
 };
