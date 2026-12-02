@@ -33,7 +33,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
       },
       {
         p: [
-          "그럼 branch가 셋이면 계산도 세 배일까. 곱셈으로 세면 전혀 아니다. 한 자리에서 3×3 branch가 아홉 번, 1×1 branch가 한 번 곱하고 identity는 곱셈이 없다. 모두 열 번이라 3×3 conv 하나만 있을 때의 아홉 번보다 한 번 많은, 10 ÷ 9 = 1.11배다. 그런데 실제로 돌려 보면 그것보다 꽤 느리다.",
+          "그럼 branch가 셋이면 계산도 세 배일까. 곱셈으로 세면 전혀 아니다. 한 자리에서 3×3 branch가 아홉 번, 1×1 branch가 한 번 곱하고 identity는 곱셈이 없다. 모두 열 번이라 3×3 conv 하나만 있을 때의 아홉 번보다 딱 한 번 많은 1.11배다. 그런데 실제로 돌려 보면 그것보다 꽤 느리다.",
           "범인은 계산이 아니라 메모리 쪽에 있다. 실제 layer는 채널이 수십에서 수백 개라 feature map 한 장이 꽤 크다. branch마다 계산을 따로 시작하고, 결과 feature map을 메모리에 써 두고, 마지막 더하기에서 그걸 전부 다시 읽어 와야 한다. 아래는 손으로 정한 장치 하나에서 이 블록을 돌리는 시간이다. 채널 수를 바꿔 가며 두 줄의 길이를 비교해보자.",
         ],
         fig: "branches:cost",
@@ -54,7 +54,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
   },
 
   merge: {
-    takeaway: "1×1과 identity branch는 가운데만 차 있는 3×3 kernel로 고쳐 쓸 수 있다. 세 kernel을 자리끼리 더한 kernel 하나가 모든 자리에서 세 branch의 합과 똑같은 값을 낸다. branch 안에 비선형이 끼면 깨진다.",
+    takeaway: "1×1과 identity branch는 가운데만 채운 3×3 kernel로 적을 수 있어, 세 kernel을 자리끼리 더한 하나로 똑같은 출력을 낸다. 다만 branch 안에 비선형이 끼면 이 합치기는 깨진다.",
     essay: [
       {
         p: [
@@ -73,7 +73,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
       },
       {
         p: [
-          "그럼 무엇이 이 합치기를 깨뜨릴까. 그림에서 3×3 branch 안에 ReLU를 켜 보자. 처음 kernel 기준으로 3×3 branch의 출력 가운데 음수인 여섯 칸이 0으로 잘리면서 왼쪽 map만 바뀌고, 차이가 최대 4까지 벌어진다. 합친 kernel 쪽에는 ReLU를 끼워 넣을 자리가 없다. 더하기 전에 비선형이 하나라도 끼면 kernel을 먼저 더해 두는 계산이 성립하지 않는다. RepVGG가 branch 안에 비선형을 두지 않은 이유가 이것이다.",
+          "그럼 무엇이 이 합치기를 깨뜨릴까. 그림에서 3×3 branch 안에 ReLU를 켜 보자. 처음 kernel 기준으로 3×3 branch의 출력 가운데 음수인 여섯 칸이 0으로 잘리면서 왼쪽 map만 바뀌고, 차이가 최대 4까지 벌어진다. 합친 kernel 쪽에는 ReLU를 끼워 넣을 자리가 없다. 더하기 전에 비선형이 하나라도 끼면 kernel을 먼저 더해 두는 계산이 성립하지 않는다. RepVGG가 branch 안에 비선형을 두지 않은 까닭이다.",
         ],
       },
     ],
@@ -97,7 +97,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "직선을 아무리 비틀어도 일어나는 일은 두 가지뿐이다. 기울기 γ/σ가 kernel 아홉 칸에 그대로 곱해지고, 절편 β − γμ/σ가 bias라는 숫자 하나로 따로 붙는다. conv의 출력에 숫자를 곱하는 건 kernel에 그 숫자를 먼저 곱해 두는 것과 같기 때문이다. 이걸 BatchNorm folding이라고 부른다.",
-          "처음 값 μ = 3, σ = 2, γ = 1, β = 0.5로 해보자. 가운데 자리의 conv 값 7이 BatchNorm을 지나면 (7 − 3)/2 + 0.5 = 2.5다. 접은 쪽은 γ/σ = 1/2을 곱해 반으로 줄인 kernel이 3.5를 내고, bias 0.5 − 1 × 3/2 = −1을 더해 똑같이 2.5다. 계산대에서 매번 환율을 곱하고 수수료를 더하는 대신, 가격표에 처음부터 원화 값을 고쳐 적어 두는 것과 같다.",
+          "처음 값 μ = 3, σ = 2, γ = 1, β = 0.5를 넣어 보자. 가운데 자리의 conv 값 7이 BatchNorm을 지나면 2.5가 나온다. 접은 쪽도 기울기 1/2을 곱해 반으로 줄인 kernel이 3.5를 내고 bias −1을 더해 똑같이 2.5다. 계산대에서 매번 환율을 곱하고 수수료를 더하는 대신, 가격표에 처음부터 원화 값을 고쳐 적어 두는 것과 같다.",
           "1×1 branch와 identity branch의 BatchNorm도 똑같이 접힌다. identity는 이제 가운데가 1이 아니라 γ/σ인 kernel이 된다. 세 branch 모두 kernel과 bias만 남으면 02절처럼 kernel끼리, bias끼리 더한다. 이 장의 숫자로는 합친 kernel 하나와 bias −2가 남고 가운데 자리에서 5.5가 나온다. branch마다 BatchNorm을 거쳐 더한 값과 같다.",
           "그럼 학습 때도 이렇게 미리 접어 두면 되지 않을까. 학습 때의 BatchNorm은 μ와 σ를 고정값이 아니라 함께 들어온 batch에서 그때그때 구한다. 우리 사진과 다른 사진 한 장이 같은 batch로 들어왔다고 하자. 아래에서 옆 사진의 밝기를 바꿔보자.",
         ],
@@ -152,7 +152,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
   },
 
   why: {
-    takeaway: "branch는 망이 표현할 수 있는 함수를 늘리지 않는다. 같은 kernel을 다른 숫자들로 나눠 적으니 gradient의 한 step이 달라질 뿐이다. 합친 뒤 같은 함수라는 건 계산이고, branch로 학습하면 더 좋아진다는 건 실험 결과다.",
+    takeaway: "branch는 망이 표현할 수 있는 함수를 늘리지 않고, 같은 kernel을 다른 숫자들로 나눠 적어 학습 때 gradient의 step만 바꾼다. 합친 뒤 같은 함수라는 건 계산이지만, branch로 학습하면 더 좋아진다는 건 실험 결과다.",
     essay: [
       {
         p: [
@@ -232,7 +232,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
         p: [
           "지금까지의 합치기는 전부 한 가지 사실에 기대고 있었다. kernel이 자리와 사진에 상관없이 똑같은 아홉 숫자라는 것. LSNet은 바로 이 가정을 버린다.",
           "LSNet은 RepViT와 같은 저자들의 CVPR 2025 논문이고, 제목 See Large, Focus Small이 방법을 그대로 요약한다. 이웃을 섞는 일을 둘로 쪼갠다. 이웃과의 관계를 재는 일, 그리고 잰 관계대로 이웃의 값을 모으는 일. 보통의 conv에서는 둘 다 고정 kernel이 하고, self-attention에서는 둘이 같은 넓이에서 일어난다. LS convolution은 넓게 재고 좁게 모은다. 넓게 보는 단계(large-kernel perception)가 1×1 conv, 7×7 depthwise conv, 다시 1×1 conv를 거쳐 자리마다 3×3 가중치를 만들면, 좁게 모으는 단계(small-kernel aggregation)가 그 가중치로 그 자리의 3×3 이웃을 곱해 더한다.",
-          "5×5 사진에서 장난감으로 만들어 보자. 넓게 보기는 그 자리를 가운데 둔 5×5 창의 평균 하나로 줄이고, 그 평균의 두 배를 kernel의 윗줄 가운데 값에 더해 그 자리의 가중치로 쓴다. 사진 한가운데에서는 평균이 30 ÷ 25 = 1.2라 윗줄 가운데 가중치가 1에서 1 + 2 × 1.2 = 3.4로 커진다. 그 자리 픽셀이 3이니 출력은 고정 kernel의 7에 2.4 × 3 = 7.2가 더해진 14.2다. 이제 왼쪽 위 모서리 픽셀을 위아래로 끌어보자. 이 픽셀은 가운데 자리의 3×3 창 밖에 있다.",
+          "5×5 사진에서 장난감으로 만들어 보자. 넓게 보기는 그 자리를 가운데 둔 5×5 창의 평균 하나로 줄이고, 그 평균의 두 배를 kernel의 윗줄 가운데 값에 더해 그 자리의 가중치로 쓴다. 사진 한가운데에서는 평균이 1.2라 윗줄 가운데 가중치가 1에서 3.4로 커지고, 그 자리 픽셀 3과 곱해지면서 출력도 고정 kernel의 7에서 14.2로 뛴다. 이제 왼쪽 위 모서리 픽셀을 위아래로 끌어보자. 이 픽셀은 가운데 자리의 3×3 창 밖에 있다.",
         ],
         fig: "lsnet:far",
       },
