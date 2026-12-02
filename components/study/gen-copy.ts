@@ -17,7 +17,7 @@ const oldPrologue = {
     { year: "2023", text: "DALL·E 3, 학습 데이터의 caption을 전부 다시 씀. 한두 step에 그리는 증류" },
     { year: "2024", text: "Sora, 영상을 시공간 패치로 잘라 한꺼번에 그림" },
     { year: "2025", text: "ChatGPT 이미지 생성, 나노바나나, Veo 3. LLM이 직접 그림을 내놓고 영상에 소리가 붙음" },
-    { year: "2026", text: "GPT Image 2. 그리기 전에 먼저 생각하는 그림 모델" },
+    { year: "2026", text: "GPT Image 2. 그리기 전에 먼저 생각하는 모드가 붙은 그림 모델" },
   ],
 };
 const prologue: Prologue = { ...oldPrologue, title: genIntro.title, paragraphs: genIntro.paragraphs };
@@ -376,7 +376,7 @@ const oldSections: StudySection[] = [
       {
         q: "실제 제품이 정말 이렇게 생겼나?",
         a: [
-          "어디까지가 확인된 것인지 구분해 두자. OpenAI는 2025년의 이미지 생성이 자기회귀(autoregressive) 방식, 곧 앞의 토큰을 읽고 다음 토큰을 하나씩 쓰는 방식이고 ChatGPT 안에 들어 있다고 밝혔다. 2026년의 GPT Image 2는 구조를 밝히지 않았고, 그리기 전에 추론을 한다는 것만 알려져 있다. Google은 나노바나나가 Gemini가 직접 그림을 내놓는 방식이라고만 했다.",
+          "어디까지가 확인된 것인지 구분해 두자. OpenAI는 2025년의 이미지 생성이 자기회귀(autoregressive) 방식, 곧 앞의 토큰을 읽고 다음 토큰을 하나씩 쓰는 방식이고 ChatGPT 안에 들어 있다고 밝혔다. 2026년의 GPT Image 2는 구조를 밝히지 않았고, thinking 모드에서 그리기 전에 추론을 거친다는 것만 발표했다. Google은 나노바나나가 Gemini가 직접 그림을 내놓는 방식이라고만 했다.",
           "연구 논문에서 흔한 구조는 둘을 잇는 것이다. LLM이 그림의 뼈대를 토큰으로 쓰고, diffusion이 그것을 받아 세밀한 픽셀로 다듬는다. 실제 제품이 이런지는 바깥에서 알 수 없다. 이 절의 그림은 패치를 번호로 바꾸고 차례로 쓴다는 원리만 보여 준다.",
         ],
       },
