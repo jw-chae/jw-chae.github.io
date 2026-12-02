@@ -5,7 +5,7 @@ export const repDoubts: Doubts = {
     {
       q: "1×1 conv가 숫자 하나 곱하기라면 왜 굳이 branch로 두나?",
       a: [
-        "채널이 하나라서 그렇게 보였을 뿐이다. 실제 층은 채널이 수십에서 수백 개고, 그때 1×1 conv는 같은 자리의 입력 채널을 전부 섞어 출력 채널 하나를 만든다. RepVGG의 1×1 branch도 그렇다.",
+        "채널이 하나라서 그렇게 보였을 뿐이다. 실제 layer는 채널이 수십에서 수백 개고, 그때 1×1 conv는 같은 자리의 입력 채널을 전부 섞어 출력 채널 하나를 만든다. RepVGG의 1×1 branch도 그렇다.",
         "그래도 합치기는 02절의 계산 그대로다. 출력 채널과 입력 채널의 짝마다 3×3 kernel이 하나씩 있고, 1×1 kernel에서 같은 짝의 숫자가 그 3×3 kernel의 가운데에 더해진다. identity는 출력 채널과 번호가 같은 입력 채널의 짝에만 가운데 1이 들어가고, 나머지 짝에는 아무것도 더해지지 않는다.",
       ],
     },
@@ -26,22 +26,22 @@ export const repDoubts: Doubts = {
     {
       q: "시간 말고 메모리도 더 드나?",
       a: [
-        "든다. 더하기가 끝날 때까지 입력을 지울 수 없어서, shortcut이 있는 블록은 feature map 두 장 분량을 들고 있어야 한다. 한 줄짜리 블록은 층이 끝나는 대로 입력을 버리니 한 장이면 된다. RepVGG 논문 그림 3이 이 얘기를 한다.",
+        "든다. 더하기가 끝날 때까지 입력을 지울 수 없어서, shortcut이 있는 블록은 feature map 두 장 분량을 들고 있어야 한다. 한 줄짜리 블록은 layer가 끝나는 대로 입력을 버리니 한 장이면 된다. RepVGG 논문의 그림 3이 이걸 보여 준다.",
       ],
     },
   ],
   merge: [
     {
-      q: "stride 2로 크기를 줄이는 층에서도 합칠 수 있나?",
+      q: "stride 2로 크기를 줄이는 layer에서도 합칠 수 있나?",
       a: [
         "3×3과 1×1 두 branch만 있으면 된다. 둘의 stride를 똑같이 2로 두면 1×1이 고르는 픽셀은 언제나 3×3 창의 가운데 픽셀이다. 그러니 1×1의 숫자를 가운데에 더하는 계산이 그대로 맞는다.",
-        "identity branch는 입력과 출력의 크기가 달라서 아예 둘 수가 없다. RepVGG도 각 stage의 첫 층처럼 크기를 줄이는 층에는 identity branch를 두지 않았다.",
+        "identity branch는 입력과 출력의 크기가 달라서 아예 둘 수가 없다. RepVGG도 각 stage의 첫 layer처럼 크기를 줄이는 layer에는 identity branch를 두지 않았다.",
       ],
     },
     {
       q: "branch를 넷, 다섯으로 늘리면 어떻게 되나?",
       a: [
-        "합치는 계산은 branch가 몇 개든 똑같다. kernel을 3×3으로 고쳐 쓰고 다 더하면 끝이고, 쓸 때의 비용도 늘지 않는다.",
+        "합치는 계산은 branch가 몇 개든 똑같다. kernel을 3×3으로 고쳐 쓰고 다 더하면 끝이고, 쓸 때의 계산도 늘지 않는다.",
         "학습이 나아지는지는 다른 문제다. 06절의 PBConv가 그 질문의 한 갈래를 다룬다. 다만 학습하는 동안에는 branch마다 계산과 메모리가 드니까, branch를 늘릴수록 학습은 비싸진다.",
       ],
     },
@@ -109,7 +109,7 @@ export const repDoubts: Doubts = {
       q: "학습 때 branch가 있으면 학습은 얼마나 비싸지나?",
       a: [
         "논문이 학습 시간을 따로 보고하지는 않았다. 표 6의 throughput이 실마리다. 합치기 전 모양의 B0은 합친 모양보다 1.7배쯤 느리다.",
-        "학습 때는 여기에 gradient를 거꾸로 계산하는 몫과, branch마다의 중간 feature map을 들고 있는 메모리가 더해진다. 쓸 때 아낄 시간을 학습 때 미리 치르는 셈이다.",
+        "학습 때는 여기에 gradient를 거꾸로 계산하는 몫과, branch마다의 중간 feature map을 들고 있는 메모리가 더해진다. 쓸 때 아끼는 시간만큼 학습 때 시간을 더 쓰는 셈이다.",
       ],
     },
     {
@@ -138,7 +138,7 @@ export const repDoubts: Doubts = {
     {
       q: "MobileNetV3의 latency가 RepViT의 첫 단계에서 준 건 합치기 덕인가?",
       a: [
-        "그 단계는 depthwise conv를 앞으로 올리고, SE 층도 따라 올리고, branch를 붙인 것을 한꺼번에 한 단계다. 논문은 그 단계 전체의 latency를 보고했고 합치기만의 몫은 따로 재지 않았다.",
+        "그 단계는 depthwise conv를 앞으로 올리고, SE layer도 따라 올리고, branch를 붙인 것을 한꺼번에 한 단계다. 논문은 그 단계 전체의 latency를 보고했고 합치기만의 몫은 따로 재지 않았다.",
         "확실한 건 쓸 때의 모양이다. 학습 때의 branch가 쓸 때 사라지니, 그 자리에 MobileNetV3 블록에 있던 것 같은 skip connection이 남지 않는다.",
       ],
     },
@@ -153,7 +153,7 @@ export const repDoubts: Doubts = {
       q: "PBConv는 다른 재매개변수화 방법과 함께 쓸 수 있나?",
       a: [
         "논문은 그렇다고 보고했다. ImageNet의 ResNet-18에서 같은 그룹의 앞선 branch 블록인 ACB와 DBB가 각각 71.36%, 71.77%였고 PBConv는 72.08%였다. RepVGG-A0에 PBConv를 더한 실험도 표 2에 있다.",
-        "PBConv는 층 하나 안의 branch를 바꾸고, RepVGG는 망 전체의 모양을 정한다. 건드리는 수준이 달라서 겹쳐 쓸 수 있다는 게 논문의 설명이다.",
+        "PBConv는 layer 하나 안의 branch를 바꾸고, RepVGG는 망 전체의 모양을 정한다. 건드리는 수준이 달라서 겹쳐 쓸 수 있다는 게 논문의 설명이다.",
       ],
     },
   ],

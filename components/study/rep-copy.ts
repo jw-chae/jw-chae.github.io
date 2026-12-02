@@ -197,8 +197,8 @@ const sections: StudySection[] = [
       {
         q: "저자들이 마주한 상황은 무엇이었나?",
         a: [
-          "한 줄로 쌓은 망의 장점은 알려져 있었다. 빠르고, 메모리를 덜 쓰고, 구조를 고치기 쉽다. 빠른 이유로 논문은 GPU 라이브러리가 3×3 conv를 특히 잘 다듬어 놓았다는 것을 든다. 논문 표 1에서 같은 크기의 층을 재면 3×3 conv가 1×1 conv보다 같은 시간에 네 배쯤 많은 연산을 해낸다.",
-          "메모리 쪽은 그림 하나로 설명했다. shortcut이 있는 블록은 입력을 더할 때까지 들고 있어야 해서 feature map 두 장 분량이 필요하고, 한 줄짜리 블록은 층이 끝나는 대로 입력을 버려 한 장이면 된다.",
+          "한 줄로 쌓은 망의 장점은 알려져 있었다. 빠르고, 메모리를 덜 쓰고, 구조를 고치기 쉽다. 빠른 이유로 논문은 GPU 라이브러리가 3×3 conv를 특히 잘 다듬어 놓았다는 것을 든다. 논문 표 1에서 같은 크기의 layer를 재면 3×3 conv가 1×1 conv보다 같은 시간에 네 배쯤 많은 연산을 해낸다.",
+          "메모리 쪽은 그림 하나로 설명했다. shortcut이 있는 블록은 입력을 더할 때까지 들고 있어야 해서 feature map 두 장 분량이 필요하고, 한 줄짜리 블록은 layer가 끝나는 대로 입력을 버려 한 장이면 된다.",
           "문제는 정확도였다. 같은 조건으로 학습한 VGG-16의 ImageNet top-1이 표 4에서 72.21%다. 깊은 망이 잘 배우려면 ResNet처럼 branch가 있어야 했다.",
         ],
       },
@@ -206,7 +206,7 @@ const sections: StudySection[] = [
         q: "RepVGG가 바꾼 한 가지는 무엇인가?",
         a: [
           "branch를 학습 때만 두었다. 학습 때의 블록이 앞 세 절에서 계산한 바로 그 모양이다. identity branch는 입력과 출력의 채널 수와 크기가 같을 때만 둔다. 학습이 끝나면 블록마다 conv 하나와 bias 하나를 만든다.",
-          "그림의 \"학습 때\"와 \"추론 때\"를 번갈아 눌러 보라. 한 stage의 처음 네 층을 그렸다. 첫 층은 stride 2로 크기를 줄여서 identity branch가 없다. 추론 때는 네 층 모두 conv 하나다.",
+          "그림의 \"학습 때\"와 \"추론 때\"를 번갈아 눌러 보라. 한 stage의 처음 네 layer를 그렸다. 첫 layer는 stride 2로 크기를 줄여서 identity branch가 없다. 추론 때는 네 layer 모두 conv 하나다.",
         ],
       },
       {
@@ -232,7 +232,7 @@ const sections: StudySection[] = [
       "ReLU: 더한 뒤에 한 번 건다. 합치기는 그 앞에서 끝나므로 ReLU는 추론 때도 그대로 남는다",
     ],
     takeaway: "RepVGG는 branch를 학습 때만 두고, 추론 때는 블록마다 conv 하나로 바꿔 한 줄짜리 VGG 모양으로 돌린다. 같은 B0이 정확도는 그대로이고 throughput이 1.7배가 됐다. 줄어든 것은 FLOPs가 아니라 memory traffic이다.",
-    see: "\"학습 때\"와 \"추론 때\"는 한 stage의 처음 네 층이다. 학습 때는 층마다 branch가 둘이나 셋이고 더하기가 있다. 추론 때는 층마다 conv 하나다. 아래 막대가 RepVGG-B0의 초당 처리하는 사진 수이고 지금 고른 모양의 막대가 진하게 칠해진다. 정확도는 두 모양 모두 75.14%다. \"ResNet과 비교\"에서는 표 4의 네 쌍이 나온다. 쌍마다 왼쪽 두 막대가 top-1이고 오른쪽 두 막대가 초당 처리하는 사진 수다. 막대의 숫자는 모두 논문이 보고한 값이다.",
+    see: "\"학습 때\"와 \"추론 때\"는 한 stage의 처음 네 layer다. 학습 때는 layer마다 branch가 둘이나 셋이고 더하기가 있다. 추론 때는 layer마다 conv 하나다. 아래 막대가 RepVGG-B0의 초당 처리하는 사진 수이고 지금 고른 모양의 막대가 진하게 칠해진다. 정확도는 두 모양 모두 75.14%다. \"ResNet과 비교\"에서는 표 4의 네 쌍이 나온다. 쌍마다 왼쪽 두 막대가 top-1이고 오른쪽 두 막대가 초당 처리하는 사진 수다. 막대의 숫자는 모두 논문이 보고한 값이다.",
     bridge: "남는 질문이 있다. 학습이 끝난 RepVGG는 conv 한 줄과 똑같은 함수다. 그렇다면 처음부터 그 한 줄을 학습시켜도 같은 곳에 닿아야 하지 않나? 그런데 표 6에서 branch 없이 학습한 B0은 72.39%였다.",
   },
   {
@@ -311,7 +311,7 @@ const sections: StudySection[] = [
         q: "RepViT는 이것으로 mobile에서 무엇을 없앴나?",
         a: [
           "출발점은 mobile용 CNN인 MobileNetV3였다. 이 블록은 1×1 conv로 채널을 늘리고, depthwise conv를 걸고, 다시 1×1 conv로 채널을 줄인다. RepViT는 가벼운 ViT의 설계를 하나씩 옮겨 오면서, depthwise conv를 블록 앞으로 떼어 내고 학습 때 branch 블록으로 만들었다. 학습 때는 01절과 같은 세 branch가 채널마다 나란히 있고, 추론 때는 depthwise conv 하나만 남는다.",
-          "논문은 이 덕에 추론 때 skip connection에 드는 계산과 메모리 비용이 사라진다고 적었다. 02절에서 identity branch가 가운데 값의 1로 들어간 것이 바로 그 일이다. 효율 챕터에서 본 대로 shortcut의 더하기는 FLOPs로는 거의 공짜지만 feature map을 두 장 읽고 한 장 쓰는 memory-bound 단계라서, 짧은 층일수록 그 몫이 크다.",
+          "논문은 이 덕에 추론 때 skip connection에 드는 계산과 메모리 비용이 사라진다고 적었다. 02절에서 identity branch가 가운데 값의 1로 들어간 것이 바로 그 일이다. 효율 챕터에서 본 대로 shortcut의 더하기는 FLOPs로는 거의 공짜지만 feature map을 두 장 읽고 한 장 쓰는 memory-bound 단계라서, 짧은 layer일수록 그 몫이 크다.",
           "합치기만의 정확도 몫은 논문 표 6이 잰다. 학습 때 branch를 빼면 RepViT-M0.9가 78.47%, 두면 78.74%다. 다른 크기에서도 차이는 0.2%포인트 남짓이다. 작지만 추론 때의 모양이 같으므로 latency를 더 쓰지 않고 얻는 몫이다. 그림의 \"MobileNetV3에서 RepViT까지\"는 블록과 폭과 깊이를 차례로 바꾼 길을 iPhone 12의 latency와 top-1로 찍은 것이다.",
         ],
       },
@@ -326,7 +326,7 @@ const sections: StudySection[] = [
       {
         q: "PBConv는 무엇을 보고 자리를 고르고, 무엇을 얻었나?",
         a: [
-          "저자들은 학습이 끝난 kernel의 아홉 자리가 똑같이 중요하지 않다는 데서 출발했다. 자리마다 가중치의 크기를 층 전체에서 평균 내면 모델마다 모양이 다르고, 크기가 큰 자리를 0으로 지우면 성능이 더 떨어졌다.",
+          "저자들은 학습이 끝난 kernel의 아홉 자리가 똑같이 중요하지 않다는 데서 출발했다. 자리마다 가중치의 크기를 layer 전체에서 평균 내면 모델마다 모양이 다르고, 크기가 큰 자리를 0으로 지우면 성능이 더 떨어졌다.",
           "그래서 작은 kernel 여러 개로 아홉 자리를 덮는 조합을 무작위로 여럿 만들어 잠깐씩 학습해 보고, 초반 kernel에서 자리별 크기가 얼마나 퍼졌는지를 기준으로 고른다. ImageNet의 ResNet-18에서 70.75%가 72.08%가 됐다. 학습이 끝나면 모든 branch가 원래 크기의 kernel 하나로 합쳐져 추론 비용은 그대로다.",
           "합친 뒤 같은 함수라는 것은 계산이고, 정확도가 오른 것은 실험이다. RepVGG에서와 같다.",
         ],
@@ -427,9 +427,9 @@ export const repCopy = {
       mergedLine: "합친 kernel 하나 + bias", batch: "batch = 우리 사진 + 옆 사진", batchStats: "두 사진의 3×3 branch 값 50개", ours: "우리 사진", fixed: "추론 때라면 고정된 μ = 3, σ = 2",
     },
     repvgg: {
-      views: ["학습 때", "추론 때", "ResNet과 비교"], stage: "한 stage의 처음 네 층", stride: "stride 2", add: "+", relu: "ReLU", identity: "identity",
+      views: ["학습 때", "추론 때", "ResNet과 비교"], stage: "한 stage의 처음 네 layer", stride: "stride 2", add: "+", relu: "ReLU", identity: "identity",
       speed: "RepVGG-B0, 1080Ti, batch 128, 초당 사진 수", trainShape: "합치기 전 모양", deployShape: "합친 뒤 모양", acc: "top-1 75.14%, 두 모양 같음",
-      trainNote: "층마다 branch 둘이나 셋, branch마다 BatchNorm, 더한 뒤 ReLU", deployNote: "층마다 3×3 conv 하나와 bias",
+      trainNote: "layer마다 branch 둘이나 셋, branch마다 BatchNorm, 더한 뒤 ReLU", deployNote: "layer마다 3×3 conv 하나와 bias",
       table: "표 4, ImageNet, 120 epoch, 1080Ti batch 128", top1: "top-1 %", tput: "초당 사진 수", from70: "top-1 막대는 70%에서 시작",
     },
     why: {
@@ -441,7 +441,7 @@ export const repCopy = {
     repvit: {
       views: ["채널마다 합치기", "MobileNetV3에서 RepViT까지"], channel: "채널", k3: "3×3", k1: "1×1", id: "identity", merged: "합친 kernel", ours: "이 챕터의 예",
       noMix: "채널끼리 섞이지 않고, 추론 때 skip이 없다", stepLabel: "단계",
-      names: ["MobileNetV3-L", "블록 분리 + branch", "채널 폭", "첫 층", "downsampling 층", "분류기", "stage별 블록 수", "kernel 크기", "SE 자리"],
+      names: ["MobileNetV3-L", "블록 분리 + branch", "채널 폭", "첫 layer", "downsampling layer", "분류기", "stage별 블록 수", "kernel 크기", "SE 자리"],
       xAxis: "iPhone 12 latency, ms", yAxis: "top-1 %", source: "논문 그림 2, 증류 없음",
     },
     pbconv: {

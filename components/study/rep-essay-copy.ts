@@ -9,7 +9,7 @@ export const repIntro = {
     "모델을 실제로 돌려 보면 금방 부딪히는 문제가 하나 있다. 정확도를 올리려고 블록을 복잡하게 만들수록 모델이 느려진다. 이상한 건 곱셈 횟수(FLOPs)로 세 보면 별로 늘지 않았는데도 느려진다는 점이다. ResNet의 shortcut처럼 branch가 여럿인 블록이 대표적이다. 학습은 잘 되는데, 쓸 때마다 branch를 하나씩 따로 계산하고, 결과를 메모리에 써 뒀다가 다시 읽어 와 더해야 한다.",
     "2021년 칭화대와 MEGVII의 Xiaohan Ding, Guiguang Ding 등이 낸 RepVGG의 아이디어는 생각보다 단순하다. 학습할 때는 branch가 셋인 블록으로 배우고, 학습이 끝나면 그 블록을 3×3 conv 하나로 바꿔 쓴다. 바꾼 뒤의 망은 어떤 사진을 넣어도 바꾸기 전과 똑같은 답을 낸다. 공사장의 비계를 떠올리면 된다. 지을 때는 비계를 둘러야 높이 올릴 수 있지만, 다 지으면 걷어 내고 건물만 쓴다. 근데 이제 걷어 낸 비계가 벽 속에 녹아 들어가 있을 뿐.",
     "한 구조의 가중치를 다른 구조의 가중치로 옮겨 적는다고 해서 이 방법을 structural reparameterization이라고 부른다. 같은 그룹은 이 생각을 계속 밀고 나갔다. RepViT는 mobile용 CNN의 depthwise conv에, PBConv는 kernel 안의 가운데가 아닌 자리에 같은 합치기를 썼다. LSNet은 kernel이 입력에 따라 바뀌는 연산을 들여오면서, 이 합치기가 어디서 멈추는지를 보여 준다.",
-    "같이 들고 갈 재료는 딱 두 개다. 가로세로 5픽셀짜리 흑백 사진 한 장과 branch 셋짜리 블록 하나. 이 장이 끝날 때쯤이면 세 가지가 손에 잡혀 있을 것이다. branch 셋이 어떻게 숫자 하나 틀리지 않고 kernel 하나가 되는지, 그게 FLOPs가 아니라 무엇을 줄여서 빨라지는지, 그리고 같은 함수인데 왜 굳이 branch를 단 모양으로 학습하는지.",
+    "같이 들고 갈 재료는 딱 두 개다. 가로세로 5픽셀짜리 흑백 사진 한 장과 branch 셋짜리 블록 하나. 이 장이 끝날 때쯤이면 세 가지가 머릿속에 정리돼 있을 것이다. branch 셋이 어떻게 숫자 하나 틀리지 않고 kernel 하나가 되는지, 그게 FLOPs가 아니라 무엇을 줄여서 빨라지는지, 그리고 같은 함수인데 왜 굳이 branch를 단 모양으로 학습하는지.",
   ],
 };
 
@@ -26,21 +26,21 @@ export const repEssay: Record<string, Partial<StudySection>> = {
       },
       {
         p: [
-          "창이 어디에 있든 세 줄이 하는 일은 정해져 있다. 3×3 branch는 창 안의 픽셀 아홉 개와 kernel의 숫자 아홉 개를 같은 자리끼리 곱해서 더한다. 1×1 branch는 창 한가운데 픽셀 하나에 숫자 2를 곱하고, identity는 그 픽셀을 그대로 내보낸다. 사진 한가운데에서는 7, 4, 2가 나오고 더하면 13이다. 이 13이 출력 feature map의 가운데 칸에 들어간다. 창이 지나간 자리마다 출력 map이 한 칸씩 채워진다.",
+          "창이 어디에 있든 세 줄이 하는 일은 정해져 있다. 3×3 branch는 창 안의 픽셀 아홉 개와 kernel의 숫자 아홉 개를 같은 자리끼리 곱해서 더한다. 1×1 branch는 창 한가운데 픽셀 하나에 숫자 2를 곱하고, identity는 그 픽셀을 그대로 내보낸다. 사진 한가운데에서는 3×3 branch가 7을 내고, 가운데 픽셀이 2라 1×1 branch가 2 × 2 = 4, identity가 2를 낸다. 더하면 13이다. 이 13이 출력 feature map의 가운데 칸에 들어간다. 창이 지나간 자리마다 출력 map이 한 칸씩 채워진다.",
           "창을 가장자리로 끌고 가면 창의 일부가 사진 밖으로 삐져나간다. 사진 밖은 0이 적힌 칸으로 친다. 이걸 zero padding이라고 부른다. 그리고 하나 눈여겨볼 게 있다. 1×1과 identity 두 branch는 창 한가운데 픽셀 하나만 쓴다. 3×3 kernel의 가운데 숫자 −1도 바로 그 픽셀에 곱해진다. 같은 픽셀에 숫자 셋이 따로따로 곱해지고 있는 셈이다. 이 얘기는 02절에서 다시 꺼낸다.",
           "identity branch는 ResNet의 shortcut과 모양이 같다. 다른 점은 건너뛰는 게 conv 하나뿐이고, 더하기 전에 ReLU 같은 비선형이 끼어 있지 않다는 것이다. 실제 블록은 셋을 더한 뒤에 ReLU를 한 번 거는데, 이 장의 이야기는 전부 그 더하기 앞에서 끝나니 더하기까지만 따라가면 된다.",
         ],
       },
       {
         p: [
-          "그럼 branch가 셋이면 계산도 세 배일까. 곱셈으로 세면 전혀 아니다. 한 자리에서 3×3 branch가 아홉 번, 1×1 branch가 한 번 곱하고 identity는 곱셈이 없다. 3×3 conv 하나만 있을 때보다 한 번 많은, 1.11배다. 그런데 실제로 돌려 보면 그것보다 꽤 느리다.",
-          "범인은 계산이 아니라 메모리 쪽에 있다. 실제 층은 채널이 수십에서 수백 개라 feature map 한 장이 꽤 크다. branch마다 계산을 따로 시작하고, 결과 feature map을 메모리에 써 두고, 마지막 더하기에서 그걸 전부 다시 읽어 와야 한다. 아래는 손으로 정한 장치 하나에서 이 블록을 돌리는 시간이다. 채널 수를 바꿔 가며 두 줄의 길이를 비교해보자.",
+          "그럼 branch가 셋이면 계산도 세 배일까. 곱셈으로 세면 전혀 아니다. 한 자리에서 3×3 branch가 아홉 번, 1×1 branch가 한 번 곱하고 identity는 곱셈이 없다. 모두 열 번이라 3×3 conv 하나만 있을 때의 아홉 번보다 한 번 많은, 10 ÷ 9 = 1.11배다. 그런데 실제로 돌려 보면 그것보다 꽤 느리다.",
+          "범인은 계산이 아니라 메모리 쪽에 있다. 실제 layer는 채널이 수십에서 수백 개라 feature map 한 장이 꽤 크다. branch마다 계산을 따로 시작하고, 결과 feature map을 메모리에 써 두고, 마지막 더하기에서 그걸 전부 다시 읽어 와야 한다. 아래는 손으로 정한 장치 하나에서 이 블록을 돌리는 시간이다. 채널 수를 바꿔 가며 두 줄의 길이를 비교해보자.",
         ],
         fig: "branches:cost",
       },
       {
         p: [
-          "채널이 64개일 때 곱셈은 1.11배인데 시간은 1.84배다. 1×1 conv와 더하기는 곱셈이 금방 끝나 버려서 시간 대부분을 feature map을 읽고 쓰는 데 쓴다. 막대의 옅은 부분이 그 시간이다. 이렇게 계산보다 읽고 쓰는 양이 발목을 잡는 단계를 memory-bound라고 부르고, 메모리를 오가는 데이터의 양을 memory traffic이라고 부른다. branch 셋짜리 블록은 feature map을 여덟 번 옮기고, conv 하나짜리는 두 번이면 끝난다.",
+          "채널이 64개일 때 곱셈은 1.11배인데 시간은 1.84배다. 1×1 conv와 더하기는 곱셈이 금방 끝나 버려서 시간 대부분을 feature map을 읽고 쓰는 데 쓴다. 막대의 옅은 부분이 그 시간이다. 이렇게 계산보다 읽고 쓰는 양이 발목을 잡는 단계를 memory-bound라고 부르고, 메모리를 오가는 데이터의 양을 memory traffic이라고 부른다. branch 셋짜리 블록은 두 conv가 한 번씩 읽고 쓰고, 마지막 더하기가 세 장을 읽어 한 장을 쓰니 feature map을 여덟 번 옮긴다. conv 하나짜리는 읽고 쓰는 두 번이면 끝난다.",
           "채널을 줄일수록 차이는 더 벌어져서 16채널에서는 3.94배다. 반대로 채널을 늘리면 3×3 conv의 곱셈이 시간을 거의 다 차지해서 512채널에서 1.18배까지 좁혀진다. 결국 곱셈 수만 봐서는 이 블록이 얼마나 느린지 알 수가 없다는 얘기다. 효율 챕터에서 FLOPs와 latency가 어긋난다고 했던 게 딱 이 경우다. 그렇다면 쓸 때만이라도 branch를 없앨 수는 없을까.",
         ],
       },
@@ -48,7 +48,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
     fine: [
       "사진과 kernel의 숫자는 설명을 위해 손으로 정했다. 채널은 하나다.",
       "시간 그림의 장치는 손으로 정했다. 초당 곱셈-덧셈 10조 번, 메모리 대역폭 초당 500GB, 숫자 하나 4바이트, 56×56 feature map 한 장(batch 1). kernel 하나의 시간은 곱셈 시간과 메모리 시간 가운데 큰 쪽으로 셌다(roofline).",
-      "BatchNorm은 이미 conv에 접혀 있고 ReLU는 마지막 kernel에 붙어 있다고 쳤다. kernel을 띄우는 고정 비용과 Winograd 같은 3×3 전용 최적화는 넣지 않았다.",
+      "BatchNorm은 이미 conv에 접혀 있고 ReLU는 마지막 kernel에 붙어 있다고 쳤다. kernel을 띄울 때마다 드는 고정 시간과 Winograd 같은 3×3 전용 최적화는 넣지 않았다.",
     ],
     bridge: "세 branch 가운데 둘은 가운데 픽셀 하나만 쓰고, 3×3 kernel의 가운데 숫자도 그 픽셀에 곱해진다. 같은 픽셀에 숫자 셋을 따로 곱해서 더할 바에야, 곱할 숫자를 먼저 더해 두면 되지 않을까?",
   },
@@ -97,7 +97,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "직선을 아무리 비틀어도 일어나는 일은 두 가지뿐이다. 기울기 γ/σ가 kernel 아홉 칸에 그대로 곱해지고, 절편 β − γμ/σ가 bias라는 숫자 하나로 따로 붙는다. conv의 출력에 숫자를 곱하는 건 kernel에 그 숫자를 먼저 곱해 두는 것과 같기 때문이다. 이걸 BatchNorm folding이라고 부른다.",
-          "처음 값 μ = 3, σ = 2, γ = 1, β = 0.5로 해보자. 가운데 자리의 conv 값 7이 BatchNorm을 지나면 (7 − 3)/2 + 0.5 = 2.5다. 접은 쪽은 반으로 줄인 kernel이 3.5를 내고 bias −1을 더해 똑같이 2.5다. 계산대에서 매번 환율을 곱하고 수수료를 더하는 대신, 가격표에 처음부터 원화 값을 고쳐 적어 두는 것과 같다.",
+          "처음 값 μ = 3, σ = 2, γ = 1, β = 0.5로 해보자. 가운데 자리의 conv 값 7이 BatchNorm을 지나면 (7 − 3)/2 + 0.5 = 2.5다. 접은 쪽은 γ/σ = 1/2을 곱해 반으로 줄인 kernel이 3.5를 내고, bias 0.5 − 1 × 3/2 = −1을 더해 똑같이 2.5다. 계산대에서 매번 환율을 곱하고 수수료를 더하는 대신, 가격표에 처음부터 원화 값을 고쳐 적어 두는 것과 같다.",
           "1×1 branch와 identity branch의 BatchNorm도 똑같이 접힌다. identity는 이제 가운데가 1이 아니라 γ/σ인 kernel이 된다. 세 branch 모두 kernel과 bias만 남으면 02절처럼 kernel끼리, bias끼리 더한다. 이 장의 숫자로는 합친 kernel 하나와 bias −2가 남고 가운데 자리에서 5.5가 나온다. branch마다 BatchNorm을 거쳐 더한 값과 같다.",
           "그럼 학습 때도 이렇게 미리 접어 두면 되지 않을까. 학습 때의 BatchNorm은 μ와 σ를 고정값이 아니라 함께 들어온 batch에서 그때그때 구한다. 우리 사진과 다른 사진 한 장이 같은 batch로 들어왔다고 하자. 아래에서 옆 사진의 밝기를 바꿔보자.",
         ],
@@ -123,14 +123,14 @@ export const repEssay: Record<string, Partial<StudySection>> = {
     essay: [
       {
         p: [
-          "RepVGG는 칭화대, MEGVII, Aberystwyth 대학의 Xiaohan Ding, Xiangyu Zhang, Ningning Ma, Jungong Han, Guiguang Ding, Jian Sun이 쓴 CVPR 2021 논문이다. 출발점은 오래된 불만이었다. 2014년 VGG처럼 3×3 conv와 ReLU만 한 줄로 쌓은 망은 빠르고, 메모리도 덜 먹고, 고치기도 쉽다. GPU 라이브러리가 3×3 conv를 유독 잘 다듬어 놔서, 논문 표 1을 보면 같은 크기의 층에서 3×3 conv가 1×1 conv보다 같은 시간에 3.8배 많은 연산을 해낸다. 문제는 정확도였다. 같은 조건으로 학습한 VGG-16의 ImageNet top-1은 72.21%에 그쳤다. 깊은 망이 잘 배우려면 ResNet처럼 branch가 있어야 했다.",
-          "RepVGG가 바꾼 건 딱 하나, branch를 학습 때만 둔다는 것이다. 아래는 한 stage의 처음 네 층이다. 추론 때 모양으로 바꿔보자.",
+          "RepVGG는 칭화대, MEGVII, Aberystwyth 대학의 Xiaohan Ding, Xiangyu Zhang, Ningning Ma, Jungong Han, Guiguang Ding, Jian Sun이 쓴 CVPR 2021 논문이다. 출발점은 오래된 불만이었다. 2014년 VGG처럼 3×3 conv와 ReLU만 한 줄로 쌓은 망은 빠르고, 메모리도 덜 먹고, 고치기도 쉽다. GPU 라이브러리가 3×3 conv를 유독 잘 다듬어 놔서, 논문 표 1을 보면 같은 크기의 layer에서 3×3 conv가 1×1 conv보다 같은 시간에 3.8배 많은 연산을 해낸다. 문제는 정확도였다. 같은 조건으로 학습한 VGG-16의 ImageNet top-1은 72.21%에 그쳤다. 깊은 망이 잘 배우려면 ResNet처럼 branch가 있어야 했다.",
+          "RepVGG가 바꾼 건 딱 하나, branch를 학습 때만 둔다는 것이다. 아래는 한 stage의 처음 네 layer다. 추론 때 모양으로 바꿔보자.",
         ],
         fig: "repvgg:stack",
       },
       {
         p: [
-          "옆으로 뻗어 있던 1×1과 identity branch가 3×3 상자 안으로 빨려 들어가고, 남는 건 conv와 ReLU가 한 줄로 늘어선 VGG 모양이다. stage의 첫 층은 stride 2로 크기를 반으로 줄여서 입력과 출력의 모양이 다르니 처음부터 identity branch가 없다. 나머지 층은 01절부터 따라온 바로 그 블록이다.",
+          "옆으로 뻗어 있던 1×1과 identity branch가 3×3 상자 안으로 빨려 들어가고, 남는 건 conv와 ReLU가 한 줄로 늘어선 VGG 모양이다. stage의 첫 layer는 stride 2로 크기를 반으로 줄여서 입력과 출력의 모양이 다르니 처음부터 identity branch가 없다. 나머지 layer는 01절부터 따라온 바로 그 블록이다.",
           "그럼 이걸로 얼마나 빨라졌을까. 논문 표 6은 같은 RepVGG-B0을 합치기 전 모양과 합친 뒤 모양으로 둘 다 재 놓았다. 아래에서 B0을 합쳐보자.",
         ],
         fig: "repvgg:speed",
@@ -146,7 +146,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
     fine: [
       "그림의 점은 모두 RepVGG 논문(arXiv 2101.03697v3)의 값이다. 네 쌍과 VGG-16은 표 4, B0의 두 자리는 표 6에서 왔다. 둘 다 ImageNet 120 epoch, 1080Ti, batch 128, fp32다.",
       "표 4의 B0 속도는 1817장으로 표 6의 1810장과 조금 다르다. 같은 표 안의 숫자끼리 비교하려고 B0은 표 6을 썼다.",
-      "stage 그림은 층마다의 모양만 그렸다. 실제 RepVGG-A의 stage는 층이 1, 2, 4, 14, 1개다.",
+      "stage 그림에는 처음 layer 네 개의 모양만 그렸다. 실제 RepVGG-A는 stage마다 layer가 1, 2, 4, 14, 1개다.",
     ],
     bridge: "남는 질문이 있다. 학습이 끝난 RepVGG는 conv 한 줄과 똑같은 함수다. 그렇다면 처음부터 그 한 줄을 학습시켜도 같은 곳에 닿아야 하지 않을까? 그런데 표 6에서 branch 없이 학습한 B0은 72.39%였다.",
   },
@@ -199,8 +199,8 @@ export const repEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "depthwise에서는 채널 수를 아무리 바꿔도 4.00배에서 꿈쩍도 안 한다. 곱셈이 워낙 적어서 세 kernel이 모두 memory-bound이고, 옮기는 feature map이 여덟 번 대 두 번이니 시간도 딱 그 비율로 난다. 채널이 적은 망일수록, 그리고 depthwise일수록 branch를 없애는 효과가 크다는 얘기다.",
-          "RepViT는 칭화대의 Ao Wang, Hui Chen, Zijia Lin, Guiguang Ding과 Sheffield 대학의 Jungong Han이 쓴 CVPR 2024 논문이다. 출발점은 mobile CNN인 MobileNetV3-L이었고, 가벼운 ViT의 설계를 하나씩 옮겨 오면서 iPhone 12에서 latency를 쟀다. 첫 단계에서 depthwise conv를 블록 앞으로 떼어 내고, 학습 때만 3×3 depthwise, 1×1 depthwise, identity의 branch 셋으로 만들었다. 쓸 때는 depthwise conv 하나만 남으니 skip connection에 드는 계산과 메모리 비용이 사라진다고 논문은 적었다. 이 단계에서 latency가 1.01 ms에서 0.81 ms로 줄었다. 다만 이 단계는 SE 층의 자리도 함께 옮겼고, 정확도는 71.5%에서 68.3%로 잠깐 떨어졌다가 다음 단계들에서 되찾는다.",
-          "합치기만의 정확도 몫은 표 6이 잰다. 학습 때 branch를 빼면 RepViT-M0.9가 78.47%, 두면 78.74%다. 0.2%포인트 남짓이라 작아 보이지만, 쓸 때의 모양이 같으니 latency를 한 푼도 더 쓰지 않고 얻는 몫이다.",
+          "RepViT는 칭화대의 Ao Wang, Hui Chen, Zijia Lin, Guiguang Ding과 Sheffield 대학의 Jungong Han이 쓴 CVPR 2024 논문이다. 출발점은 mobile CNN인 MobileNetV3-L이었고, 가벼운 ViT의 설계를 하나씩 옮겨 오면서 iPhone 12에서 latency를 쟀다. 첫 단계에서 depthwise conv를 블록 앞으로 떼어 내고, 학습 때만 3×3 depthwise, 1×1 depthwise, identity의 branch 셋으로 만들었다. 쓸 때는 depthwise conv 하나만 남으니 skip connection에 드는 계산과 메모리 비용이 사라진다고 논문은 적었다. 이 단계에서 latency가 1.01 ms에서 0.81 ms로 줄었다. 다만 이 단계는 SE layer의 자리도 함께 옮겼고, 정확도는 71.5%에서 68.3%로 잠깐 떨어졌다가 다음 단계들에서 되찾는다.",
+          "합치기만의 정확도 몫은 표 6이 잰다. 학습 때 branch를 빼면 RepViT-M0.9가 78.47%, 두면 78.74%다. 0.2%포인트 남짓이라 작아 보이지만, 쓸 때의 모양이 같으니 latency를 조금도 늘리지 않고 얻는 몫이다.",
         ],
       },
       {
@@ -212,8 +212,8 @@ export const repEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "작은 kernel이 3×3 창 안에 있는 한 어디에 놓든 그 숫자를 3×3 kernel의 해당 칸에 적어 더하면 끝이다. 따로 계산해 더한 값과 합친 kernel 하나로 계산한 값이 언제나 같다. 1×3을 가운데 줄에 두면 출력 자리의 왼쪽, 자기, 오른쪽 픽셀을 보는데, 이건 3×3 창의 가운데 줄과 정확히 같은 자리다. 02절과 같은 이유, 곧 모든 branch가 같은 창 안의 픽셀을 곱해서 더하기만 한다는 이유로 맞아떨어진다.",
-          "작은 kernel을 창 밖으로 밀면 얘기가 달라진다. 합치는 것 자체는 여전히 되지만 3×3에 다 들어가지 않아서 kernel이 5×5로 커진다. 그러면 쓸 때 곱셈이 25/9배로 늘어나니 추론 비용을 그대로 두는 재매개변수화의 의미가 사라진다.",
-          "같은 그룹의 PBConv(Tianxiang Hao, Hui Chen, Guiguang Ding, IJCAI 2025)가 창 안의 이 자유를 쓴다. 저자들은 학습이 끝난 kernel의 아홉 자리가 똑같이 중요하지 않다는 데서 출발했다. 자리마다 가중치 크기의 분포는 과제와 데이터와 구조마다 다르고, 크기가 큰 자리를 지우면 성능이 더 떨어졌다. 그래서 작은 kernel 여러 개로 아홉 자리를 빠짐없이 덮는 조합을 무작위로 열 개 만들어 잠깐씩 학습해 보고, 초반 kernel의 자리별 크기가 얼마나 퍼졌는지를 보고 하나를 고른다. ImageNet의 ResNet-18에서 70.75%가 72.08%가 됐고, 학습이 끝나면 모든 branch가 원래의 3×3 하나로 합쳐지니 추론 비용은 그대로다.",
+          "작은 kernel을 창 밖으로 밀면 얘기가 달라진다. 합치는 것 자체는 여전히 되지만 3×3에 다 들어가지 않아서 kernel이 5×5로 커진다. 그러면 쓸 때 곱셈이 25/9배로 늘어나니, 쓸 때 계산을 늘리지 않는다는 재매개변수화의 장점이 사라진다.",
+          "같은 그룹의 PBConv(Tianxiang Hao, Hui Chen, Guiguang Ding, IJCAI 2025)가 창 안의 이 자유를 쓴다. 저자들은 학습이 끝난 kernel의 아홉 자리가 똑같이 중요하지 않다는 데서 출발했다. 자리마다 가중치 크기의 분포는 과제와 데이터와 구조마다 다르고, 크기가 큰 자리를 지우면 성능이 더 떨어졌다. 그래서 작은 kernel 여러 개로 아홉 자리를 빠짐없이 덮는 조합을 무작위로 열 개 만들어 잠깐씩 학습해 보고, 초반 kernel의 자리별 크기가 얼마나 퍼졌는지를 보고 하나를 고른다. ImageNet의 ResNet-18에서 70.75%가 72.08%가 됐고, 학습이 끝나면 모든 branch가 원래의 3×3 하나로 합쳐지니 쓸 때의 계산은 그대로다.",
         ],
       },
     ],
@@ -232,7 +232,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
         p: [
           "지금까지의 합치기는 전부 한 가지 사실에 기대고 있었다. kernel이 자리와 사진에 상관없이 똑같은 아홉 숫자라는 것. LSNet은 바로 이 가정을 버린다.",
           "LSNet은 RepViT와 같은 저자들의 CVPR 2025 논문이고, 제목 See Large, Focus Small이 방법을 그대로 요약한다. 이웃을 섞는 일을 둘로 쪼갠다. 이웃과의 관계를 재는 일, 그리고 잰 관계대로 이웃의 값을 모으는 일. 보통의 conv에서는 둘 다 고정 kernel이 하고, self-attention에서는 둘이 같은 넓이에서 일어난다. LS convolution은 넓게 재고 좁게 모은다. 넓게 보는 단계(large-kernel perception)가 1×1 conv, 7×7 depthwise conv, 다시 1×1 conv를 거쳐 자리마다 3×3 가중치를 만들면, 좁게 모으는 단계(small-kernel aggregation)가 그 가중치로 그 자리의 3×3 이웃을 곱해 더한다.",
-          "5×5 사진에서 장난감으로 만들어 보자. 넓게 보기는 그 자리를 가운데 둔 5×5 창의 평균 하나로 줄이고, 그 평균의 두 배를 kernel의 윗줄 가운데 값에 더해 그 자리의 가중치로 쓴다. 사진 한가운데에서는 평균이 1.2이고 출력은 14.2다. 이제 왼쪽 위 모서리 픽셀을 위아래로 끌어보자. 이 픽셀은 가운데 자리의 3×3 창 밖에 있다.",
+          "5×5 사진에서 장난감으로 만들어 보자. 넓게 보기는 그 자리를 가운데 둔 5×5 창의 평균 하나로 줄이고, 그 평균의 두 배를 kernel의 윗줄 가운데 값에 더해 그 자리의 가중치로 쓴다. 사진 한가운데에서는 평균이 30 ÷ 25 = 1.2라 윗줄 가운데 가중치가 1에서 1 + 2 × 1.2 = 3.4로 커진다. 그 자리 픽셀이 3이니 출력은 고정 kernel의 7에 2.4 × 3 = 7.2가 더해진 14.2다. 이제 왼쪽 위 모서리 픽셀을 위아래로 끌어보자. 이 픽셀은 가운데 자리의 3×3 창 밖에 있다.",
         ],
         fig: "lsnet:far",
       },
@@ -287,8 +287,8 @@ export const repFig = {
     out: "우리 사진 가운데의 BatchNorm 출력", z7: "가운데 z = 7 (그대로)",
   },
   stack: {
-    mode: "모양", train: "학습 때", deploy: "추론 때", layer: "층", stride: "stride 2", relu: "ReLU", id: "identity",
-    ops: "kernel 실행", writes: "feature map 쓰기", times: "번", note: "한 stage의 처음 네 층",
+    mode: "모양", train: "학습 때", deploy: "추론 때", layer: "layer", stride: "stride 2", relu: "ReLU", id: "identity",
+    ops: "kernel 실행", writes: "feature map 쓰기", times: "번", note: "한 stage의 처음 네 layer",
   },
   speed: {
     x: "초당 처리하는 사진 수 (1080Ti, batch 128)", y: "ImageNet top-1 %", seg: "RepVGG-B0", before: "합치기 전", after: "합친 뒤",

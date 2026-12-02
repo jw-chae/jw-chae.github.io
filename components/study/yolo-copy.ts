@@ -17,7 +17,7 @@ const baseSections: StudySection[] = [
     question: "격자의 한 cell은 무엇을 적어 내나?",
     gist: [
       "cell마다 같은 양식의 숫자 묶음을 적는다. box를 적는 숫자 넷, \"여기에 물체가 있는가\"를 적는 objectness score 하나, \"있다면 무엇인가\"를 적는 클래스마다의 확률이다. 물체가 몇 개든 신경망이 내는 숫자의 개수는 그대로다. 그 숫자 속에서 물체를 읽어 내는 것이 다음 일이다.",
-      "건물 층마다 놓인 신고 양식과 같다. 층(cell)마다 같은 양식을 한 장씩 채우고, 항목은 위치(box), 있기는 한가(objectness), 무엇인가(클래스 확률)다. 위치 항목에는 그 층 밖까지 걸친 물체의 크기도 적을 수 있다. 빈 층의 양식도 채워지는데, \"있기는 한가\"에 낮은 값을 적는다.",
+      "건물 층마다 놓인 신고 양식과 같다. 층(cell)마다 같은 양식을 한 장씩 채우고, 항목은 위치(box), 있기는 한가(objectness), 무엇인가(클래스 확률)다. 위치 항목에는 그 layer 밖까지 걸친 물체의 크기도 적을 수 있다. 빈 layer의 양식도 채워지는데, \"있기는 한가\"에 낮은 값을 적는다.",
       "흔히 클래스 확률이 낮으면 물체가 없다는 뜻이라고 생각한다. 그런데 클래스 확률은 \"있다면\"이라는 가정 아래 합이 1이라서 빈 cell에서도 낮아지지 않는다. 없다는 것은 objectness가 맡는다.",
     ],
     lead: [
@@ -266,12 +266,12 @@ const baseSections: StudySection[] = [
     id: "design", num: "05", kicker: "YOLOv10 · 설계",
     question: "NMS를 뺀 뒤 남은 시간은 어디서 줄였나?",
     gist: [
-      "NMS가 빠지자 latency는 전부 신경망 계산이 됐다. YOLOv10은 그 계산을 세 곳에서 덜었다. 분류 branch를 가볍게 하고, downsampling 층에서 채널 늘리기와 크기 줄이기를 나누고, 중복이 많은 stage의 블록을 작은 블록으로 바꿨다. 아낀 몫 일부로 large kernel과 partial self-attention을 넣어 정확도를 되찾았다.",
+      "NMS가 빠지자 latency는 전부 신경망 계산이 됐다. YOLOv10은 그 계산을 세 곳에서 덜었다. 분류 branch를 가볍게 하고, downsampling layer에서 채널 늘리기와 크기 줄이기를 나누고, 중복이 많은 stage의 블록을 작은 블록으로 바꿨다. 아낀 몫 일부로 large kernel과 partial self-attention을 넣어 정확도를 되찾았다.",
       "이삿짐 줄이기와 비슷하다. 무게(FLOPs)가 많이 나가면서 덜 중요한 짐부터 뺀다. 그래도 이사 시간은 무게만큼 줄지 않는다. 짐을 몇 번 나르는지, 곧 feature map을 메모리에서 몇 번 읽고 쓰는지도 시간을 정하기 때문이다.",
       "흔히 FLOPs를 줄이면 그만큼 빨라진다고 생각한다. 이 설계에서 FLOPs는 4분의 1 넘게 줄었지만 latency는 5% 남짓 줄었다.",
     ],
     lead: [
-      "출발점은 NMS 없이 학습한 YOLOv8-S다. 논문은 YOLO를 stem, downsampling 층, stage마다 쌓인 블록, head로 나누고, 계산이 거의 들지 않는 stem을 뺀 셋을 하나씩 손봤다. 그림의 막대가 그 과정이고 숫자는 모두 논문의 표 2와 표 5에서 왔다.",
+      "출발점은 NMS 없이 학습한 YOLOv8-S다. 논문은 YOLO를 stem, downsampling layer, stage마다 쌓인 블록, head로 나누고, 계산이 거의 들지 않는 stem을 뺀 셋을 하나씩 손봤다. 그림의 막대가 그 과정이고 숫자는 모두 논문의 표 2와 표 5에서 왔다.",
     ],
     walk: [
       {
@@ -282,7 +282,7 @@ const baseSections: StudySection[] = [
         ],
       },
       {
-        q: "downsampling 층은 무엇을 나눴나?",
+        q: "downsampling layer는 무엇을 나눴나?",
         a: [
           "YOLO는 보통 stride 2의 3×3 conv 하나로 가로세로를 절반으로 줄이면서 채널을 C에서 2C로 늘린다. YOLOv10은 이 두 일을 나눴다. 먼저 1×1 pointwise conv로 채널만 늘리고, 그다음 3×3 depthwise conv로 채널마다 따로 크기를 줄인다. 곱셈 수는 4.5HWC²에서 2HWC² + 4.5HWC로 준다.",
           "크기를 하나 정해 넣어 보면, H와 W가 80이고 C가 64일 때 곱셈 수가 0.46배가 된다. 이 크기는 손으로 정한 예이고 식은 논문의 것이다. 그림의 넷째 단계가 이것을 모델 전체에 적용한 결과다.",
@@ -291,14 +291,14 @@ const baseSections: StudySection[] = [
       {
         q: "모든 stage에 같은 블록이 필요한가?",
         a: [
-          "논문은 stage마다 마지막 블록의 마지막 conv 가중치에서 큰 singular value(특이값)가 몇 개인지 셌다. 가장 큰 특이값의 절반을 넘는 것의 개수다. 그 층이 실제로 쓰는 독립 방향의 수, 곧 rank를 어림한 것이다. LoRA 챕터에서 본 바로 그 rank다. 그 수가 작은 stage는 가중치에 겹치는 내용이 많다고 봤다.",
+          "논문은 stage마다 마지막 블록의 마지막 conv 가중치에서 큰 singular value(특이값)가 몇 개인지 셌다. 가장 큰 특이값의 절반을 넘는 것의 개수다. 그 layer가 실제로 쓰는 독립 방향의 수, 곧 rank를 어림한 것이다. LoRA 챕터에서 본 바로 그 rank다. 그 수가 작은 stage는 가중치에 겹치는 내용이 많다고 봤다.",
           "rank가 작은 stage부터 블록을 CIB(compact inverted block)로 바꿨다. CIB는 공간을 섞는 일은 값싼 depthwise conv에, 채널을 섞는 일은 pointwise conv에 맡긴 작은 블록이다. 바꿀 때마다 AP를 재고 떨어지면 멈춘다. YOLOv10-S에서는 두 stage를 바꿀 때까지 AP가 지켜지고, 셋째를 바꾸자 떨어졌다. 그림의 다섯째 단계다.",
         ],
       },
       {
         q: "FLOPs는 4분의 1 넘게 줄었는데 latency는 왜 5%만 줄었나?",
         a: [
-          "NMS 없는 YOLOv8-S에서 다섯째 단계까지 오는 동안 파라미터는 44.6%, FLOPs는 27.3% 줄었다. latency는 2.44 ms에서 2.31 ms로 5.3% 줄었다. FLOPs는 곱셈과 덧셈의 횟수일 뿐이고, latency에는 feature map을 메모리에서 읽고 쓰는 시간과 층마다 계산을 시작하는 비용도 들어 있다. 그래서 둘은 같은 비율로 움직이지 않는다.",
+          "NMS 없는 YOLOv8-S에서 다섯째 단계까지 오는 동안 파라미터는 44.6%, FLOPs는 27.3% 줄었다. latency는 2.44 ms에서 2.31 ms로 5.3% 줄었다. FLOPs는 곱셈과 덧셈의 횟수일 뿐이고, latency에는 feature map을 메모리에서 읽고 쓰는 시간과 layer마다 계산을 시작하는 비용도 들어 있다. 그래서 둘은 같은 비율로 움직이지 않는다.",
           "다만 이 표들만으로는 남은 시간이 정확히 어디에 쓰이는지 알 수 없다. 말할 수 있는 것은 이 설계가 FLOPs와 파라미터를 크게 줄이면서 AP를 지켰고, T4에서의 latency는 그보다 훨씬 덜 줄었다는 것이다.",
         ],
       },
