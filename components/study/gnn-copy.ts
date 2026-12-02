@@ -21,7 +21,7 @@ const sections: StudySection[] = [
   {
     id: "graph", num: "01", kicker: "graph · adjacency matrix · permutation",
     question: "친구 관계를 숫자로 적으면, 왜 MLP에 그냥 넣으면 안 되나?",
-    takeaway: "그래프를 행렬로 적으면 번호를 어떻게 매기느냐에 따라 행렬이 달라진다. 행렬을 칸 단위로 읽는 모델은 번호가 바뀌면 엉뚱한 사람에게 답을 준다. 그래프 위의 모델은 번호를 섞으면 답도 같은 사람을 따라 섞여야 한다.",
+    takeaway: "그래프를 행렬로 적으면 번호 매기는 순서에 따라 행렬이 통째로 달라져, 칸 단위로 읽는 MLP는 번호가 바뀌는 순간 무너진다. 그래프 모델은 번호를 섞으면 답도 같은 사람을 따라 섞이는 permutation equivariance를 지켜야 한다.",
     essay: [
       {
         p: [
@@ -63,7 +63,7 @@ const sections: StudySection[] = [
   {
     id: "mp", num: "02", kicker: "message passing · aggregation · receptive field",
     question: "번호 없이 이웃만 보고 계산하려면 어떻게 하나?",
-    takeaway: "message passing에서 각 node는 이웃의 값을 순서와 상관없는 방법(sum, mean, max)으로 모아 자기 값을 고친다. 한 round가 한 layer고, layer를 k개 쌓으면 k hop 안을 본다. 두 리더의 증거를 평균으로 세 round 퍼뜨리면 32명 중 31명이 맞는다.",
+    takeaway: "message passing에서 각 node는 이웃 값을 순서 무관한 함수(sum·mean·max)로 모아 자기 값을 고치며, layer를 k개 쌓으면 k hop 안을 본다. 두 리더의 증거를 평균으로 세 round만 퍼뜨려도 32명 중 31명이 맞는다.",
     essay: [
       {
         p: [
@@ -106,7 +106,7 @@ const sections: StudySection[] = [
   {
     id: "gcn", num: "03", kicker: "GCN · normalization · semi-supervised",
     question: "학습하는 이웃 평균은 어떻게 생겼나?",
-    takeaway: "GCN의 한 layer는 Â로 이웃을 가중 평균한 다음 W로 feature를 섞는다. Â는 자기 자신을 넣고 1/√(d̃_i d̃_j)로 무게를 매겨 값이 터지지도, 친구 수가 지워지지도 않게 한다. 클럽에서는 라벨 두 개로 32명 중 30명을 맞히고, 그래프를 빼면 18명으로 떨어진다.",
+    takeaway: "GCN 한 layer는 Â로 자기 포함 이웃을 1/√(d̃_i d̃_j) 가중 평균해 값 폭주와 차수 소실을 함께 막은 뒤 W로 feature를 섞는다. 클럽에서는 라벨 두 개만으로 32명 중 30명을 맞히지만, 그래프를 빼면 18명으로 떨어진다.",
     essay: [
       {
         p: [
@@ -150,7 +150,7 @@ const sections: StudySection[] = [
   {
     id: "smooth", num: "04", kicker: "oversmoothing · Laplacian smoothing · eigenvalue",
     question: "layer를 많이 쌓으면 더 멀리 보니 더 잘 맞히나?",
-    takeaway: "Â를 거듭 곱하면 eigenvalue 1인 방향 하나만 남고 나머지는 |λ|^L로 사라진다. 클럽에서는 3번 곱해 31명을 맞히던 값이 64번 곱하면 모두 John A. 50.7%로 모인다. 이웃끼리 닮게 하는 성질이 GCN이 잘 되는 이유이자 깊게 쌓을 수 없는 이유다.",
+    takeaway: "Â를 거듭 곱하면 eigenvalue 1 방향 하나만 남고 나머지는 |λ|^L로 사라져, 클럽에서도 64번 곱하면 모두가 John A. 50.7%로 뭉개진다. 이웃끼리 닮게 하는 바로 그 성질이 GCN이 잘 되는 이유이자 깊게 쌓지 못하는 이유다.",
     essay: [
       {
         p: [
@@ -169,7 +169,7 @@ const sections: StudySection[] = [
       {
         p: [
           "Â는 대칭 행렬이라 서로 수직인 eigenvector 34개로 분해된다. 어떤 값이든 이 34개 방향의 합으로 쓸 수 있고, Â를 한 번 곱하면 k번째 방향의 성분이 λ_k배가 된다. L번 곱하면 λ_k^L배다. 왼쪽 막대가 λ_k, 칠한 부분이 |λ_k|^L이다. L을 밀면 λ₁ = 1인 방향 하나만 꿈쩍도 안 하고, 나머지는 절댓값이 1보다 작아 차례로 바닥에 붙는다. 가장 오래 버티는 게 λ₂ = 0.896이다.",
-          "끝까지 남는 방향 u₁은 회원마다 √(자기 포함 친구 수)에 비례한다. 그래서 L이 크면 회원 i의 값은 u₁의 i번째 성분 × (모두에게 같은 벡터)가 되고, 크기만 다를 뿐 모두 같은 방향을 가리킨다. 그 공통 벡터는 두 리더 자리의 성분이라, 자기 포함 친구 수대로 Mr. Hi(16 + 1)는 √17, John A.(17 + 1)는 √18에 비례하고, John A.의 몫은 √18 / (√17 + √18) = 4.243 / (4.123 + 4.243) = 50.7%가 된다. 친구가 한 명 더 많은 John A. 쪽으로 다 같이 살짝 기우는 것이다.",
+          "끝까지 남는 방향 u₁은 회원마다 √(자기 포함 친구 수)에 비례한다. 그래서 L이 크면 회원 i의 값은 u₁의 i번째 성분 × (모두에게 같은 벡터)가 되고, 크기만 다를 뿐 모두 같은 방향을 가리킨다. 그 공통 벡터는 두 리더 자리의 성분이라, 자기 포함 친구 수대로 Mr. Hi는 √17, John A.는 √18에 비례하고, John A.의 몫은 √18 / (√17 + √18) ≈ 50.7%가 된다. 친구가 한 명 더 많은 John A. 쪽으로 다 같이 살짝 기우는 것이다.",
           "오른쪽은 그 속도다. 점들의 몫이 퍼진 폭은 log 눈금에서 직선으로 줄고, 그 기울기가 λ₂^L과 같다. L이 20 늘 때마다 폭이 약 10분의 1이 된다(0.896²⁰ ≈ 0.11). 2018년 Li, Han, Wu는 GCN의 한 layer가 Laplacian smoothing의 한 형태라는 걸 보이고, 이걸 반복하면 연결된 그래프의 값이 √차수에 비례하는 꼴로 수렴한다고 정리했다. 이웃끼리 닮게 만드는 바로 그 성질이 GCN이 잘 되는 이유이자, 깊게 쌓을 수 없는 이유다.",
           "그래서 실제 GCN은 얕다. Kipf와 Welling의 부록 실험에서도 layer 2개나 3개가 가장 좋았고, 7개를 넘으면 residual connection 없이는 학습부터 어려웠다.",
         ],
@@ -194,7 +194,7 @@ const sections: StudySection[] = [
   {
     id: "gat", num: "05", kicker: "GAT · attention · masked softmax",
     question: "친구마다 귀 기울이는 정도를 배우게 하려면?",
-    takeaway: "GAT는 친구마다 점수를 매기고 친구들 사이에서 softmax한 무게로 값을 모은다. 점수 a_l·z_i + a_r·z_j에서 순위를 정하는 건 a_r·z_j뿐이라 모든 회원이 같은 잣대로 친구를 줄 세운다. 클럽에서는 Mr. Hi 같은 친구에게 귀를 몰아주다 회원 31과 32를 틀린다.",
+    takeaway: "GAT는 친구마다 점수를 매겨 이웃 안에서만 softmax한 무게로 값을 모은다. 다만 점수 식 a_l·z_i + a_r·z_j에서 친구 순위를 가르는 건 a_r·z_j뿐이라 모든 회원이 같은 잣대로 친구를 줄 세우게 되고, 클럽에서는 Mr. Hi에게 귀가 쏠려 31·32번을 틀린다.",
     essay: [
       {
         p: [
@@ -236,7 +236,7 @@ const sections: StudySection[] = [
   {
     id: "wl", num: "06", kicker: "WL test · GIN · expressivity",
     question: "message passing이 끝내 구별하지 못하는 그래프는?",
-    takeaway: "이웃을 모아 값을 고치는 GNN은 WL colour refinement보다 더 잘 가를 수 없다. 육각형과 삼각형 둘, decalin과 bicyclopentyl은 WL도 GNN도 못 가른다. multiset을 뭉개지 않는 건 sum뿐이라, GIN은 sum과 MLP로 WL만큼 가른다.",
+    takeaway: "이웃을 모아 값을 고치는 GNN은 WL colour refinement보다 더 잘 가를 수 없어, 육각형과 삼각형 둘 같은 쌍은 끝내 구별하지 못한다. 이웃 multiset을 뭉개지 않는 집계는 sum뿐이라, GIN은 sum과 MLP로 WL만큼의 구별력을 얻는다.",
     essay: [
       {
         p: [
@@ -317,7 +317,7 @@ const sections: StudySection[] = [
   {
     id: "tf", num: "08", kicker: "Transformer · complete graph · positional encoding",
     question: "Transformer는 어떤 그래프 위의 GNN인가?",
-    takeaway: "GAT에서 mask를 지우면 모든 node가 모든 node를 보는 complete graph가 되고, 구조를 잃은 모델은 클럽에서 16명밖에 못 맞힌다. Transformer의 self-attention이 바로 complete graph 위의 GNN이고, 잃어버린 구조는 positional encoding으로 돌려준다. 그래프에서는 Â의 eigenvector가 그런 위치가 될 수 있고, v₂ 하나로 32명이 갈린다.",
+    takeaway: "GAT의 이웃 mask를 지우면 모든 node가 서로를 보는 complete graph가 되며, Transformer의 self-attention이 바로 이 위에 positional encoding으로 구조를 돌려준 GNN이다. 그래프에서는 Â의 eigenvector가 그 자리 역할을 해, v₂ 부호만으로 클럽 32명이 갈린다.",
     essay: [
       {
         p: [
