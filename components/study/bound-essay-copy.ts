@@ -66,7 +66,7 @@ export const boundFig = {
   },
   memo: {
     labels: "학습에 쓴 라벨", modes: ["진짜 라벨", "동전 라벨"], train: "훈련 오차", test: "시험 오차", graded: "진짜 라벨 4,000개로 채점",
-    net: "은닉 뉴런 400개짜리 망 (마지막 층만 학습)", flipped: "진짜와 다른 라벨",
+    net: "은닉 뉴런 400개짜리 망 (마지막 layer만 학습)", flipped: "진짜와 다른 라벨",
   },
   ddCurve: {
     p: "feature 수 p", n: "점 수 n", train: "훈련 오차", test: "시험 오차", thresh: "p = n", fit: "맞춘 곡선", x: "feature 수 p", y: "MSE (로그)",
@@ -88,7 +88,7 @@ export const boundFig = {
   read: {
     which: "bound", ws: ["VC", "Rademacher", "PAC-Bayes", "시험 세트"], delta: "δ",
     fail: "bound가 틀린 세트", vac: "1을 넘은 세트", avg: "평균 bound", truth: "진짜 오차", train: "훈련 오차",
-    one: "1: 아무 말도 안 하는 높이", sets: "훈련 세트 40개 (세트마다 점 20개)", tap: "막대를 눌러 그 세트를 보자", setName: "훈련 세트",
+    one: "1: 아무 정보도 없는 높이", sets: "훈련 세트 40개 (세트마다 점 20개)", tap: "막대를 눌러 그 세트를 보자", setName: "훈련 세트",
     gibbs: "Q에서 뽑은 직선의 진짜 오차", held: "따로 둔 시험 점 1,000개의 오차", testShort: "시험 오차",
   },
 };

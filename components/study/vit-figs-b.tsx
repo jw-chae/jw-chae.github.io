@@ -255,7 +255,7 @@ export function ReachFig() {
     const x1 = Math.max(0, Q[1] - lo), y1 = Math.max(0, Q[0] - lo), x2 = Math.min(N16, Q[1] + lo + 1), y2 = Math.min(N16, Q[0] + lo + 1);
     box(ctx, ax + x1 * c, ay + y1 * c, (x2 - x1) * c, (y2 - y1) * c, COL.b, 2.6);
     box(ctx, ax + Q[1] * c, ay + Q[0] * c, c, c, Q_COL, 2.4);
-    panelTitle(ctx, `CNN · 3×3 × ${L}${T.layer}`, ax, 16, COL.b);
+    panelTitle(ctx, `CNN · 3×3, layer ${L}${T.layer}`, ax, 16, COL.b);
     // attention: weights from content, over the whole picture at layer 1
     spotlight(ctx, im, bx, by, S, wt, Q, 0.68);
     box(ctx, bx, by, S, S, Q_COL, 2.6);

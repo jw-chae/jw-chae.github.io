@@ -4,12 +4,12 @@ export const attnFig = {
   table: {
     side: "그림 크기", tokens: "토큰", patches: "patch", table: "score table", cells: "칸", eye: "눈", hint: "patch를 끌어 옮겨보자",
     prev: "앞 크기의 표", times: "앞 크기보다", tokX: "토큰", tabX: "표", rowOf: "고른 patch의 행", scores: "점수",
-    share: "ViT-B 층 하나의 곱셈", perToken: "토큰마다 하는 일", between: "표를 만들고 V를 섞는 일",
+    share: "ViT-B layer 하나의 곱셈", perToken: "토큰마다 하는 일", between: "표를 만들고 V를 섞는 일",
   },
   memory: {
-    side: "그림 크기", mode: "때", infer: "추론", train: "학습", layer: "층", heads: "head 1 … 12", now: "지금 계산하는 층",
-    one: "표 하나", perLayer: "층 하나 (head 12개)", alive: "지금 들고 있는 표", gpu: "GPU 메모리 80GB (A100 한 장)", weights: "가중치",
-    tables: "attention 표", kept: "backward pass까지 남긴다", dropped: "다음 층으로 넘어가면 버린다",
+    side: "그림 크기", mode: "때", infer: "추론", train: "학습", layer: "layer", heads: "head 1 … 12", now: "지금 계산하는 layer",
+    one: "표 하나", perLayer: "layer 하나 (head 12개)", alive: "지금 들고 있는 표", gpu: "GPU 메모리 80GB (A100 한 장)", weights: "가중치",
+    tables: "attention 표", kept: "backward pass까지 남긴다", dropped: "다음 layer로 넘어가면 버린다",
   },
   stream: {
     tiles: "읽은 tile", cropTitle: "눈 주변 4 × 4 patch, 한 줄이 tile 하나", cropShort: "눈 주변 4 × 4 patch", order: "순서", down: "위 줄부터", up: "아래 줄부터", q: "Q", tile: "tile", unread: "아직 안 읽음",
@@ -33,13 +33,13 @@ export const attnFig = {
   },
   mask: {
     pattern: "패턴", names: { full: "전부", swin: "window", slide2: "sliding", strided: "행과 열", slideGlobal: "sliding + global" } as Record<string, string>,
-    reads: "patch 하나가 읽는 key", pairs: "한 층의 점수", of: "전부 읽을 때의", hint: "patch를 끌어보자", query: "query", global: "global",
+    reads: "patch 하나가 읽는 key", pairs: "한 layer의 점수", of: "전부 읽을 때의", hint: "patch를 끌어보자", query: "query", global: "global",
     mask: "256 × 256 표에서 계산하는 칸", maskShort: "계산하는 칸", catTitle: "16 × 16 patch",
   },
   reach: {
-    pattern: "패턴", layer: "층", names: { swin: "window", swinShift: "shifted window", slide2: "sliding", slideGlobal: "sliding + global" } as Record<string, string>,
-    reached: "눈의 정보가 닿은 토큰", tail: "꼬리 끝", at: "층에서 닿음", never: "끝내 닿지 않음", notYet: "아직",
-    eye: "눈", tailName: "꼬리 끝", chart: "층마다 닿은 토큰 수", global: "global",
+    pattern: "패턴", layer: "layer", names: { swin: "window", swinShift: "shifted window", slide2: "sliding", slideGlobal: "sliding + global" } as Record<string, string>,
+    reached: "눈의 정보가 닿은 토큰", tail: "꼬리 끝", at: "layer에서 닿음", never: "끝내 닿지 않음", notYet: "아직",
+    eye: "눈", tailName: "꼬리 끝", chart: "layer마다 닿은 토큰 수", global: "global",
   },
   order: {
     n: "토큰 수 N", thenV: "그다음 V를 곱한다", thenQ: "그다음 Q에 곱한다", tableFirst: "(QKᵀ)V", stateFirst: "Q(KᵀV)", madds: "곱셈-덧셈", ratio: "배", axisX: "N (log)", axisY: "곱셈-덧셈 (log)", d: "head 길이 d = 64",
@@ -67,10 +67,10 @@ export const attnFig = {
     methods: { flash: "FlashAttention", window: "7×7 window", sparse: "행과 열", linformer: "Linformer k=256", linear: "linear", gqa: "GQA-8" } as Record<string, string>,
     windowGen: "sliding window 4096",
     loses: {
-      flash: "잃는 것 없음. 곱셈은 그대로", window: "먼 두 토큰을 같은 층에서 직접 비교하지 못한다", sparse: "미리 정하지 않은 쌍을 못 본다",
+      flash: "잃는 것 없음. 곱셈은 그대로", window: "먼 두 토큰을 같은 layer에서 직접 비교하지 못한다", sparse: "미리 정하지 않은 쌍을 못 본다",
       linformer: "드문 토큰이 이웃과 평균 나 묻힌다", linear: "softmax의 날카로움, 한 토큰에 몰아주는 능력", gqa: "head마다 다른 K, V",
     } as Record<string, string>,
-    base: { share: "표 쪽 몫", tables: "남기는 P", layer: "층 하나의 표", cache: "KV cache" },
+    base: { share: "표 쪽 몫", tables: "남기는 P", layer: "layer 하나의 표", cache: "KV cache" },
     loseLabel: "잃는 것", cShort: "계산", mShort: "메모리", tap: "점을 누르면 잃는 것이 나온다",
   },
 };

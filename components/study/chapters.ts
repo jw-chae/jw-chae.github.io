@@ -46,7 +46,7 @@ export type Chapter = {
 export const chapters: Chapter[] = [
   {
     slug: "linalg", num: "01", era: "기초", title: "신경망은 왜 행렬 곱인가: 벡터, 내적, 랭크, SVD",
-    desc: "고양이 머리 그림을 숫자 표로 놓고 파란 눈 한 칸을 벡터로 따라간다. 두 칸을 비교하는 내적과 코사인, 층 하나인 행렬 곱, 층이 보지 못하는 방향(null space)을 세는 rank, 그림을 rank-1 성분 몇 개로 다시 쌓는 SVD와 가장 크게 퍼진 방향을 찾는 PCA까지.",
+    desc: "고양이 머리 그림을 숫자 표로 놓고 파란 눈 한 칸을 벡터로 따라간다. 두 칸을 비교하는 내적과 코사인, layer 하나인 행렬 곱, layer가 보지 못하는 방향(null space)을 세는 rank, 그림을 rank-1 성분 몇 개로 다시 쌓는 SVD와 가장 크게 퍼진 방향을 찾는 PCA까지.",
     href: "/study/linalg/", tags: ["vector", "matrix", "SVD"], figures: 17,
   },
   {
@@ -56,12 +56,12 @@ export const chapters: Chapter[] = [
   },
   {
     slug: "loss", num: "03", era: "기초", title: "손실 함수는 왜 그 모양인가: cross-entropy에서 focal loss까지",
-    desc: "고양이와 컵 그림 한 장에서 고양이의 클래스와 bounding box가 loss에 보태는 숫자와 그 기울기를 따라간다. cross-entropy가 왜 negative log-likelihood이고 틀린 답을 세게 미는지, 잘못 친 정답 앞의 Huber, 배경 anchor 12만 개 앞의 focal loss, label smoothing, 짝으로 배우는 triplet loss, 여러 loss 더하기까지.",
+    desc: "고양이와 컵 그림 한 장에서 고양이의 클래스와 bounding box가 loss에 보태는 숫자와 그 기울기를 따라간다. cross-entropy가 왜 negative log-likelihood이고 틀린 답을 세게 미는지, 정답이 잘못 적혔을 때의 Huber, 배경 anchor 12만 개를 상대하는 focal loss, label smoothing, 짝으로 배우는 triplet loss, 여러 loss 더하기까지.",
     href: "/study/loss/", tags: ["cross-entropy", "MSE", "focal loss"], figures: 14,
   },
   {
     slug: "optim", num: "04", era: "기초", title: "학습은 어떻게 바닥을 찾나: gradient descent와 수렴",
-    desc: "새끼 고양이 여덟 마리에 직선 하나를 긋는 loss 지형 위에서 gradient와 Hessian이 한 점에서 무엇을 알려 주는지, learning rate가 왜 2/L을 넘으면 터지는지, 볼록성과 condition number가 수렴 속도를 어떻게 정하는지 끌어 보며 따라간다. SGD의 noise floor와 줄어드는 learning rate, momentum과 Adam, 층 둘짜리 모델의 saddle point를 지나, 논문의 수렴 정리 O(1/√T)를 가정, 막는 양, 속도로 나눠 읽는다.",
+    desc: "새끼 고양이 여덟 마리에 직선 하나를 긋는 loss 지형 위에서 gradient와 Hessian이 한 점에서 무엇을 알려 주는지, learning rate가 왜 2/L을 넘으면 터지는지, 볼록성과 condition number가 수렴 속도를 어떻게 정하는지 끌어 보며 따라간다. SGD의 noise floor와 줄어드는 learning rate, momentum과 Adam, layer 두 개짜리 모델의 saddle point를 지나, 논문의 수렴 정리 O(1/√T)를 가정, 막는 양, 속도로 나눠 읽는다.",
     href: "/study/optim/", tags: ["gradient descent", "condition number", "SGD"], figures: 18,
   },
   {
@@ -81,7 +81,7 @@ export const chapters: Chapter[] = [
   },
   {
     slug: "svm", num: "08", era: "1992 · 1995", title: "가장 넓은 길을 내는 분류기: SVM과 kernel",
-    desc: "쿠키 공장 검사대에서 탄 쿠키를 가르는 직선 하나로 시작한다. perceptron이 보는 순서마다 다른 선에서 멈추는 걸 보고, 가장 넓은 길과 가장자리의 support vector, 넘어오는 쿠키에 값을 매기는 soft margin과 hinge loss, 쿠키끼리의 내적만 보는 dual을 따라간다. 사방에서 나오는 불량을 kernel로 들어 올려 가르고, RBF의 γ, 닮음의 투표, n² 표와 neural tangent kernel까지.",
+    desc: "쿠키 공장 검사대에서 탄 쿠키를 가르는 직선 하나로 시작한다. perceptron이 보는 순서마다 다른 선에서 멈추는 걸 보고, 가장 넓은 길과 가장자리의 support vector, 선을 넘어온 쿠키에 벌점을 매기는 soft margin과 hinge loss, 쿠키끼리의 내적만 보는 dual을 따라간다. 사방에서 나오는 불량을 kernel로 들어 올려 가르고, RBF의 γ, 닮음의 투표, n² 표와 neural tangent kernel까지.",
     href: "/study/svm/", tags: ["SVM", "margin", "kernel trick"], figures: 15,
   },
   {
@@ -91,7 +91,7 @@ export const chapters: Chapter[] = [
   },
   {
     slug: "rl", num: "10", era: "1957 · 2017", title: "시행착오로 배우기: MDP에서 PPO까지",
-    desc: "계단 바로 앞에 충전기가 놓인 5×5 바닥에서, 바퀴가 미끄러지는 로봇 청소기에게 점수만 주고 길을 가르친다. value가 충전기에서부터 번져 나오는 value iteration, 경험만으로 Q 표를 채우는 Q-learning, 시끄러운 REINFORCE와 그 소음을 줄이는 baseline과 actor-critic, 그리고 한 걸음을 KL과 clip으로 묶는 TRPO와 PPO까지 같은 바닥 위에서 계산한다.",
+    desc: "계단 바로 앞에 충전기가 놓인 5×5 바닥에서, 바퀴가 미끄러지는 로봇 청소기에게 점수만 주고 길을 가르친다. value가 충전기에서부터 번져 나오는 value iteration, 경험만으로 Q 표를 채우는 Q-learning, 들쭉날쭉한 REINFORCE와 그 흔들림을 줄이는 baseline과 actor-critic, 그리고 한 걸음을 KL과 clip으로 묶는 TRPO와 PPO까지 같은 바닥 위에서 계산한다.",
     href: "/study/rl/", tags: ["MDP", "policy gradient", "PPO"], figures: 17,
   },
   {
@@ -100,8 +100,8 @@ export const chapters: Chapter[] = [
     href: "/study/cnn/", tags: ["convolution", "receptive field", "pooling"], figures: 12,
   },
   {
-    slug: "resnet50", num: "12", era: "2015", title: "ResNet-50은 어떻게 50층을 쌓았나",
-    desc: "깊게 쌓을수록 좋다고 믿었는데, 56층이 20층보다 못했다. \"아무것도 하지 않기\"를 기본값으로 만든 선 하나가 그것을 풀었다. 그 설계도를 처음부터 읽는다.",
+    slug: "resnet50", num: "12", era: "2015", title: "ResNet-50은 어떻게 layer 50개를 쌓았나",
+    desc: "깊게 쌓을수록 좋다고 믿었는데, layer 56개짜리 망이 20개짜리보다 못했다. \"아무것도 하지 않기\"를 기본값으로 만든 선 하나가 그 문제를 풀었다. 그 설계도를 처음부터 읽는다.",
     href: "/study/resnet50/", tags: ["bottleneck", "skip connection", "BatchNorm"], figures: 14,
   },
   {
@@ -116,7 +116,7 @@ export const chapters: Chapter[] = [
   },
   {
     slug: "gnn", num: "15", era: "2017 · 2019", title: "그래프 위의 신경망: message passing에서 GAT까지",
-    desc: "34명짜리 가라테 클럽이 둘로 쪼개졌다. 두 리더의 편만 알려 주고 친구 관계만으로 나머지 32명이 누구를 따라갔는지 맞힌다. 번호를 바꾸면 무너지는 MLP, 이웃의 말을 모으는 message passing, 여기서 직접 학습시킨 GCN과 GAT, 층을 쌓으면 모두가 같아지는 oversmoothing, WL test가 그은 한계, 그리고 mask를 걷은 GAT로서의 Transformer까지.",
+    desc: "34명짜리 가라테 클럽이 둘로 쪼개졌다. 두 리더의 편만 알려 주고 친구 관계만으로 나머지 32명이 누구를 따라갔는지 맞힌다. 번호를 바꾸면 무너지는 MLP, 이웃의 말을 모으는 message passing, 여기서 직접 학습시킨 GCN과 GAT, layer를 쌓으면 모두가 같아지는 oversmoothing, WL test가 그은 한계, 그리고 mask를 걷은 GAT로서의 Transformer까지.",
     href: "/study/gnn/", tags: ["message passing", "GCN", "GAT"], figures: 16,
   },
   {
@@ -176,12 +176,12 @@ export const chapters: Chapter[] = [
   },
   {
     slug: "vla", num: "27", era: "2022 · 2025", title: "VLA는 어떻게 말을 로봇의 움직임으로 바꾸나",
-    desc: "사진과 지시문을 받은 모델이 집게의 다음 0.1초를 숫자 몇 개로 낸다. 위에서 내려다본 탁자 하나의 꽃병 앞 갈림길에서, 사람의 시범을 MSE로 따라 하면 왜 꽃병으로 가는지 계산하고, RT-2와 OpenVLA의 action token, ACT의 action chunk, π0의 flow matching, FAST의 압축 토큰이 각각 어떻게 한쪽 길을 고르고 무엇을 치르는지 따라간다.",
+    desc: "사진과 지시문을 받은 모델이 집게의 다음 0.1초를 숫자 몇 개로 낸다. 위에서 내려다본 탁자 하나의 꽃병 앞 갈림길에서, 사람의 시범을 MSE로 따라 하면 왜 꽃병으로 가는지 계산하고, RT-2와 OpenVLA의 action token, ACT의 action chunk, π0의 flow matching, FAST의 압축 토큰이 각각 어떻게 한쪽 길을 고르고 무엇을 잃는지 따라간다.",
     href: "/study/vla/", tags: ["VLA", "action chunk", "flow matching"], figures: 14,
   },
   {
     slug: "tokens", num: "28", era: "2022 · 2025", title: "토큰을 덜 쓰면 얼마나 빨라지나: 가지치기와 합치기",
-    desc: "토큰 수를 반으로 줄이면 계산은 대개 반쯤 준다. 무엇을 버리고 무엇을 합칠지가 남는다. [CLS]가 보는 곳으로 고르는 법, 비슷한 토큰을 평균 내는 법, 영상을 장면 단위로 끊는 법, KV cache를 층마다 다르게 줄이는 법.",
+    desc: "토큰 수를 반으로 줄이면 계산은 대개 반쯤 준다. 무엇을 버리고 무엇을 합칠지가 남는다. [CLS]가 보는 곳으로 고르는 법, 비슷한 토큰을 평균 내는 법, 영상을 장면 단위로 끊는 법, KV cache를 layer마다 다르게 줄이는 법.",
     href: "/study/tokens/", tags: ["token pruning", "token merging", "KV cache"], figures: 13,
   },
   {
@@ -196,7 +196,7 @@ export const chapters: Chapter[] = [
   },
   {
     slug: "pruning", num: "31", era: "1989 · 2023", title: "가중치를 0으로: 가지치기, 그리고 증류·양자화와 무엇이 다른가",
-    desc: "고양이 머리 그림의 색으로 부위를 맞히는 작은 망을 실제로 학습시키고, 가중치를 0으로 적을 때 눈 칸 하나의 답이 어떻게 바뀌는지 따라간다. 다시 학습이 메우는 것, 0이 많아도 GPU에서 빨라지지 않는 이유와 2:4, 뉴런을 통째로 지우는 ResRep, LLM을 다시 학습 없이 지우는 Wanda, 그리고 양자화·증류 가운데 언제 무엇을 고르나까지.",
+    desc: "고양이 머리 그림의 색으로 부위를 맞히는 작은 망을 실제로 학습시키고, 가중치를 0으로 적을 때 눈 칸 하나의 답이 어떻게 바뀌는지 따라간다. 다시 학습이 메우는 것, 0이 많아도 GPU에서 빨라지지 않는 이유와 2:4, 뉴런을 통째로 지우는 ResRep, LLM을 다시 학습 없이 지우는 Wanda, 그리고 가지치기, 양자화, 증류 가운데 언제 무엇을 고를지까지.",
     href: "/study/pruning/", tags: ["pruning", "sparsity", "ResRep"], figures: 14,
   },
   {

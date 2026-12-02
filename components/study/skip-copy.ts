@@ -4,15 +4,15 @@ import { skipEssay } from "./skip-essay-copy";
 const prologue: Prologue = {
   title: "이야기의 시작: 모든 입력이 모델 전체를 지나간다",
   paragraphs: [
-    "가지치기, 양자화, 증류는 모두 모델 자체를 줄이는 방법이었다. 숫자의 개수를 줄이거나, 숫자 하나를 적는 비트를 줄이거나, 처음부터 작은 모델을 학습시킨다. 근데 이렇게 줄인 모델에도 고집스러운 습관이 하나 남는다. 입력이 뭐든 가진 숫자를 전부 쓴다는 것이다. 쉬운 토큰도 처음 보는 고유명사도 똑같은 값을 치른다. diffusion은 더하다. 그림 한 장을 그리려고 같은 신경망을 수십 번 부르는데, 부를 때마다 처음부터 다시 계산한다.",
-    "사람은 이렇게 일하지 않는다. 쉬운 문제는 슬쩍 넘기고, 방금 한 계산은 다시 하지 않는다. 이번 장의 핵심 아이디어도 생각보다 단순하다. 답을 거의 바꾸지 않는 계산은 건너뛴다. 문제는 어디를 건너뛰어도 되는지 기계가 미리 알 수 없다는 것이고, 그래서 건너뛴 대가가 어디서 어떻게 돌아오는지를 끝까지 따라가 봐야 한다.",
-    "첫째 갈래는 mixture of experts, 줄여서 MoE다. 1991년 Jacobs, Jordan, Nowlan, Hinton이 작은 신경망 여럿(expert)과, 사례마다 누구에게 맡길지 정하는 또 하나의 신경망(router)을 처음 엮었다. 2017년 Shazeer 등이 이걸 큰 층 안에 넣어 토큰마다 expert 몇 개만 계산하게 했고, 2021년 Switch Transformer는 토큰마다 expert 하나만 부르면서 쏠림을 막는 loss를 하나 더했다. 2024년의 Mixtral 8x7B는 숫자가 470억 개인데 토큰마다 130억 개만 쓴다.",
-    "둘째 갈래는 diffusion caching이다. 앞 step에서 계산한 결과를 cache에 넣어 뒀다가 다음 step에서 꺼내 쓴다. 2023년 DeepCache가 이웃한 step의 U-Net 깊은 층 feature를 다시 써서, 학습 없이 Stable Diffusion을 2.3배 빠르게 만들었다. 그 뒤로 Transformer로 그림을 그리는 모델에 맞춘 방법들이 줄줄이 나왔다.",
-    "두 갈래에서 Ding 교수 연구실이 참여한 논문을 하나씩 깊게 본다. MoE 쪽은 드문 토큰의 routing을 고친 MaskMoE(04절)이고, caching 쪽은 나중의 계산으로 지나간 step을 고치는 PoSTCache(06절)다. 같은 연구실의 RA-CFGCache는 05절 끝에서, CartesianMoE와 DSMoE는 04절의 의문에서 짧게 곁들인다. 따라갈 장면은 둘이다. 앞의 네 절은 '고양이'라는 토큰 하나가 expert 넷짜리 층을 지나가는 길이고, 뒤의 두 절은 점 하나가 잡음에서 출발해 20 step을 걷는 길이다. 이 장이 끝날 때쯤이면 router, top-k, load balancing, cache 같은 말들이 따로 외운 용어가 아니라 \"어디를 건너뛰어도 되는가\"라는 한 질문에 대한 서로 다른 답으로 들어와 있을 것이다.",
+    "가지치기, 양자화, 증류는 모두 모델 자체를 줄이는 방법이었다. 숫자의 개수를 줄이거나, 숫자 하나를 적는 비트를 줄이거나, 처음부터 작은 모델을 학습시킨다. 근데 이렇게 줄인 모델에도 고집스러운 습관이 하나 남는다. 입력이 뭐든 가진 숫자를 전부 쓴다는 것이다. 쉬운 토큰이든 처음 보는 고유명사든 똑같은 양을 계산한다. diffusion은 더하다. 그림 한 장을 그리려고 같은 신경망을 수십 번 부르는데, 부를 때마다 처음부터 다시 계산한다.",
+    "사람은 이렇게 일하지 않는다. 쉬운 문제는 슬쩍 넘기고, 방금 한 계산은 다시 하지 않는다. 이번 장의 핵심 아이디어도 생각보다 단순하다. 답을 거의 바꾸지 않는 계산은 건너뛴다. 문제는 어디를 건너뛰어도 되는지 기계가 미리 알 수 없다는 것이고, 그래서 건너뛰어 생긴 오차가 어디서 어떻게 돌아오는지를 끝까지 따라가 봐야 한다.",
+    "첫째 갈래는 mixture of experts, 줄여서 MoE다. 1991년 Jacobs, Jordan, Nowlan, Hinton이 작은 신경망 여럿(expert)과, 사례마다 누구에게 맡길지 정하는 또 하나의 신경망(router)을 처음 엮었다. 2017년 Shazeer 등이 이걸 큰 layer 안에 넣어 토큰마다 expert 몇 개만 계산하게 했고, 2021년 Switch Transformer는 토큰마다 expert 하나만 부르면서 쏠림을 막는 loss를 하나 더했다. 2024년의 Mixtral 8x7B는 숫자가 470억 개인데 토큰마다 130억 개만 쓴다.",
+    "둘째 갈래는 diffusion caching이다. 앞 step에서 계산한 결과를 cache에 넣어 뒀다가 다음 step에서 꺼내 쓴다. 2023년 DeepCache가 이웃한 step의 U-Net 깊은 layer feature를 다시 써서, 학습 없이 Stable Diffusion을 2.3배 빠르게 만들었다. 그 뒤로 Transformer로 그림을 그리는 모델에 맞춘 방법들이 줄줄이 나왔다.",
+    "두 갈래에서 Ding 교수 연구실이 참여한 논문을 하나씩 깊게 본다. MoE 쪽은 드문 토큰의 routing을 고친 MaskMoE(04절)이고, caching 쪽은 나중의 계산으로 지나간 step을 고치는 PoSTCache(06절)다. 같은 연구실의 RA-CFGCache는 05절 끝에서, CartesianMoE와 DSMoE는 04절의 의문에서 짧게 곁들인다. 따라갈 장면은 둘이다. 앞의 네 절은 '고양이'라는 토큰 하나가 expert 넷짜리 layer를 지나가는 길이고, 뒤의 두 절은 점 하나가 잡음에서 출발해 20 step을 걷는 길이다. 이 장이 끝날 때쯤이면 router, top-k, load balancing, cache 같은 말들이 따로 외운 용어가 아니라 \"어디를 건너뛰어도 되는가\"라는 한 질문에 대한 서로 다른 답으로 들어와 있을 것이다.",
   ],
   timeline: [
     { year: "1991", text: "Jacobs 등, 작은 신경망 여럿과 누구에게 맡길지 정하는 신경망" },
-    { year: "2017", text: "Shazeer 등, 토큰마다 expert 몇 개만 계산하는 층" },
+    { year: "2017", text: "Shazeer 등, 토큰마다 expert 몇 개만 계산하는 layer" },
     { year: "2021", text: "Switch Transformer, 토큰마다 expert 하나와 load balancing loss" },
     { year: "2023", text: "DeepCache, 이웃한 step의 깊은 feature를 다시 씀" },
     { year: "2024", text: "Mixtral 8x7B, MaskMoE, CartesianMoE" },
@@ -24,16 +24,16 @@ const prologue: Prologue = {
 const oldSections: StudySection[] = [
   {
     id: "route", num: "01", kicker: "토큰 하나",
-    question: "토큰 하나가 MoE 층을 지나면 정확히 무슨 계산이 일어나나?",
+    question: "토큰 하나가 MoE layer를 지나면 정확히 무슨 계산이 일어나나?",
     gist: [
-      "MoE 층에는 작은 FFN이 여러 개 나란히 있다. 하나하나를 expert라 한다. router라는 작은 행렬이 토큰마다 expert별 점수를 매기고, 점수가 큰 k개만 실제로 계산해 그 결과를 섞는다. 이것을 top-k routing이라 한다. 고르지 않은 expert는 그 토큰에서 곱셈을 하나도 하지 않는다.",
-      "큰 병원의 접수처와 같다. 접수처(= router)가 환자(= 토큰)의 증상을 보고 진료과마다 점수를 매겨, 가장 맞는 두 과(= top-2 expert)로만 보낸다. 두 과의 소견을 접수처가 정한 비율(= routing weight)로 합친 것이 그 층의 출력이다. 나머지 과의 의사는 이 환자를 보지 않는다.",
+      "MoE layer에는 작은 FFN이 여러 개 나란히 있다. 하나하나를 expert라 한다. router라는 작은 행렬이 토큰마다 expert별 점수를 매기고, 점수가 큰 k개만 실제로 계산해 그 결과를 섞는다. 이것을 top-k routing이라 한다. 고르지 않은 expert는 그 토큰에서 곱셈을 하나도 하지 않는다.",
+      "큰 병원의 접수처와 같다. 접수처(= router)가 환자(= 토큰)의 증상을 보고 진료과마다 점수를 매겨, 가장 맞는 두 과(= top-2 expert)로만 보낸다. 두 과의 소견을 접수처가 정한 비율(= routing weight)로 합친 것이 그 layer의 출력이다. 나머지 과의 의사는 이 환자를 보지 않는다.",
       "비유와 다른 점이 있다. expert에게 \"동물 담당\" 같은 정해진 전공은 없다. 점수는 토큰 벡터와 router 행의 내적일 뿐이고, 누가 무엇을 맡을지는 학습으로 정해진다.",
     ],
     lead: [
       "모델을 작게 만드는 대신 반대쪽에서 물을 수 있다. 모델은 크게 두고, 입력마다 그 일부만 쓸 수는 없나?",
       "Transformer 블록에서 숫자가 가장 많은 곳은 attention 다음의 FFN(두 층짜리 MLP)이다. MoE는 이 자리에 작은 FFN 여러 개, 곧 expert들을 나란히 둔다.",
-      "따라갈 것은 토큰 하나다. 문장 속 '고양이'가 attention을 지나 FFN 자리에 도착했고, 그때의 벡터가 x = [1, 2]라고 하자. expert는 넷이고 각자 작은 정사각 행렬 하나다. 실제 벡터는 숫자가 수천 개이고 실제 expert는 FFN 하나지만, 손으로 따라가도록 줄였다. router와 expert의 숫자는 모두 설명을 위해 손으로 정한 값이다. 아직 모르는 것은 하나다. 이 토큰이 이 층을 지나면 나오는 숫자 둘이다.",
+      "따라갈 것은 토큰 하나다. 문장 속 '고양이'가 attention을 지나 FFN 자리에 도착했고, 그때의 벡터가 x = [1, 2]라고 하자. expert는 넷이고 각자 작은 정사각 행렬 하나다. 실제 벡터는 숫자가 수천 개이고 실제 expert는 FFN 하나지만, 손으로 따라가도록 줄였다. router와 expert의 숫자는 모두 설명을 위해 손으로 정한 값이다. 아직 모르는 것은 하나다. 이 토큰이 이 layer를 지나면 나오는 숫자 둘이다.",
     ],
     walk: [
       {
@@ -53,7 +53,7 @@ const oldSections: StudySection[] = [
       {
         q: "고른 두 expert는 무엇을 계산하고, 결과는 어떻게 합쳐지나?",
         a: [
-          "3번 expert의 행렬에 x를 넣으면 [2, 1], 1번은 [1, −2]를 낸다. 각자 낸 벡터에 다시 맞춘 weight를 곱해서 더한다. 0.622 × [2, 1] + 0.378 × [1, −2] = [1.62, −0.13]이다. 이것이 이 층의 출력이다. Transformer에서처럼 이 출력이 x에 더해져(residual connection) 다음 블록으로 간다.",
+          "3번 expert의 행렬에 x를 넣으면 [2, 1], 1번은 [1, −2]를 낸다. 각자 낸 벡터에 다시 맞춘 weight를 곱해서 더한다. 0.622 × [2, 1] + 0.378 × [1, −2] = [1.62, −0.13]이다. 이것이 이 layer의 출력이다. Transformer에서처럼 이 출력이 x에 더해져(residual connection) 다음 블록으로 간다.",
           "비율과 출력을 구분해 두자. 처음 비율과 다시 맞춘 비율은 둘 다 router가 정한 것이고, expert가 내놓은 것은 벡터다. 비율은 그 벡터들을 얼마나 섞을지만 정한다.",
         ],
       },
@@ -94,11 +94,11 @@ const oldSections: StudySection[] = [
       "흔히 곱셈이 줄면 그만큼 빨라진다고 생각한다. 실제로는 토큰을 expert별로 나눠 보내고 다시 모으는 일과 GPU 사이의 통신이 생겨서, 곱셈이 준 만큼 빨라지지는 않는다.",
     ],
     lead: [
-      "앞 절의 층을 숫자 개수로 센다. 모델의 크기를 재는 숫자는 하나가 아니다. 저장해야 하는 parameter 수, 토큰 하나를 처리할 때의 곱셈 수, 실제로 걸리는 시간(latency)은 효율 챕터에서 본 대로 서로 다르게 움직일 수 있다. MoE는 이 셋을 서로 다른 쪽으로 움직인다.",
+      "앞 절의 layer를 숫자 개수로 센다. 모델의 크기를 재는 숫자는 하나가 아니다. 저장해야 하는 parameter 수, 토큰 하나를 처리할 때의 곱셈 수, 실제로 걸리는 시간(latency)은 효율 챕터에서 본 대로 서로 다르게 움직일 수 있다. MoE는 이 셋을 서로 다른 쪽으로 움직인다.",
     ],
     walk: [
       {
-        q: "이 층에 든 숫자는 몇 개이고, 토큰 하나는 그중 몇 개와 곱셈을 하나?",
+        q: "이 layer에 든 숫자는 몇 개이고, 토큰 하나는 그중 몇 개와 곱셈을 하나?",
         a: [
           "router가 expert 넷마다 숫자 둘로 8개, expert의 행렬이 넷마다 4개로 16개다. 모두 24개이고, 이 24개는 늘 메모리에 있어야 한다.",
           "토큰 하나가 곱셈에 쓰는 숫자는 다르다. router의 8개는 다 쓴다. 넷의 logit을 다 내야 고를 수 있기 때문이다. expert 쪽은 고른 둘의 8개만 쓴다. 모두 16개다. 저장한 것의 3분의 2만 곱셈에 쓴다.",
@@ -107,7 +107,7 @@ const oldSections: StudySection[] = [
       {
         q: "실제 크기에서는 얼마나 벌어지나?",
         a: [
-          "Mixtral 8x7B는 층마다 expert가 여덟이고 토큰마다 둘을 부른다. 논문의 설정으로 expert만 세면 모든 층을 합쳐 451억 개이고, 토큰 하나가 쓰는 것은 113억 개다. attention 등을 합치면 전체 470억 개, 토큰마다 130억 개다. 논문이 보고한 값이다.",
+          "Mixtral 8x7B는 layer마다 expert가 여덟이고 토큰마다 둘을 부른다. 논문의 설정으로 expert만 세면 모든 layer를 합쳐 451억 개이고, 토큰 하나가 쓰는 것은 113억 개다. attention 등을 합치면 전체 470억 개, 토큰마다 130억 개다. 논문이 보고한 값이다.",
           "메모리는 451억 개 쪽을 따른다. 숫자 하나를 16비트로 적으면 expert 몫만 90.2GB다. 토큰마다의 곱셈은 113억 개 쪽을 따른다. 양자화나 증류가 모델 자체를 줄이는 것과는 아끼는 자리가 다르다.",
         ],
       },
@@ -142,17 +142,17 @@ const oldSections: StudySection[] = [
     question: "모든 토큰이 같은 expert를 고르면 무슨 일이 생기나?",
     gist: [
       "한 expert만 계속 배우고 나머지는 놀게 된다. 고른 expert만 gradient를 받으므로, 많이 뽑힌 expert가 빨리 배우고 그래서 더 많이 뽑힌다. 이 쏠림(load imbalance)은 스스로 커진다. 이를 막으려고 학습 loss에 더하는 항이 load balancing loss다.",
-      "손님이 한 식당에 몰리는 것과 같다. 손님이 많은 식당(= 많이 뽑힌 expert)은 경험이 쌓여 더 맛있어지고(= 더 많이 배우고), 그래서 손님이 더 몰린다. 식당마다 받을 자리(= capacity)가 정해져 있으면 넘친 손님은 그냥 돌아간다(= 그 층을 건너뛴다). load balancing loss는 붐비는 식당의 추천 점수를 깎아 손님을 다른 식당으로 돌리는 규칙이다.",
+      "손님이 한 식당에 몰리는 것과 같다. 손님이 많은 식당(= 많이 뽑힌 expert)은 경험이 쌓여 더 맛있어지고(= 더 많이 배우고), 그래서 손님이 더 몰린다. 식당마다 받을 자리(= capacity)가 정해져 있으면 넘친 손님은 그냥 돌아간다(= 그 layer를 건너뛴다). load balancing loss는 붐비는 식당의 추천 점수를 깎아 손님을 다른 식당으로 돌리는 규칙이다.",
     ],
     lead: [
-      "토큰 여덟 개를 한 batch로 같은 층에 넣는다. 첫째가 '고양이', 둘째가 '달린다'이고 나머지 여섯은 손으로 정한 벡터다. 이 절은 Switch Transformer처럼 토큰마다 expert 하나만 부른다(top-1). router는 01절의 그것 그대로다. 지금은 expert 넷이 토큰 둘씩 맡는다.",
+      "토큰 여덟 개를 한 batch로 같은 layer에 넣는다. 첫째가 '고양이', 둘째가 '달린다'이고 나머지 여섯은 손으로 정한 벡터다. 이 절은 Switch Transformer처럼 토큰마다 expert 하나만 부른다(top-1). router는 01절의 그것 그대로다. 지금은 expert 넷이 토큰 둘씩 맡는다.",
     ],
     walk: [
       {
         q: "router가 1번 쪽으로 조금 기울면 무엇이 달라지나?",
         a: [
           "그림의 슬라이더는 모든 토큰의 1번 logit에 같은 값을 더한다. 학습 중에 router가 1번을 조금씩 더 좋아하게 된 상황을 흉내 낸 것이다. 1을 더하면 여덟 가운데 다섯이 1번을 고르고, 4를 더하면 여덟 모두가 1번이다.",
-          "한 expert가 다 맡으면 나머지 셋은 메모리에 있지만 아무 일도 하지 않는다. expert 넷짜리 층이 사실상 FFN 하나가 된다. 토큰마다의 곱셈은 그대로이니 겉으로는 문제가 없어 보인다.",
+          "한 expert가 다 맡으면 나머지 셋은 메모리에 있지만 아무 일도 하지 않는다. expert 넷짜리 layer가 사실상 FFN 하나가 된다. 토큰마다의 곱셈은 그대로이니 겉으로는 문제가 없어 보인다.",
         ],
       },
       {
@@ -166,7 +166,7 @@ const oldSections: StudySection[] = [
         q: "쏠림은 속도에도 해가 되나?",
         a: [
           "된다. expert들이 여러 장치에 나뉘어 있으면 한 batch를 처리하는 시간은 가장 바쁜 expert가 정한다. 그래서 Switch Transformer는 expert마다 한 번에 받을 토큰 수, 곧 capacity를 미리 정해 둔다. batch의 토큰 수를 expert 수로 나누고 capacity factor를 곱한 값이다. 이 그림에서는 expert마다 자리가 둘이다.",
-          "자리를 넘친 토큰은 이 층의 계산을 건너뛰고 residual connection으로 그대로 다음 층에 간다. 이것을 dropped token이라 한다. 1을 더하면 1번 앞에 다섯이 줄을 서서 셋이 넘친다. 넘친 토큰은 이 층에서 아무것도 바꾸지 못하고, expert도 그 토큰으로 배우지 못한다.",
+          "자리를 넘친 토큰은 이 layer의 계산을 건너뛰고 residual connection으로 그대로 다음 layer에 간다. 이것을 dropped token이라 한다. 1을 더하면 1번 앞에 다섯이 줄을 서서 셋이 넘친다. 넘친 토큰은 이 layer에서 아무것도 바꾸지 못하고, expert도 그 토큰으로 배우지 못한다.",
         ],
       },
       {
@@ -193,7 +193,7 @@ const oldSections: StudySection[] = [
       "N: expert 수 4. α: 이 loss의 무게 0.01",
       "capacity: expert 하나가 받는 자리 수. 8 ÷ 4 × 1 = 2",
     ],
-    takeaway: "고른 expert만 배우므로 쏠림은 스스로 커지고, capacity를 넘친 토큰은 그 층을 건너뛴다. load balancing loss는 고른 비율과 weight가 함께 몰린 expert에 벌을 주고, gradient가 흐르는 weight 쪽으로 router를 되돌린다.",
+    takeaway: "고른 expert만 배우므로 쏠림은 스스로 커지고, capacity를 넘친 토큰은 그 layer를 건너뛴다. load balancing loss는 고른 비율과 weight가 함께 몰린 expert에 벌을 주고, gradient가 흐르는 weight 쪽으로 router를 되돌린다.",
     see: "슬라이더가 모든 토큰의 1번 logit에 더하는 값이다. 위의 여덟 칸이 토큰이고 아래의 네 통이 expert다. 통마다 자리가 둘 있다. 토큰은 1위로 고른 expert의 통으로 가고, 자리가 차면 통 아래에 빨갛게 넘친다. 맨 아래의 주황 막대가 고른 비율 f, 파란 막대가 weight의 평균 P이고 오른쪽에 N·Σ f·P가 적힌다. 슬라이더를 올릴수록 이 값이 커진다. 토큰의 벡터는 손으로 정한 값이다.",
     bridge: "load balancing loss는 토큰을 고르게 퍼뜨린다. 그런데 고르게 퍼지는 것이 늘 좋은가? 학습 데이터에 네 번밖에 나오지 않는 낱말이 있다면, 그 네 번이 여러 expert에게 흩어지는 것이 좋은가?",
   },
@@ -239,7 +239,7 @@ const oldSections: StudySection[] = [
       {
         q: "논문은 무엇을 보고했고, 무엇은 보여 주지 않았나?",
         a: [
-          "검증 perplexity(낮을수록 좋다)로 비교했다. 12개 층을 MoE로 바꾼 설정에서 SMoE 6.18, Hash Layer 6.16, MaskMoE 6.11이었고, 같은 계산량의 dense 모델은 6.95였다. 비교한 모델들은 토큰마다 쓰는 숫자를 같게 맞췄다. 논문이 보고한 값이다.",
+          "검증 perplexity(낮을수록 좋다)로 비교했다. 12개 layer를 MoE로 바꾼 설정에서 SMoE 6.18, Hash Layer 6.16, MaskMoE 6.11이었고, 같은 계산량의 dense 모델은 6.95였다. 비교한 모델들은 토큰마다 쓰는 숫자를 같게 맞췄다. 논문이 보고한 값이다.",
           "\"드문 토큰이 덜 배운다\"는 진단은 논문이 관찰과 논리로 세운 것이다. expert마다 토큰을 얼마나 배웠는지를 직접 재지는 않았다. 토큰을 흔한 것과 드문 것 둘로만 나눈 것이 거칠다는 점은 저자들이 한계로 적었다.",
         ],
       },
@@ -280,7 +280,7 @@ const oldSections: StudySection[] = [
         q: "다시 쓴다는 것은 정확히 무엇을 하는 것인가?",
         a: [
           "어떤 step에서는 신경망을 부르지 않고 직전에 계산한 v를 cache에서 꺼내 그대로 쓴다. 점은 그 v로 Δt만큼 간다. 그림에서 '2 step마다'를 골라 보라. 짝수 step에서만 신경망을 부르고 홀수 step에서는 바로 앞의 v를 쓴다. 부르는 횟수가 20번에서 10번이 되고, 끝점은 매 step 부른 끝점에서 0.036 떨어진다.",
-          "실제 방법들은 무엇을 다시 쓰는지가 다르다. 이 그림은 신경망의 출력 전체를 다시 쓴다. DeepCache는 U-Net의 깊은 층이 만든 feature를 다시 쓰고, 얕은 층만 새로 계산해 encoder와 decoder를 잇는 skip connection으로 이어 붙인다. 논문은 학습 없이 Stable Diffusion v1.5에서 2.3배 빨라지면서 CLIP 점수가 0.05 떨어졌다고 보고했다.",
+          "실제 방법들은 무엇을 다시 쓰는지가 다르다. 이 그림은 신경망의 출력 전체를 다시 쓴다. DeepCache는 U-Net의 깊은 layer가 만든 feature를 다시 쓰고, 얕은 layer만 새로 계산해 encoder와 decoder를 잇는 skip connection으로 이어 붙인다. 논문은 학습 없이 Stable Diffusion v1.5에서 2.3배 빨라지면서 CLIP 점수가 0.05 떨어졌다고 보고했다.",
         ],
       },
       {
@@ -377,12 +377,12 @@ const sections: StudySection[] = oldSections.map((s) => ({ ...s, ...(skipEssay[s
 
 export const skipCopy = {
   title: "매번 다 계산하지 않기: MoE와 diffusion 캐싱",
-  sub: "모든 입력이 모델 전체를 지나가야 할까? MoE는 토큰마다 expert 몇 개만 계산하고, diffusion caching은 이웃한 step에서 거의 같은 계산을 다시 쓴다. 이 장은 토큰 하나가 expert 넷짜리 층을 지나가는 길과 점 하나가 20 step을 걷는 길을 직접 끌어 보며, 건너뛰어도 답이 거의 그대로인 때와 오차가 쌓이는 때를 여섯 개의 질문으로 따라간다.",
+  sub: "모든 입력이 모델 전체를 지나가야 할까? MoE는 토큰마다 expert 몇 개만 계산하고, diffusion caching은 이웃한 step에서 거의 같은 계산을 다시 쓴다. 이 장은 토큰 하나가 expert 넷짜리 layer를 지나가는 길과 점 하나가 20 step을 걷는 길을 직접 끌어 보며, 건너뛰어도 답이 거의 그대로인 때와 오차가 쌓이는 때를 여섯 개의 질문으로 따라간다.",
   prologue,
   sections,
   related: {
     title: "이 챕터와 내 연구",
-    text: "caching과 memory bank는 같은 거래를 한다. 한 번 계산한 것을 저장해 두고, 다시 계산하는 대신 꺼내 쓴다. caching은 이웃한 step의 답이 거의 같다는 데 기대고, memory bank는 검사할 patch가 저장한 정상 patch 가운데 하나와 거의 같다는 데 기댄다. 둘 다 그 \"거의 같다\"가 깨지는 자리에서 오차가 난다. caching에서 그 자리는 답이 크게 바뀌는 step이었다. 이상 탐지에서는 그 자리가 바로 찾으려는 결함이다.",
+    text: "caching과 memory bank는 같은 방식으로 계산을 아낀다. 한 번 계산한 것을 저장해 두고, 다시 계산하는 대신 꺼내 쓴다. caching은 이웃한 step의 답이 거의 같다는 데 기대고, memory bank는 검사할 patch가 저장한 정상 patch 가운데 하나와 거의 같다는 데 기댄다. 둘 다 그 \"거의 같다\"가 깨지는 자리에서 오차가 난다. caching에서 그 자리는 답이 크게 바뀌는 step이었다. 이상 탐지에서는 그 자리가 바로 찾으려는 결함이다.",
     link: "/anomaly/",
     linkText: "Anomaly detection, visually →",
   },
@@ -390,18 +390,18 @@ export const skipCopy = {
     route: {
       token: "토큰", cat: "고양이", run: "달린다", step: "단계", steps: ["logit", "weight", "top-2", "더하기"],
       expert: "expert", row: "행", share: "weight", computed: "계산함", skipped: "계산 안 함", renorm: "다시 맞춤",
-      out: "이 층의 출력", sum100: "넷을 더하면 100%",
+      out: "이 layer의 출력", sum100: "넷을 더하면 100%",
       say: ["router의 행과 x를 내적해 logit을 낸다", "logit을 softmax로 weight로 바꾼다", "logit이 큰 둘만 남긴다. 나머지 둘은 곱셈을 하지 않는다", "고른 둘의 출력을 다시 맞춘 weight로 더한다"],
     },
     count: {
       k: "부르는 expert", all: "전부", scale: "규모", toy: "이 예", mixtral: "Mixtral 8x7B",
       stored: "메모리에 두는 숫자", used: "토큰 하나가 곱하는 숫자", router: "router", expert: "expert",
       outK: "고른 expert로 섞은 출력", outAll: "넷 다 처음 weight로 섞은 출력", dropped: "버린 weight",
-      mixNote: "논문 표 1의 설정, expert만 센 값", mem16: "16비트로 적은 메모리", billion: "억 개", perToken: "토큰마다", layers: "층",
+      mixNote: "논문 표 1의 설정, expert만 센 값", mem16: "16비트로 적은 메모리", billion: "억 개", perToken: "토큰마다", layers: "layer",
       reported: "논문이 보고한 값: 전체 470억 개, 토큰마다 130억 개", mixUses: "Mixtral은 토큰마다 2개를 부른다",
     },
     balance: {
-      push: "1번 logit에 더하는 값", token: "토큰", expert: "expert", over: "이 층을 건너뜀", dropped: "넘친 토큰", unit: "개",
+      push: "1번 logit에 더하는 값", token: "토큰", expert: "expert", over: "이 layer를 건너뜀", dropped: "넘친 토큰", unit: "개",
       f: "f 고른 비율", P: "P weight의 평균", loss: "N·Σ f·P", down: "줄이는 방향: 1번 logit을 내린다", even: "고르게 나뉘어 있다", slots: "capacity 2",
     },
     mask: {

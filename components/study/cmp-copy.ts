@@ -25,7 +25,7 @@ const baseSections: StudySection[] = [
       "그 메모는 누가 적어 준 것이 아니다. teacher도 라벨로만 학습했고, 틀린 이름의 몫은 학습의 부산물로 생겼다.",
     ],
     lead: [
-      "토큰 챕터와 attention 챕터까지는 모델을 하나만 놓고 그 계산을 줄였다. 이 절부터는 모델이 둘이다. 이미 학습이 끝난 큰 모델과 새로 학습시킬 작은 모델이다. 큰 쪽을 teacher(선생 모델), 작은 쪽을 student(학생 모델)라 부른다. student는 쓸 때 빠르도록 층이 적거나 폭이 좁다. 이런 student를 보통의 방법으로 학습시키면 대개 teacher만큼 하지 못한다. 증류는 student를 학습시킬 때 라벨과 함께 teacher의 답도 보여 주는 방법이다.",
+      "토큰 챕터와 attention 챕터까지는 모델을 하나만 놓고 그 계산을 줄였다. 이 절부터는 모델이 둘이다. 이미 학습이 끝난 큰 모델과 새로 학습시킬 작은 모델이다. 큰 쪽을 teacher(선생 모델), 작은 쪽을 student(학생 모델)라 부른다. student는 쓸 때 빠르도록 layer가 적거나 폭이 좁다. 이런 student를 보통의 방법으로 학습시키면 대개 teacher만큼 하지 못한다. 증류는 student를 학습시킬 때 라벨과 함께 teacher의 답도 보여 주는 방법이다.",
       "따라갈 장면은 사진 한 장이다. 샴고양이 한 마리가 앉아 있는 그림 전체가 사진 A이고, 라벨은 \"고양이\"다. 뾰족한 귀, 파란 눈, 짙은 갈색 얼굴, 크림색 몸통, 갈색 다리와 꼬리가 다 들어 있다. 모델은 이 사진을 받아 고양이, 개, 자동차 세 이름의 확률을 낸다.",
       "비교를 위해 사진 B도 둔다. 같은 그림의 아래쪽 가운데를 가로세로 절반씩 잘라 낸 조각이다. 귀와 눈과 얼굴은 잘려 나가고 크림색 엉덩이, 갈색 다리와 발, 꼬리만 남았다. 이 조각만 봐서는 개의 다리와 잘 구별되지 않는다. 두 사진 모두 라벨은 같다. teacher의 점수는 설명을 위해 손으로 정한 값이다.",
     ],
@@ -40,7 +40,7 @@ const baseSections: StudySection[] = [
       {
         q: "teacher는 이 사진에 무엇을 내놓나?",
         a: [
-          "teacher의 마지막 층은 이름마다 점수 하나를 낸다. 이 점수를 logit이라 한다. 사진 A에서 teacher의 logit은 고양이 3, 개 2, 자동차 −1이다. logit은 아직 확률이 아니다. 음수도 있고 셋을 더해도 1이 되지 않는다.",
+          "teacher의 마지막 layer는 이름마다 점수 하나를 낸다. 이 점수를 logit이라 한다. 사진 A에서 teacher의 logit은 고양이 3, 개 2, 자동차 −1이다. logit은 아직 확률이 아니다. 음수도 있고 셋을 더해도 1이 되지 않는다.",
           "Transformer 챕터에서 점수를 합이 100%인 비율로 바꾸던 softmax를 그대로 쓴다. 점수마다 e를 그 점수만큼 거듭제곱하고, 각자를 셋의 합으로 나눈다. 고양이 72.1%, 개 26.5%, 자동차 1.3%다. 이 백분율은 세 이름이 나눠 가진 몫이다.",
         ],
       },
@@ -185,12 +185,12 @@ const baseSections: StudySection[] = [
     id: "feature", num: "04", kicker: "중간 feature",
     question: "출력이 아니라 중간의 feature를 베끼게 하면 무엇과 무엇을 비교하나?",
     gist: [
-      "teacher의 한 층에서 나온 feature 벡터와 student의 한 층에서 나온 feature 벡터를 맞춘다. 이것이 feature distillation이다. 두 벡터는 길이도 다르고 자리마다의 뜻도 맞지 않으므로, 학습되는 작은 행렬 P, 곧 projector로 student의 벡터를 teacher의 길이로 옮긴 뒤 비교한다.",
+      "teacher의 한 layer에서 나온 feature 벡터와 student의 한 layer에서 나온 feature 벡터를 맞춘다. 이것이 feature distillation이다. 두 벡터는 길이도 다르고 자리마다의 뜻도 맞지 않으므로, 학습되는 작은 행렬 P, 곧 projector로 student의 벡터를 teacher의 길이로 옮긴 뒤 비교한다.",
       "통역을 사이에 둔 대화와 같다. 두 사람이 다른 말을 쓰면 단어를 하나씩 맞대어 볼 수 없다. 통역이 student의 말을 teacher의 말로 옮긴 뒤에야 같은지 다른지를 따질 수 있다. 통역이 P다. 통역은 student와 함께 배우고, 학습이 끝나면 돌려보낸다.",
       "비교하는 잣대는 둘이 흔하다. squared L2 distance는 길이까지 맞추라고 하고, cosine similarity는 방향만 맞추라고 한다.",
     ],
     lead: [
-      "teacher와 student는 같은 사진 A를 받아 logit을 내기까지 여러 층을 거친다. 층마다 벡터가 나온다. 이 중간 벡터를 feature라 한다. 이 절은 그 가운데 한 층의 feature를 맞추게 한다. 실제 feature는 숫자 수백 개에서 수천 개다. 손으로 따라갈 수 있게 이 절에서만 teacher의 feature를 숫자 넷, student의 feature를 숫자 둘로 줄였다. 값은 설명을 위해 손으로 정했다.",
+      "teacher와 student는 같은 사진 A를 받아 logit을 내기까지 여러 layer를 거친다. layer마다 벡터가 나온다. 이 중간 벡터를 feature라 한다. 이 절은 그 가운데 한 layer의 feature를 맞추게 한다. 실제 feature는 숫자 수백 개에서 수천 개다. 손으로 따라갈 수 있게 이 절에서만 teacher의 feature를 숫자 넷, student의 feature를 숫자 둘로 줄였다. 값은 설명을 위해 손으로 정했다.",
     ],
     walk: [
       {
@@ -251,9 +251,9 @@ const baseSections: StudySection[] = [
       {
         q: "1단계에서 teacher는 무엇을 배우나?",
         a: [
-          "DINO를 그대로 teacher로 쓰지 않고 먼저 기판 결함에 맞게 조금 다듬는다. 기판 사진을 DINO에 넣어 층마다 patch 토큰을 얻는다. 학습용 사진에는 결함마다 정답 bounding box가 있다. 그 box 자리의 토큰을 RoIAlign으로 잘라 정해진 크기로 맞추고, 층별로 학습되는 비중으로 섞은 뒤, 처음부터 학습하는 분류 head에 넣는다. 결함 하나에 벡터 하나가 나온다. 논문은 이것을 RoI embedding이라 부른다.",
+          "DINO를 그대로 teacher로 쓰지 않고 먼저 기판 결함에 맞게 조금 다듬는다. 기판 사진을 DINO에 넣어 layer마다 patch 토큰을 얻는다. 학습용 사진에는 결함마다 정답 bounding box가 있다. 그 box 자리의 토큰을 RoIAlign으로 잘라 정해진 크기로 맞추고, 층별로 학습되는 비중으로 섞은 뒤, 처음부터 학습하는 분류 head에 넣는다. 결함 하나에 벡터 하나가 나온다. 논문은 이것을 RoI embedding이라 부른다.",
           "이 embedding을 ArcFace loss로 학습한다. 같은 종류의 결함끼리는 모이고, 다른 종류와는 각도로 일정한 여유 이상 벌어지게 하는 분류 loss다. 결함 종류들이 서로 닮았기 때문이다. 01절에서 다리와 꼬리만 남은 사진 B에 teacher가 개의 몫을 더 줬듯이, 서로 다른 결함이 사진에서는 비슷해 보인다.",
-          "다듬는 범위는 좁다. 논문은 각 출력 층마다 마지막 Transformer 블록 하나만 풀고 나머지는 얼렸다.",
+          "다듬는 범위는 좁다. 논문은 각 출력 layer마다 마지막 Transformer 블록 하나만 풀고 나머지는 얼렸다.",
         ],
       },
       {
@@ -267,7 +267,7 @@ const baseSections: StudySection[] = [
       {
         q: "검사 라인에서 돌 때는 무엇이 남나?",
         a: [
-          "student RT-DETR 하나다. DINO와 분류 head는 학습할 때 목표를 만드는 데만 쓰였다. 쓸 때는 계산에 들어가지 않는다. 그래서 논문은 추론 latency가 늘지 않는다고 강조한다. 증류는 student의 가중치 값을 바꿀 뿐 student의 모양을 바꾸지 않는다. 층의 수도 곱셈의 수도 원래의 RT-DETR과 같다.",
+          "student RT-DETR 하나다. DINO와 분류 head는 학습할 때 목표를 만드는 데만 쓰였다. 쓸 때는 계산에 들어가지 않는다. 그래서 논문은 추론 latency가 늘지 않는다고 강조한다. 증류는 student의 가중치 값을 바꿀 뿐 student의 모양을 바꾸지 않는다. layer의 수도 곱셈의 수도 원래의 RT-DETR과 같다.",
           "비용은 학습 쪽으로 옮겨 간다. 1단계에서 DINO를 다듬어야 하고, 2단계에서는 학습 사진마다 teacher를 돌려 토큰과 embedding을 만들어야 한다. 학습은 더 비싸지고 쓰는 일은 그대로다.",
         ],
       },
@@ -293,7 +293,7 @@ const baseSections: StudySection[] = [
       "평가표는 개편이 끝나면 떼어 내 원래 가중치에 합친다. 쓸 때는 폭이 좁아진 보통의 ViT만 남는다.",
     ],
     lead: [
-      "2023년 arXiv에 처음 올라온 CAIT는 ViT 하나를 두 방향에서 줄인다. 토큰과 채널이다. 토큰 쪽은 비슷한 토큰을 하나로 만드는 token merging의 한 형태다. 이웃한 토큰 둘을 이어 붙여 하나로 합치되, 가로로 묶는 층과 세로로 묶는 층을 번갈아 둬서 토큰이 격자 모양을 유지한다. 논문은 이것을 ATME라 부른다. 이 절은 다른 쪽, 채널을 본다. 논문은 이것을 CDCP라 부른다.",
+      "2023년 arXiv에 처음 올라온 CAIT는 ViT 하나를 두 방향에서 줄인다. 토큰과 채널이다. 토큰 쪽은 비슷한 토큰을 하나로 만드는 token merging의 한 형태다. 이웃한 토큰 둘을 이어 붙여 하나로 합치되, 가로로 묶는 layer와 세로로 묶는 layer를 번갈아 둬서 토큰이 격자 모양을 유지한다. 논문은 이것을 ATME라 부른다. 이 절은 다른 쪽, 채널을 본다. 논문은 이것을 CDCP라 부른다.",
       "채널은 벡터의 폭이다. ViT의 블록 하나에는 Q, K, V를 만드는 행렬과 MLP의 행렬이 있다. 행렬이 내는 출력 숫자 하나가 채널 하나다. 채널을 하나 빼면 그 숫자를 만드는 행 하나와, 그 숫자를 받아 쓰는 뒤쪽 행렬의 열 하나가 함께 사라진다. 그만큼 파라미터와 곱셈이 준다.",
     ],
     walk: [
@@ -362,7 +362,7 @@ const baseSections: StudySection[] = [
       "흔히 파일이 4분의 1이면 4배 빨라진다고 생각한다. 그런데 곱셈까지 정수로 하는 하드웨어와 커널이 있어야 시간이 줄고, 그때도 4배가 되지는 않는다.",
     ],
     lead: [
-      "증류로 학습을 마친 student가 있다고 하자. student의 마지막 층은 feature 여섯 개를 받아 고양이, 개, 자동차의 logit을 낸다. 가중치 행렬은 세 행, 여섯 열이다. 고양이 그림 전체인 사진 A에서 student가 계산한 feature를 이 행렬에 곱하면 확률이 64.4%, 34.3%, 1.3%다. 행렬과 feature는 설명을 위해 손으로 정한 값이다.",
+      "증류로 학습을 마친 student가 있다고 하자. student의 마지막 layer는 feature 여섯 개를 받아 고양이, 개, 자동차의 logit을 낸다. 가중치 행렬은 세 행, 여섯 열이다. 고양이 그림 전체인 사진 A에서 student가 계산한 feature를 이 행렬에 곱하면 확률이 64.4%, 34.3%, 1.3%다. 행렬과 feature는 설명을 위해 손으로 정한 값이다.",
       "이 절은 고양이 행 하나만 본다. 숫자 여섯 개 [0.42, −0.17, 0.08, 0.61, 0.88, −0.32]다. 지금은 숫자마다 32비트 float로 적혀 있다. 따라갈 숫자는 첫째 칸의 0.42다.",
     ],
     walk: [
@@ -561,9 +561,9 @@ export const cmpCopy = {
       tempNote: "라벨만일 때 T는 쓰이지 않는다",
     },
     feature: {
-      step: "단계", steps: ["두 벡터", "길이 맞추기", "비교"], scale: "student 벡터", scales: ["그대로", "두 배"], photo: "사진 A를 넣었을 때 한 층의 feature",
+      step: "단계", steps: ["두 벡터", "길이 맞추기", "비교"], scale: "student 벡터", scales: ["그대로", "두 배"], photo: "사진 A를 넣었을 때 한 layer의 feature",
       t: "teacher (얼림)", s: "student", p: "projector, 학습", ps: "P·s", diff: "P·s − t", l2: "L2 distance", cos: "cosine",
-      noPair: "길이가 4와 2라서 자리끼리 뺄 수 없다", fixed: "teacher는 고치지 않는다", trained: "P와 student의 층이 고쳐진다", noLabel: "이 loss에 라벨은 없다",
+      noPair: "길이가 4와 2라서 자리끼리 뺄 수 없다", fixed: "teacher는 고치지 않는다", trained: "P와 student의 layer가 고쳐진다", noLabel: "이 loss에 라벨은 없다",
     },
     pcb: {
       stage: "단계", stages: ["1단계: teacher 다듬기", "2단계: 증류", "쓸 때"],

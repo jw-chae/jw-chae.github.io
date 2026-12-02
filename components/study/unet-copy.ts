@@ -146,7 +146,7 @@ const base: StudySection[] = [
     question: "전체를 한 장에 놓으면 왜 U자가 되나?",
     gist: [
       "skip connection은 같은 크기의 feature map끼리만 이을 수 있다. 그래서 decoder는 encoder가 줄인 단계를 하나씩 거꾸로 밟아 키우고, 단계마다 같은 높이의 encoder와 짝을 이룬다. 두 길이 거울처럼 대칭이 되고, 그림으로 그리면 U자다.",
-      "계곡을 사이에 둔 두 등산로에 빗대 보자. 왼쪽 길, 곧 encoder로 내려가며 층마다 짐을 내려놓는다. 짐은 그 높이에서 계산한 feature map이다. 바닥, 곧 bottleneck에서 계곡 전체를 한눈에 본다. 그다음 오른쪽 길, 곧 decoder로 올라가며 같은 높이에 놓인 짐을 다리 너머에서 건네받는다. 그 다리가 skip connection이다. 높이가 맞아야 다리를 놓을 수 있으니 두 길은 대칭이 된다.",
+      "계곡을 사이에 둔 두 등산로에 빗대 보자. 왼쪽 길, 곧 encoder로 내려가며 layer마다 짐을 내려놓는다. 짐은 그 높이에서 계산한 feature map이다. 바닥, 곧 bottleneck에서 계곡 전체를 한눈에 본다. 그다음 오른쪽 길, 곧 decoder로 올라가며 같은 높이에 놓인 짐을 다리 너머에서 건네받는다. 그 다리가 skip connection이다. 높이가 맞아야 다리를 놓을 수 있으니 두 길은 대칭이 된다.",
     ],
     story: {
       origin: [

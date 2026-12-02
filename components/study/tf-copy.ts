@@ -24,7 +24,7 @@ export const tfCopy = {
   sections,
   ui: {
     patch: { size: "조각 크기", tokens: "토큰 수", patch: "조각 하나", flat: "픽셀을 한 줄로", token: "토큰 벡터", loading: "이미지 불러오는 중", image: "392 × 392 사진" },
-    compare: { layers: "CNN 층 수", cnn: "CNN", attn: "Attention (1층)", sees: "보는 칸", of: "/ 121", hint: "칸을 누르면 기준 칸이 바뀐다" },
+    compare: { layers: "CNN layer 수", cnn: "CNN", attn: "Attention (layer 1개)", sees: "보는 칸", of: "/ 121", hint: "칸을 누르면 기준 칸이 바뀐다" },
     rnn: {
       after: "cats 뒤의 단어 수", keep: "유지 비율", memo: "hidden state: 방금 읽은 단어를 100%로 둘 때 남은 몫", direct: "attention: 빈칸이 원문 단어를 직접 읽는다",
       sentence: "I love cats", tail: "뒤에 붙은 단어", unit: "개", blank: "나는 ____", left: "hidden state에 남은 cats의 몫", path: "cats에서 빈칸까지",
@@ -37,8 +37,8 @@ export const tfCopy = {
     },
     self: {
       step: "단계", steps: ["읽기 전", "한 토큰이 읽는다", "세 토큰 모두"], owner: "query 토큰", verb: "둘째 단어", row: "원문 한 문장",
-      before: "층에 들어가기 전에는 표에서 꺼낸 x뿐이다", shareOf: "가 읽는 비율 (세 토큰의 합 100%)", score: "점수", read: "attention 출력",
-      after: "층을 지난 뒤의", afterIs: "= x + attention 출력", table: "토큰마다 읽는 비율 (줄마다 합 100%)", sum: "합 100%", together: "세 줄은 동시에 계산된다",
+      before: "layer에 들어가기 전에는 표에서 꺼낸 x뿐이다", shareOf: "가 읽는 비율 (세 토큰의 합 100%)", score: "점수", read: "attention 출력",
+      after: "layer를 지난 뒤의", afterIs: "= x + attention 출력", table: "토큰마다 읽는 비율 (줄마다 합 100%)", sum: "합 100%", together: "세 줄은 동시에 계산된다",
     },
     matrix: {
       make: "Q 만들기", raw: "x 그대로", withM: "W_Q를 곱해서", owner: "query 토큰", heads: "head 수", row: "원문 한 문장 · K와 V는 x 그대로", shareOf: "가 읽는 비율",

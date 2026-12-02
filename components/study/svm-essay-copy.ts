@@ -17,11 +17,11 @@ export const svmFig = {
   pick: {
     hint: "선의 끝을 끌어 보자", near: "가장 가까운 쿠키까지 거리", tomorrow: "내일의 쿠키", unit: "개", wrongOf: "중 잘못 가른 것",
     note: "흐린 점은 같은 쿠키를 카메라로 다시 잰 값이다. 선이 잘못 가른 것만 진하게 칠했다",
-    reset: "퍼셉트론의 선으로",
+    reset: "perceptron의 선으로",
   },
   turn: {
     dir: "방향 u", hint: "화살표 끝을 돌려 보자", width: "길 폭", overlap: "두 쪽이 겹친다",
-    curve: "방향에 따른 가장 넓은 길의 폭", peak: "가장 넓은 곳", percTicks: "퍼셉트론의 다섯 방향",
+    curve: "방향에 따른 가장 넓은 길의 폭", peak: "가장 넓은 곳", percTicks: "perceptron의 다섯 방향",
   },
   sv: {
     hint: "멀리 있는 쿠키를 끌어 보자", noLine: "직선 하나로는 가를 수 없다", noLineNote: "이러면 hard margin은 답이 없다. 다음 절의 이야기다",
@@ -40,7 +40,7 @@ export const svmFig = {
     hinge: "hinge", logistic: "logistic", pulling: "선을 당기는 쿠키", weakest: "가장 약한 당김", reset: "처음 자리로",
   },
   dual: {
-    alphas: "쿠키마다의 α", objs: "primal과 dual", primal: "primal", dualName: "dual", gap: "차이", step: "SMO step",
+    alphas: "쿠키별 α", objs: "primal과 dual", primal: "primal", dualName: "dual", gap: "차이", step: "SMO step",
     nonzero: "0이 아닌 α", unit: "개", play: "재생", pause: "멈춤",
   },
   gram: {

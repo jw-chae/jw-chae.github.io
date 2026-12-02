@@ -17,12 +17,12 @@ const oldSections: StudySection[] = [
     id: "closed", num: "01", kicker: "닫힌 head",
     question: "학습 때 정하지 않은 이름은 왜 못 찾나?",
     gist: [
-      "classification head의 마지막 층에서 클래스 하나는 가중치 행렬의 한 행이다. cell의 특징과 그 행을 내적한 값이 그 클래스의 점수다. 행의 수는 학습 때 정한 클래스 수와 같아서, 목록에 없던 이름에는 점수를 낼 행 자체가 없다. 이런 head를 closed-set head, 곧 닫힌 head라 한다.",
+      "classification head의 마지막 layer에서 클래스 하나는 가중치 행렬의 한 행이다. cell의 특징과 그 행을 내적한 값이 그 클래스의 점수다. 행의 수는 학습 때 정한 클래스 수와 같아서, 목록에 없던 이름에는 점수를 낼 행 자체가 없다. 이런 head를 closed-set head, 곧 닫힌 head라 한다.",
       "자판기의 버튼과 같다. 버튼 하나가 클래스 하나이고, 버튼 뒤의 배선이 그 행의 숫자다. 배선은 그 음료를 실제로 팔아 보며, 곧 그 클래스의 box로 학습하며 맞춰졌다. 새 음료를 팔려면 버튼만 붙여서는 안 되고 배선을 다시 깔아야 한다. 비슷한 버튼의 배선을 베끼면 될 것 같지만, 그러면 두 버튼이 늘 같은 음료를 내놓는다.",
     ],
     lead: [
       "DETR 챕터는 이렇게 끝났다. class head는 학습 때 정한 클래스마다 점수 하나를 내고, 쓸 때 \"샴고양이\"를 찾으라고 이름을 새로 주면 head에 그 클래스의 자리가 없다. 이 절은 그 \"자리가 없다\"를 숫자로 본다.",
-      "YOLO 챕터의 그림으로 돌아간다. 가로세로 160픽셀에 샴고양이 한 마리와 컵 하나가 있고 4×4 격자가 덮여 있다. YOLO는 격자의 칸 하나, 곧 grid cell마다 답을 적는다. cell A는 셋째 행 둘째 열로, 고양이의 크림색 가슴과 짙은 앞다리가 들어 있다. head의 분류 갈래 끝에는 1×1 합성곱이 하나 있다. cell마다 따로, 그 cell의 특징 벡터에 같은 가중치 행렬을 곱하는 층이다. cell A에서 이 합성곱이 받는 특징을 숫자 넷으로 줄여 [2, 0, 1, 0]이라 하자. 이 숫자와 아래의 가중치는 모두 설명을 위해 손으로 정했다.",
+      "YOLO 챕터의 그림으로 돌아간다. 가로세로 160픽셀에 샴고양이 한 마리와 컵 하나가 있고 4×4 격자가 덮여 있다. YOLO는 격자의 칸 하나, 곧 grid cell마다 답을 적는다. cell A는 셋째 행 둘째 열로, 고양이의 크림색 가슴과 짙은 앞다리가 들어 있다. head의 분류 갈래 끝에는 1×1 합성곱이 하나 있다. cell마다 따로, 그 cell의 특징 벡터에 같은 가중치 행렬을 곱하는 layer다. cell A에서 이 합성곱이 받는 특징을 숫자 넷으로 줄여 [2, 0, 1, 0]이라 하자. 이 숫자와 아래의 가중치는 모두 설명을 위해 손으로 정했다.",
     ],
     walk: [
       {
@@ -79,7 +79,7 @@ const oldSections: StudySection[] = [
       {
         q: "두 encoder는 무엇을 받고 무엇을 내나?",
         a: [
-          "image encoder는 사진의 픽셀을 받아 벡터 하나를 낸다. 논문은 ResNet과 ViT를 모두 썼다. text encoder는 Transformer다. 글을 토큰으로 자르고, 글 끝에 붙인 [EOS] 토큰 자리의 마지막 층 출력을 그 글의 벡터로 쓴다.",
+          "image encoder는 사진의 픽셀을 받아 벡터 하나를 낸다. 논문은 ResNet과 ViT를 모두 썼다. text encoder는 Transformer다. 글을 토큰으로 자르고, 글 끝에 붙인 [EOS] 토큰 자리의 마지막 layer 출력을 그 글의 벡터로 쓴다.",
           "두 벡터는 길이가 다르다. 그래서 각자 선형 변환 하나를 지나 같은 길이 D로 옮긴 뒤 길이를 1로 맞춘다. 길이가 1인 두 벡터의 내적은 둘 사이 각도의 cosine, 곧 cosine similarity다. 1이면 같은 방향이고 0이면 직각이다. 이 예에서 D는 3이고 벡터는 모두 손으로 정했다. 실제 D는 수백이다.",
         ],
       },
@@ -158,7 +158,7 @@ const oldSections: StudySection[] = [
       {
         q: "이것은 01절의 가중치 행과 무엇이 같은가?",
         a: [
-          "계산의 모양이 같다. 01절의 닫힌 head에서 클래스 하나는 가중치 한 행이었고, 그 행과 cell의 특징을 내적한 값이 점수였다. 여기서도 이름마다 벡터 하나가 있고, 사진의 벡터와 내적한 값이 그 이름의 점수다. CLIP 논문은 이 예측 층을 입력과 가중치의 길이를 1로 맞추고 bias 없이 temperature로 나누는 선형 분류기라고 쓴다. 그리고 text encoder는 그 분류기의 가중치를 글에서 만들어 내는 망이라고 쓴다.",
+          "계산의 모양이 같다. 01절의 닫힌 head에서 클래스 하나는 가중치 한 행이었고, 그 행과 cell의 특징을 내적한 값이 점수였다. 여기서도 이름마다 벡터 하나가 있고, 사진의 벡터와 내적한 값이 그 이름의 점수다. CLIP 논문은 이 예측 layer를 입력과 가중치의 길이를 1로 맞추고 bias 없이 temperature로 나누는 선형 분류기라고 쓴다. 그리고 text encoder는 그 분류기의 가중치를 글에서 만들어 내는 망이라고 쓴다.",
           "다른 것은 행이 어디서 왔는지다. 01절의 행은 고양이 box로 학습한 숫자였다. 여기의 행은 \"A photo of a Siamese cat.\"을 text encoder에 넣어 얻은 숫자다. 샴고양이가 표시된 box도 사진도 없이 행이 생겼다. 이름 목록이 정해지면 행은 한 번만 계산해 두고 모든 사진에 다시 쓴다.",
         ],
       },
@@ -356,7 +356,7 @@ const oldSections: StudySection[] = [
   },
   {
     id: "fusion", num: "07", kicker: "비교 · YOLO-World와 Grounding DINO",
-    question: "이름을 사진의 특징과 미리 섞으면 무엇을 얻고 무엇을 치르나?",
+    question: "이름을 사진의 특징과 미리 섞으면 무엇을 얻고 무엇을 잃나?",
     gist: [
       "YOLO-World는 neck에서 위치마다 특징과 text embedding의 내적으로 gate, 곧 0과 1 사이의 곱하는 값을 만들어 찾는 이름과 닮은 위치의 특징을 키운다. Grounding DINO는 사진 토큰과 글 토큰이 서로를 읽게 하고, 이름과 잘 맞는 위치를 골라 DETR식 query의 출발점으로 쓴다. 둘 다 이름 목록이 사진 쪽 계산을 바꾼다. 이렇게 섞는 것을 vision-language fusion이라 한다.",
       "찾을 물건의 이름을 듣고 방에 들어가는 것과, 방을 다 둘러본 뒤 이름을 듣는 것의 차이다. 먼저 들으면 눈이 그쪽으로 가서 더 잘 찾지만, 찾는 물건이 바뀔 때마다 방을 다시 둘러봐야 한다. YOLOE는 둘러보기를 한 번만 하고 이름은 마지막에 대 본다.",
@@ -369,7 +369,7 @@ const oldSections: StudySection[] = [
         q: "YOLO-World는 이름을 어디에 넣나?",
         a: [
           "2024년 Tianheng Cheng 등이 낸 YOLO-World는 YOLOv8에 CLIP의 text encoder를 붙였다. 이름은 head 앞의 neck에서 이미 사진의 특징을 건드린다. 그 안의 블록은 위치마다 특징을 모든 text embedding과 내적하고, 그 가운데 가장 큰 값에 sigmoid를 씌워 특징에 곱한다. 논문의 이름으로 max-sigmoid attention이다.",
-          "cell A에 해 보자. 이름 목록이 고양이와 컵이면 내적은 3.2와 0이고 큰 쪽은 3.2다. sigmoid를 씌우면 0.961이다. cell A의 특징은 거의 그대로 다음 층으로 간다. 벽뿐인 cell은 0.555배로 줄어든다. 찾는 이름과 닮은 위치는 살리고 아닌 위치는 줄이는 gate다. 목록을 \"컵만\"으로 바꾸면 cell A의 gate는 0.5로 내려간다. 같은 사진, 같은 cell A인데 이름 목록이 사진 쪽 계산을 바꿨다.",
+          "cell A에 해 보자. 이름 목록이 고양이와 컵이면 내적은 3.2와 0이고 큰 쪽은 3.2다. sigmoid를 씌우면 0.961이다. cell A의 특징은 거의 그대로 다음 layer로 간다. 벽뿐인 cell은 0.555배로 줄어든다. 찾는 이름과 닮은 위치는 살리고 아닌 위치는 줄이는 gate다. 목록을 \"컵만\"으로 바꾸면 cell A의 gate는 0.5로 내려간다. 같은 사진, 같은 cell A인데 이름 목록이 사진 쪽 계산을 바꿨다.",
           "그래서 이름 목록이 바뀌면 neck부터 다시 계산해야 한다. YOLO-World는 찾을 이름을 쓰기 전에 정해 두게 하고(prompt-then-detect), 목록이 정해지면 text embedding을 neck의 가중치 안으로 재매개변수화해 text encoder를 떼어 낸다.",
         ],
       },
@@ -392,7 +392,7 @@ const oldSections: StudySection[] = [
     ],
     formula: "\\text{YOLO-World: } X'_l = X_l \\cdot \\delta\\big(\\max_j (X_l W_j^{\\top})\\big)^{\\top}\n\\text{Grounding DINO: } \\mathbf{I}_{N_q} = \\mathrm{Top}_{N_q}\\big(\\mathrm{Max}^{(-1)}(X_I X_T^{\\top})\\big)",
     symbols: [
-      "X_l: neck의 한 층에서 위치마다의 특징. 이 예에서는 cell의 object embedding으로 대신했다",
+      "X_l: neck의 한 layer에서 위치마다의 특징. 이 예에서는 cell의 object embedding으로 대신했다",
       "W_j: j번째 이름의 text embedding",
       "δ: sigmoid. cell A에서 δ(3.2) = 0.961",
       "X_I, X_T: 사진 토큰과 글 토큰. Max는 글 토큰 쪽으로 가장 큰 값을 남긴다",
@@ -413,7 +413,7 @@ export const ovCopy = {
   sections,
   related: {
     title: "이 챕터와 내 연구",
-    text: "YOLOE의 점수는 cell의 벡터와 text embedding의 내적이고, 이름이 정해지면 그 내적 전체가 1×1 합성곱 하나로 접힌다. 메모리 뱅크 이상 탐지에서 patch 특징과 저장된 정상 특징 M개의 거리를 재는 첫 계산도 같은 꼴이다. 두 벡터의 거리를 제곱해 풀면 내적 항이 나오고, patch 하나와 뱅크 전체의 내적은 뱅크를 가중치로 쓰는 출력 M개짜리 1×1 합성곱과 같다. 다른 점은 견주는 상대다. open-vocabulary 검출은 글이 만든 text embedding 몇 개와 견주고, 이상 탐지는 정상 사진에서 모은 patch 벡터 수만 개와 견준다. LRPC가 물체가 있을 법한 위치만 큰 목록과 견준 것도, patch마다 뱅크 전체와 견주는 비용을 어디서 줄일지와 같은 종류의 물음이다. 다만 YOLOE는 버린 위치에서 아무것도 찾지 않으면 되지만, 이상 탐지는 버린 위치에 결함이 있으면 놓친다.",
+    text: "YOLOE의 점수는 cell의 벡터와 text embedding의 내적이고, 이름이 정해지면 그 내적 전체가 1×1 합성곱 하나로 접힌다. memory bank 이상 탐지에서 patch 특징과 저장된 정상 특징 M개의 거리를 재는 첫 계산도 같은 꼴이다. 두 벡터의 거리를 제곱해 풀면 ‖a − b‖² = ‖a‖² − 2 a · b + ‖b‖²로 내적 항이 나오고, patch 하나와 bank 전체의 내적은 bank를 가중치로 쓰는 출력 M개짜리 1×1 합성곱과 같다. 다른 점은 견주는 상대다. open-vocabulary 검출은 글이 만든 text embedding 몇 개와 견주고, 이상 탐지는 정상 사진에서 모은 patch 벡터 수만 개와 견준다. LRPC가 물체가 있을 법한 위치만 큰 목록과 견준 것도, patch마다 bank 전체와 견주는 계산을 어디서 줄일지와 같은 물음이다. 다만 YOLOE는 버린 위치에서 아무것도 찾지 않으면 되지만, 이상 탐지는 버린 위치에 결함이 있으면 놓친다.",
     link: "/anomaly/",
     linkText: "Anomaly detection, visually →",
   },
@@ -440,7 +440,7 @@ export const ovCopy = {
     },
     fusion: {
       mode: "방식", modes: ["YOLO-World gate", "Grounding DINO query"], list: "이름 목록", lists: ["고양이 · 컵", "컵만"],
-      gateTitle: "cell마다의 gate = σ(가장 큰 내적)", dots: "cell A와 이름의 내적", max: "가장 큰 값", gateA: "cell A의 gate", featA: "다음 층으로 가는 cell A의 특징",
+      gateTitle: "cell마다의 gate = σ(가장 큰 내적)", dots: "cell A와 이름의 내적", max: "가장 큰 값", gateA: "cell A의 gate", featA: "다음 layer로 가는 cell A의 특징",
       redo: "목록이 바뀌면 neck부터 다시 계산한다", maxTitle: "cell마다 이름과의 가장 큰 내적", pick: "query로 고른 cell", nq: "이 예는 3개, 논문은 900개", rank: "등",
       redoGd: "목록이 바뀌면 query의 출발점이 바뀐다",
     },

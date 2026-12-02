@@ -9,7 +9,7 @@ const prologue: Prologue = {
     { year: "2018", text: "online softmax. 최댓값과 합을 들고 가며 softmax를 한 번 훑어 계산" },
     { year: "2019", text: "MQA, K와 V의 head를 하나로. Sparse Transformer, 정해 둔 토큰만 읽는 sparse 패턴" },
     { year: "2020", text: "linear attention, 곱하는 순서를 바꿔 표를 없앰. Longformer, BigBird, Linformer" },
-    { year: "2021", text: "Swin Transformer, 층마다 밀리는 window" },
+    { year: "2021", text: "Swin Transformer, layer마다 밀리는 window" },
     { year: "2022", text: "FlashAttention, 표를 GPU 메모리에 쓰지 않는 정확한 attention" },
     { year: "2023", text: "GQA, FlashAttention-2, Mistral의 sliding window, Mamba" },
     { year: "2024", text: "FlashAttention-3. Llama 3이 GQA를 씀" },
@@ -23,10 +23,10 @@ const oldSections: StudySection[] = [
     gist: [
       "attention에서는 토큰마다 자기 Q를 모든 토큰의 K와 내적해 점수를 하나씩 낸다. 토큰이 N개면 점수는 N × N개이고, 이 표가 score table이다. 그림의 가로세로를 두 배로 키우면 토큰은 네 배, 표는 열여섯 배가 된다. \"attention은 N²\"이라는 말이 가리키는 것이 이 표다.",
       "방에 모인 사람 모두가 모든 사람에게 한 번씩 질문하는 회의와 같다. 사람이 토큰이고, 질문 하나가 점수 하나(Q와 K의 내적)이고, 질문을 적은 기록표가 score table이다. 사람이 두 배가 되면 질문은 네 배가 된다.",
-      "흔히 이 표가 계산 시간만 늘린다고 생각한다. 그런데 학습할 때는 시간보다 메모리가 먼저 바닥난다. gradient를 거꾸로 계산하는 backward pass가 이 표를 다시 쓰기 때문에, 모든 층의 표를 그때까지 들고 있어야 한다.",
+      "흔히 이 표가 계산 시간만 늘린다고 생각한다. 그런데 학습할 때는 시간보다 메모리가 먼저 바닥난다. gradient를 거꾸로 계산하는 backward pass가 이 표를 다시 쓰기 때문에, 모든 layer의 표를 그때까지 들고 있어야 한다.",
     ],
     lead: [
-      "토큰 챕터는 Transformer 층 하나의 계산을 두 몫으로 나눴다. 토큰마다 따로 하는 일(Q, K, V를 만드는 행렬 곱과 MLP)은 토큰 수 N에 비례하고, 토큰 사이의 일(score table을 만들고 그 비율로 V를 섞는 일)은 N²에 비례한다. 토큰 벡터의 길이를 d라 하면 뒤의 몫은 N/(N + 6d)이고, 토큰 수가 d의 여섯 배를 넘어야 절반을 넘는다. 그 챕터는 토큰 수를 줄여서 두 몫을 함께 줄였다. 이 챕터는 토큰을 줄일 수 없을 때에서 시작한다.",
+      "토큰 챕터는 Transformer layer 하나의 계산을 두 몫으로 나눴다. 토큰마다 따로 하는 일(Q, K, V를 만드는 행렬 곱과 MLP)은 토큰 수 N에 비례하고, 토큰 사이의 일(score table을 만들고 그 비율로 V를 섞는 일)은 N²에 비례한다. 토큰 벡터의 길이를 d라 하면 뒤의 몫은 N/(N + 6d)이고, 토큰 수가 d의 여섯 배를 넘어야 절반을 넘는다. 그 챕터는 토큰 수를 줄여서 두 몫을 함께 줄였다. 이 챕터는 토큰을 줄일 수 없을 때에서 시작한다.",
       "줄일 수 없는 경우는 흔하다. 고양이의 수염 한 올까지 경계를 그려야 하는 분할 모델은 그림을 작게 넣을 수 없다. 긴 문서는 어느 문장이 답에 필요할지 미리 모른다. 이 챕터는 같은 샴고양이 그림을 점점 크게 넣고, 16 × 16픽셀 patch 하나를 토큰 하나로 삼는다. [CLS] 토큰은 빼고 센다. 그림이 1024픽셀이면 토큰이 4096개다. 실제로 SAM의 이미지 인코더가 1024픽셀 그림을 이렇게 잘라 토큰 4096개를 만든다.",
       "이 챕터가 끝까지 따라가는 것은 눈 patch 하나가 만드는 점수 한 행이다. 눈의 Q를 모든 토큰의 K와 내적한 점수 N개다. 토큰마다 이런 행이 하나씩 있으니 표는 N행 N열이다. 뒤의 방법들은 모두 이 한 행에 무언가를 한다. 저장하지 않거나, 짧게 자르거나, 아예 만들지 않는다. 그때마다 눈이 읽어 오는 것이 그대로인지를 본다.",
     ],
@@ -35,21 +35,21 @@ const oldSections: StudySection[] = [
         q: "그림의 가로세로를 두 배로 키우면 무엇이 몇 배가 되나?",
         a: [
           "가로세로가 두 배면 patch 수가 네 배다. 512픽셀의 토큰 1024개가 1024픽셀에서 4096개가 된다. 눈의 행도 네 배로 길어지고 행의 수도 네 배이니 표는 열여섯 배다. 토큰마다 하는 일은 네 배, 토큰 사이의 일은 열여섯 배로 는다.",
-          "ViT-B로 세면 층의 계산 가운데 토큰 사이의 몫이 512픽셀에서 18.2%, 1024픽셀에서 47.1%, 2048픽셀에서 78.0%다. 1024픽셀은 문턱인 6d 바로 앞이고 2048픽셀은 문턱을 훌쩍 넘었다. 여기서부터 층의 계산은 대부분 표를 만들고 그 비율로 V를 섞는 일이다.",
+          "ViT-B로 세면 layer의 계산 가운데 토큰 사이의 몫이 512픽셀에서 18.2%, 1024픽셀에서 47.1%, 2048픽셀에서 78.0%다. 1024픽셀은 문턱인 6d 바로 앞이고 2048픽셀은 문턱을 훌쩍 넘었다. 여기서부터 layer의 계산은 대부분 표를 만들고 그 비율로 V를 섞는 일이다.",
         ],
       },
       {
         q: "계산 말고 메모리는 어떤가? 표 하나는 몇 바이트인가?",
         a: [
-          "표의 원소 하나는 숫자 하나이고, 16비트로 적으면 2바이트다. 1024픽셀에서 표 하나는 32MB다. 표는 head마다 하나이고 ViT-B는 head가 12개라서 층 하나에 384MB다.",
-          "견줄 것을 놓아 보자. 같은 층을 나오는 토큰 벡터 전체가 6MB다. 표가 그 64배다. 토큰이 늘수록 표는 토큰 벡터보다 빨리 커진다.",
+          "표의 원소 하나는 숫자 하나이고, 16비트로 적으면 2바이트다. 1024픽셀에서 표 하나는 32MB다. 표는 head마다 하나이고 ViT-B는 head가 12개라서 layer 하나에 384MB다.",
+          "견줄 것을 놓아 보자. 같은 layer를 나오는 토큰 벡터 전체가 6MB다. 표가 그 64배다. 토큰이 늘수록 표는 토큰 벡터보다 빨리 커진다.",
         ],
       },
       {
         q: "추론할 때와 학습할 때 들고 있어야 하는 표가 다른가?",
         a: [
-          "추론할 때는 쓰고 나면 버린다. 층 하나의 표로 V를 섞고 나면 다음 층에는 섞은 결과만 넘어간다. 한 번에 들고 있는 것은 많아야 층 하나의 표다.",
-          "학습할 때는 버릴 수 없다. backward pass에서 score를 softmax에 넣은 표, 곧 attention weight 표 P가 다시 쓰이기 때문이다. V에 대한 gradient도 점수에 대한 gradient도 P로 계산한다. 그래서 forward pass 동안 모든 층의 P를 남겨 둔다. ViT-B의 모든 층을 합하면 1024픽셀 그림 한 장에 4.5GB이고, 여러 장을 한 batch로 학습하면 그 배수다. 2048픽셀이면 한 장에 72GB다. 시간보다 메모리가 먼저 바닥난다.",
+          "추론할 때는 쓰고 나면 버린다. layer 하나의 표로 V를 섞고 나면 다음 layer에는 섞은 결과만 넘어간다. 한 번에 들고 있는 것은 많아야 layer 하나의 표다.",
+          "학습할 때는 버릴 수 없다. backward pass에서 score를 softmax에 넣은 표, 곧 attention weight 표 P가 다시 쓰이기 때문이다. V에 대한 gradient도 점수에 대한 gradient도 P로 계산한다. 그래서 forward pass 동안 모든 layer의 P를 남겨 둔다. ViT-B의 모든 layer를 합하면 1024픽셀 그림 한 장에 4.5GB이고, 여러 장을 한 batch로 학습하면 그 배수다. 2048픽셀이면 한 장에 72GB다. 시간보다 메모리가 먼저 바닥난다.",
         ],
       },
       {
@@ -64,12 +64,12 @@ const oldSections: StudySection[] = [
     symbols: [
       "N: 토큰 수. 눈의 행의 길이이기도 하다",
       "h: head 수. 표는 head마다 하나다",
-      "d: 토큰 벡터의 길이. hN/d는 층 하나의 표가 토큰 벡터의 몇 배인지다",
-      "L: 층 수. 학습은 모든 층의 P를 backward pass까지 남긴다",
+      "d: 토큰 벡터의 길이. hN/d는 layer 하나의 표가 토큰 벡터의 몇 배인지다",
+      "L: layer 수. 학습은 모든 layer의 P를 backward pass까지 남긴다",
       "2 bytes: 16비트로 적은 숫자 하나",
     ],
-    takeaway: "그림의 가로세로를 두 배로 키우면 score table은 열여섯 배가 된다. ViT-B에서 1024픽셀부터는 계산의 절반 가까이가 표이고, 학습할 때는 모든 층의 표를 backward pass까지 들고 있어야 해서 메모리가 먼저 바닥난다.",
-    see: "그림 크기를 64픽셀에서 2048픽셀까지 바꿔 보라. 왼쪽 고양이 위의 격자가 16픽셀 patch이고 파란 칸이 눈 patch다. 그림이 커지면 눈 patch가 작아져 동그라미로 둘렀고, 격자가 너무 촘촘해지면 그리지 않았다. 오른쪽 숫자는 토큰 수, 눈의 행의 길이, 표의 원소 수와 한 단계 작은 그림에 견준 배수다. 아래 첫 막대는 층의 계산 가운데 토큰 사이의 몫이다. 그 아래 막대들이 바이트다. 토큰 벡터, 표 하나, 층 하나의 표 12개이고, \"학습\"을 고르면 12층의 P를 모두 남긴 크기가 더해진다. 막대 길이는 그때 가장 큰 막대에 맞췄다. 바이트는 숫자 하나를 16비트로, 1MB를 2²⁰바이트로 셌다.",
+    takeaway: "그림의 가로세로를 두 배로 키우면 score table은 열여섯 배가 된다. ViT-B에서 1024픽셀부터는 계산의 절반 가까이가 표이고, 학습할 때는 모든 layer의 표를 backward pass까지 들고 있어야 해서 메모리가 먼저 바닥난다.",
+    see: "그림 크기를 64픽셀에서 2048픽셀까지 바꿔 보라. 왼쪽 고양이 위의 격자가 16픽셀 patch이고 파란 칸이 눈 patch다. 그림이 커지면 눈 patch가 작아져 동그라미로 둘렀고, 격자가 너무 촘촘해지면 그리지 않았다. 오른쪽 숫자는 토큰 수, 눈의 행의 길이, 표의 원소 수와 한 단계 작은 그림에 견준 배수다. 아래 첫 막대는 layer의 계산 가운데 토큰 사이의 몫이다. 그 아래 막대들이 바이트다. 토큰 벡터, 표 하나, layer 하나의 표 12개이고, \"학습\"을 고르면 12layer의 P를 모두 남긴 크기가 더해진다. 막대 길이는 그때 가장 큰 막대에 맞췄다. 바이트는 숫자 하나를 16비트로, 1MB를 2²⁰바이트로 셌다.",
     bridge: "학습에서 표를 들고 있는 이유는 backward pass가 P를 쓰기 때문이었다. 그런데 forward pass에서도 표 전체가 한꺼번에 있어야 하나? softmax는 행 전체의 합으로 나누니 행을 다 펼쳐야 할 것 같다. 정말 그런가?",
   },
   {
@@ -136,7 +136,7 @@ const oldSections: StudySection[] = [
       "tile마다 softmax를 끝낼 수 있는 것은 02절의 online softmax 덕분이다. running max와 running sum이 있으면 늦게 온 큰 점수도 곱 하나로 고쳐서 답이 정확히 같다. backward pass에 쓸 표는 저장하지 않고 다시 계산한다(recomputation).",
     ],
     lead: [
-      "효율 챕터의 말을 먼저 가져온다. 층 하나의 시간은 두 시간 가운데 긴 쪽이다. 계산 시간은 FLOPs를 장치의 계산 속도로 나눈 것이고, 메모리 I/O 시간은 memory traffic을 메모리 대역폭으로 나눈 것이다. 계산이 길면 compute-bound, 메모리 I/O가 길면 memory-bound다. 이 절도 그 챕터가 설명을 위해 손으로 정한 장치를 쓴다. 계산 속도는 초당 FLOP 4조 개, 메모리 대역폭은 초당 400억 바이트다. 어느 실제 GPU의 값도 아니다.",
+      "효율 챕터의 말을 먼저 가져온다. layer 하나의 시간은 두 시간 가운데 긴 쪽이다. 계산 시간은 FLOPs를 장치의 계산 속도로 나눈 것이고, 메모리 I/O 시간은 memory traffic을 메모리 대역폭으로 나눈 것이다. 계산이 길면 compute-bound, 메모리 I/O가 길면 memory-bound다. 이 절도 그 챕터가 설명을 위해 손으로 정한 장치를 쓴다. 계산 속도는 초당 FLOP 4조 개, 메모리 대역폭은 초당 400억 바이트다. 어느 실제 GPU의 값도 아니다.",
       "2022년 Stanford의 Dao 등이 낸 FlashAttention은 02절의 online softmax를 GPU 위에서 한다. 논문 제목에 성격이 적혀 있다. 정확한 attention이고, 메모리를 읽고 쓰는 양(IO)을 따진다. 따라갈 것은 1024픽셀 고양이를 읽는 head 하나다. 토큰이 4096개이고 head 하나의 벡터 길이는 64다. 눈의 행은 이 head의 행 가운데 하나다.",
     ],
     walk: [
@@ -171,7 +171,7 @@ const oldSections: StudySection[] = [
       {
         q: "학습할 때 backward pass에 필요한 P는 어디서 오나?",
         a: [
-          "다시 계산한다. 이것이 recomputation이다. forward pass에서는 행마다 m과 ℓ 두 숫자만 남긴다. backward pass에서 Q, K, V tile을 다시 SRAM에 들여 S와 P를 그 자리에서 다시 만든다. m과 ℓ이 있으니 행 전체를 다시 볼 필요 없이 tile마다 정확한 P가 나온다. 남겨 두는 양이 head 하나에 32MB에서 32KB로 준다. ViT-B 12층 전체로는 그림 한 장에 4.5GB가 4.5MB가 된다.",
+          "다시 계산한다. 이것이 recomputation이다. forward pass에서는 행마다 m과 ℓ 두 숫자만 남긴다. backward pass에서 Q, K, V tile을 다시 SRAM에 들여 S와 P를 그 자리에서 다시 만든다. m과 ℓ이 있으니 행 전체를 다시 볼 필요 없이 tile마다 정확한 P가 나온다. 남겨 두는 양이 head 하나에 32MB에서 32KB로 준다. ViT-B 12layer 전체로는 그림 한 장에 4.5GB가 4.5MB가 된다.",
           "계산은 오히려 는다. 논문이 GPT-2 medium의 attention을 A100 GPU에서 forward와 backward까지 잰 값이 있다(sequence length 1024). FLOP은 보통의 구현이 66.6G, FlashAttention이 75.2G로 다시 계산한 만큼 많다. 그런데 HBM을 읽고 쓴 양은 40.3GB에서 4.4GB로, 시간은 41.7ms에서 7.3ms로 줄었다. 손으로 정한 장치에서 센 것과 같은 방향이다.",
         ],
       },
@@ -179,7 +179,7 @@ const oldSections: StudySection[] = [
         q: "FlashAttention이 줄이지 않는 것은 무엇인가?",
         a: [
           "곱셈의 수다. 표는 여전히 원소마다 계산한다. compute-bound가 된 뒤로는 tile을 바꿔서 더 빨라질 길이 없다. 2048픽셀이면 head 하나에 계산만 17.2ms다.",
-          "짧은 입력에서는 얻을 것도 적다. 224픽셀 사진이면 표가 작고 층 계산의 4.1%뿐이다. 다음 절부터는 계산 자체를 줄인다. 그 대신 답이 달라진다.",
+          "짧은 입력에서는 얻을 것도 적다. 224픽셀 사진이면 표가 작고 layer 계산의 4.1%뿐이다. 다음 절부터는 계산 자체를 줄인다. 그 대신 답이 달라진다.",
         ],
       },
     ],
@@ -199,13 +199,13 @@ const oldSections: StudySection[] = [
     id: "window", num: "04", kicker: "window attention",
     question: "가까운 토큰만 보면 무엇을 아끼고 무엇을 잃나?",
     gist: [
-      "토큰마다 가까운 몇 개만 읽게 하는 것이 window attention이다. 점수가 N × N개에서 N × w개(w는 window 안의 토큰 수)로 준다. 대표인 Swin Transformer는 그림을 겹치지 않는 window로 나누고, 층마다 window를 반만큼 밀어(shifted window) 이웃 window와도 정보를 섞는다.",
-      "큰 회사가 전체 회의 대신 부서 회의만 여는 것과 같다. 사람이 토큰, 부서가 window, 부서 회의가 window 안의 attention이다. 회의 비용은 회사 크기에 비례할 뿐이다. 대신 다른 부서 소식은 부서를 다시 짠 다음 회의(shifted window)에서야 한 부서씩 건너가고, 회의를 연 횟수가 층 수다.",
-      "흔히 window를 쓰면 먼 곳을 영영 못 본다고 생각한다. 실제로는 층을 거듭하며 번져서 닿는다. 다만 그림이 크면 닿기 전에 층이 바닥날 수 있다.",
+      "토큰마다 가까운 몇 개만 읽게 하는 것이 window attention이다. 점수가 N × N개에서 N × w개(w는 window 안의 토큰 수)로 준다. 대표인 Swin Transformer는 그림을 겹치지 않는 window로 나누고, layer마다 window를 반만큼 밀어(shifted window) 이웃 window와도 정보를 섞는다.",
+      "큰 회사가 전체 회의 대신 부서 회의만 여는 것과 같다. 사람이 토큰, 부서가 window, 부서 회의가 window 안의 attention이다. 회의 비용은 회사 크기에 비례할 뿐이다. 대신 다른 부서 소식은 부서를 다시 짠 다음 회의(shifted window)에서야 한 부서씩 건너가고, 회의를 연 횟수가 layer 수다.",
+      "흔히 window를 쓰면 먼 곳을 영영 못 본다고 생각한다. 실제로는 layer를 거듭하며 번져서 닿는다. 다만 그림이 크면 닿기 전에 layer가 바닥날 수 있다.",
     ],
     lead: [
       "그림에서는 가까운 조각끼리 관계가 많다. 눈의 테두리와 눈 옆의 갈색 털은 바로 옆 patch에 있다. 그렇다면 눈의 행을 이웃 몇 개로 자르자.",
-      "이 절은 고양이를 256픽셀로 넣어 16 × 16개의 토큰으로 놓는다. 눈은 위에서 다섯째 줄, 왼쪽에서 열째 칸에 있고, 꼬리 끝은 열다섯째 줄 다섯째 칸에 있다. 따라갈 질문은 하나다. 눈에서 나온 정보가 몇 층 만에 꼬리 끝 토큰에 닿나. 어떤 토큰이 한 층에서 그 정보를 가진 토큰을 읽으면 정보가 닿은 것으로 센다.",
+      "이 절은 고양이를 256픽셀로 넣어 16 × 16개의 토큰으로 놓는다. 눈은 위에서 다섯째 줄, 왼쪽에서 열째 칸에 있고, 꼬리 끝은 열다섯째 줄 다섯째 칸에 있다. 따라갈 질문은 하나다. 눈에서 나온 정보가 몇 layer 만에 꼬리 끝 토큰에 닿나. 어떤 토큰이 한 layer에서 그 정보를 가진 토큰을 읽으면 정보가 닿은 것으로 센다.",
     ],
     walk: [
       {
@@ -213,41 +213,41 @@ const oldSections: StudySection[] = [
         a: [
           "토큰마다 w개만 읽으면 표는 N행 w열이다. 점수가 N²에서 N·w로 준다. w를 고정하면 토큰 수에 비례한다.",
           "2021년 Microsoft Research Asia의 Liu 등이 낸 Swin Transformer는 그림을 한 변이 patch M개인 window로 겹치지 않게 나누고 window 안에서만 attention을 한다. 논문은 두 방식의 계산을 아래 식처럼 적었다. hw가 토큰 수, C가 벡터 길이다. 앞의 항은 토큰마다 하는 행렬 곱이라 두 방식이 같고, 토큰 사이의 몫인 뒤의 항만 (hw)²에서 M²·hw로 바뀐다. 논문의 기본 M은 7이다.",
-          "그림의 \"window\"는 4 × 4 window다. 눈은 자기 window의 토큰 16개만 읽는다. 한 층의 점수가 모든 쌍을 읽을 때의 16분의 1이 된다.",
+          "그림의 \"window\"는 4 × 4 window다. 눈은 자기 window의 토큰 16개만 읽는다. 한 layer의 점수가 모든 쌍을 읽을 때의 16분의 1이 된다.",
         ],
       },
       {
         q: "window 안에서만 읽으면 눈의 정보는 꼬리까지 가나?",
         a: [
-          "층을 올려 보라. 아무리 쌓아도 눈의 정보는 자기 window를 벗어나지 않는다. window 안의 토큰은 window 안만 읽고, 밖의 토큰은 이 window를 읽지 않는다. window들이 서로 이어지지 않은 섬이다.",
-          "Swin은 층마다 window의 자리를 번갈아 바꾼다. 둘째 층의 window는 첫째 층의 window를 가로세로로 반 window씩 민 것이다. 이것이 shifted window다. \"shifted window\"를 고르면 둘째 층에서 눈의 정보가 이웃 window로 번져 토큰 64개에 닿고, 다섯째 층에서 꼬리 끝에 닿는다.",
+          "layer를 올려 보라. 아무리 쌓아도 눈의 정보는 자기 window를 벗어나지 않는다. window 안의 토큰은 window 안만 읽고, 밖의 토큰은 이 window를 읽지 않는다. window들이 서로 이어지지 않은 섬이다.",
+          "Swin은 layer마다 window의 자리를 번갈아 바꾼다. 둘째 layer의 window는 첫째 layer의 window를 가로세로로 반 window씩 민 것이다. 이것이 shifted window다. \"shifted window\"를 고르면 둘째 layer에서 눈의 정보가 이웃 window로 번져 토큰 64개에 닿고, 다섯째 layer에서 꼬리 끝에 닿는다.",
         ],
       },
       {
         q: "window가 토큰마다 따로 있으면 무엇이 다른가?",
         a: [
-          "2020년의 Longformer는 토큰마다 자기를 가운데 둔 window를 읽게 했다. 이것을 sliding window라 한다. window가 토큰을 따라 움직이니 경계가 없다. 그림의 \"sliding window\"는 이것을 평면에 옮겨 자기를 가운데 둔 5 × 5를 읽게 했다. 눈의 정보는 층마다 두 patch씩 넓어지고, 눈과 꼬리 끝은 가로세로 가운데 먼 쪽으로 열 patch 떨어져 있으니 역시 다섯째 층에서 닿는다.",
+          "2020년의 Longformer는 토큰마다 자기를 가운데 둔 window를 읽게 했다. 이것을 sliding window라 한다. window가 토큰을 따라 움직이니 경계가 없다. 그림의 \"sliding window\"는 이것을 평면에 옮겨 자기를 가운데 둔 5 × 5를 읽게 했다. 눈의 정보는 layer마다 두 patch씩 넓어지고, 눈과 꼬리 끝은 가로세로 가운데 먼 쪽으로 열 patch 떨어져 있으니 역시 다섯째 layer에서 닿는다.",
           "2023년의 Mistral 7B는 같은 sliding window를 LLM에 썼다. 토큰마다 앞쪽 4096개만 읽는다. 06절에서 다시 본다.",
         ],
       },
       {
-        q: "그림이 커지면 몇 층이 필요한가?",
+        q: "그림이 커지면 몇 layer가 필요한가?",
         a: [
-          "1024픽셀이면 64 × 64 토큰이고 눈과 꼬리 끝이 42 patch 떨어진다. 5 × 5 sliding window로는 21층, 7 × 7로도 14층이 필요하다. ViT-B는 12층뿐이다. 눈의 정보가 꼬리에 닿기 전에 모델이 끝난다.",
-          "그래서 실제 모델은 window만 쓰지 않는다. SAM의 이미지 인코더는 14 × 14 window attention을 쓰고, 그 사이에 모든 토큰을 읽는 층 네 개를 고르게 끼웠다. Swin은 단계가 바뀔 때마다 이웃한 2 × 2 patch를 하나로 합쳐(patch merging) 토큰을 4분의 1로 줄인다. 그러면 뒤 단계의 window 하나가 그림의 더 넓은 곳을 덮는다.",
+          "1024픽셀이면 64 × 64 토큰이고 눈과 꼬리 끝이 42 patch 떨어진다. 5 × 5 sliding window로는 21layer, 7 × 7로도 14layer가 필요하다. ViT-B는 12층뿐이다. 눈의 정보가 꼬리에 닿기 전에 모델이 끝난다.",
+          "그래서 실제 모델은 window만 쓰지 않는다. SAM의 이미지 인코더는 14 × 14 window attention을 쓰고, 그 사이에 모든 토큰을 읽는 layer 네 개를 고르게 끼웠다. Swin은 단계가 바뀔 때마다 이웃한 2 × 2 patch를 하나로 합쳐(patch merging) 토큰을 4분의 1로 줄인다. 그러면 뒤 단계의 window 하나가 그림의 더 넓은 곳을 덮는다.",
         ],
       },
       {
         q: "window에 먼 토큰 몇 개를 더 읽게 하면 어떤가?",
         a: [
-          "이 길을 간 것이 sparse attention 패턴들이다. Longformer는 sliding window에 global attention을 더했다. 분류의 [CLS]처럼 정해 둔 몇 토큰은 모든 토큰을 읽고 모든 토큰이 그 토큰을 읽는다. 그러면 어떤 두 토큰이든 그 토큰을 거쳐 두 층 만에 이어진다. 대신 그림의 모든 먼 정보가 벡터 몇 개를 지나가야 한다.",
-          "2020년 Google의 BigBird는 여기에 토큰마다 무작위로 고른 몇 개(random attention)를 더해, 한 곳으로 몰리지 않는 지름길을 여럿 만들었다. 대가는 어느 쌍을 이을지가 내용을 보기 전에 정해진다는 것이다. BigBird 논문도 이런 패턴으로는 벡터마다 가장 먼 벡터를 찾는 일 같은 문제에 거의 토큰 수만큼의 층이 필요하다고 증명했다.",
+          "이 길을 간 것이 sparse attention 패턴들이다. Longformer는 sliding window에 global attention을 더했다. 분류의 [CLS]처럼 정해 둔 몇 토큰은 모든 토큰을 읽고 모든 토큰이 그 토큰을 읽는다. 그러면 어떤 두 토큰이든 그 토큰을 거쳐 두 layer 만에 이어진다. 대신 그림의 모든 먼 정보가 벡터 몇 개를 지나가야 한다.",
+          "2020년 Google의 BigBird는 여기에 토큰마다 무작위로 고른 몇 개(random attention)를 더해, 한 곳으로 몰리지 않는 지름길을 여럿 만들었다. 대가는 어느 쌍을 이을지가 내용을 보기 전에 정해진다는 것이다. BigBird 논문도 이런 패턴으로는 벡터마다 가장 먼 벡터를 찾는 일 같은 문제에 거의 토큰 수만큼의 layer가 필요하다고 증명했다.",
         ],
       },
       {
         q: "window가 잃는 것은 무엇인가?",
         a: [
-          "먼 두 토큰이 같은 층에서 직접 비교되지 않는다. 눈과 꼬리가 같은 고양이의 것인지 따지는 일은 여러 층을 거쳐 전달된 요약끼리만 할 수 있다. 전달되는 동안 눈의 정보는 지나는 토큰들의 정보와 섞인다.",
+          "먼 두 토큰이 같은 layer에서 직접 비교되지 않는다. 눈과 꼬리가 같은 고양이의 것인지 따지는 일은 여러 layer를 거쳐 전달된 요약끼리만 할 수 있다. 전달되는 동안 눈의 정보는 지나는 토큰들의 정보와 섞인다.",
           "그리고 이것은 다른 모델이다. 모든 토큰을 읽도록 학습된 ViT에 window를 끼우면 학습 때와 다른 계산을 하게 된다. Swin은 처음부터 window로 학습했고, Longformer는 RoBERTa에서 출발해 window로 사전학습을 더 했다.",
         ],
       },
@@ -257,11 +257,11 @@ const oldSections: StudySection[] = [
       "hw: 토큰 수",
       "C: 토큰 벡터의 길이",
       "M: Swin window의 한 변. 그림에서 4, 논문의 기본값 7",
-      "r: sliding window가 한 층에 넓히는 patch 수. 5 × 5 window에서 2",
+      "r: sliding window가 한 layer에 넓히는 patch 수. 5 × 5 window에서 2",
       "gap: 눈과 꼬리 끝 사이의 patch 수. 가로세로 가운데 먼 쪽이다. 그림에서 10, 1024픽셀에서 42",
     ],
-    takeaway: "window attention은 토큰마다 가까운 w개만 읽어 표를 N·w로 줄인다. 대신 먼 토큰의 정보는 층마다 window 하나만큼씩만 건너가므로, 그림이 클수록 눈과 꼬리가 만나는 데 더 많은 층이 든다. 먼 토큰 몇 개를 더하는 sparse 패턴은 길을 줄이지만 어느 쌍을 이을지를 미리 정해 둔다.",
-    see: "window의 종류를 고르고 층을 1부터 올려 보라. 고양이 위의 파란 칸이 그 층까지 눈의 정보가 닿은 토큰이고, 주황 테두리가 그 층의 window다. 눈은 초록 테두리, 꼬리 끝은 빨간 테두리이고 정보가 닿으면 초록으로 바뀐다. \"window\"는 몇 층을 올려도 눈의 window 안에 머문다. \"shifted window\"는 짝수 층마다 window가 두 patch씩 밀리고 5층에서 꼬리에 닿는다. \"sliding window\"는 눈의 window만 그렸고, 층마다 두 patch씩 번져 역시 5층에서 닿는다. 숫자 넷은 눈이 한 층에 읽는 토큰 수, 한 층의 점수 수와 모든 쌍의 수, 정보가 닿은 토큰 수, 꼬리 끝에 닿은 층이다. patch의 자리는 그림을 16픽셀 격자로 자른 것이다.",
+    takeaway: "window attention은 토큰마다 가까운 w개만 읽어 표를 N·w로 줄인다. 대신 먼 토큰의 정보는 layer마다 window 하나만큼씩만 건너가므로, 그림이 클수록 눈과 꼬리가 만나는 데 더 많은 layer가 든다. 먼 토큰 몇 개를 더하는 sparse 패턴은 길을 줄이지만 어느 쌍을 이을지를 미리 정해 둔다.",
+    see: "window의 종류를 고르고 layer를 1부터 올려 보라. 고양이 위의 파란 칸이 그 layer까지 눈의 정보가 닿은 토큰이고, 주황 테두리가 그 layer의 window다. 눈은 초록 테두리, 꼬리 끝은 빨간 테두리이고 정보가 닿으면 초록으로 바뀐다. \"window\"는 몇 layer를 올려도 눈의 window 안에 머문다. \"shifted window\"는 짝수 layer마다 window가 두 patch씩 밀리고 5layer에서 꼬리에 닿는다. \"sliding window\"는 눈의 window만 그렸고, layer마다 두 patch씩 번져 역시 5layer에서 닿는다. 숫자 넷은 눈이 한 layer에 읽는 토큰 수, 한 layer의 점수 수와 모든 쌍의 수, 정보가 닿은 토큰 수, 꼬리 끝에 닿은 layer다. patch의 자리는 그림을 16픽셀 격자로 자른 것이다.",
     bridge: "window와 sparse 패턴은 행의 일부를 골라 남겼다. 남긴 점수는 원래 그대로다. 행 전체를 지키면서 표를 만들지 않는 길은 없나? 행렬 곱은 묶는 순서를 바꿔도 답이 같다.",
   },
   {
@@ -341,21 +341,21 @@ const oldSections: StudySection[] = [
       "질문자 여럿이 각자 다른 질문을 들고 책장을 훑는다고 하자. 질문자가 Q head, 책장이 K, V head, 책장을 가져오는 일이 cache 읽기다. 원래는 질문자마다 전용 책장이 있어 step마다 책장을 질문자 수만큼 가져왔다. MQA는 모두가 책장 하나를 같이 읽게 했고, GQA는 질문자 몇 명씩 group을 지어 group마다 책장 하나를 쓰게 했다. 가져올 책장이 준 만큼 step이 빨라지고 곱셈의 수는 그대로다. 질문은 여전히 각자 다르니 읽는 비율도 head마다 다르다.",
     ],
     lead: [
-      "KV cache를 먼저 다시 적는다. 답을 한 토큰씩 쓸 때 층마다 앞쪽 토큰들의 K와 V를 적어 두면, 새 토큰은 자기 Q, K, V만 새로 만들고 앞쪽은 적어 둔 것을 읽으면 된다. Transformer 챕터와 토큰 챕터에서 본 그 기록이다. 눈의 행으로 말하면 이제 행은 하나뿐이고, 그 행의 길이가 지금까지의 토큰 수 n이다.",
-      "이 절은 고양이 그림을 받은 LLM이 \"고양이 눈은 무슨 색인가?\"에 긴 답을 쓰는 장면에서 센다. 모델은 Llama 2 7B의 모양을 쓴다. 32층, Q head 32개, head 하나의 벡터 길이 128이다.",
+      "KV cache를 먼저 다시 적는다. 답을 한 토큰씩 쓸 때 layer마다 앞쪽 토큰들의 K와 V를 적어 두면, 새 토큰은 자기 Q, K, V만 새로 만들고 앞쪽은 적어 둔 것을 읽으면 된다. Transformer 챕터와 토큰 챕터에서 본 그 기록이다. 눈의 행으로 말하면 이제 행은 하나뿐이고, 그 행의 길이가 지금까지의 토큰 수 n이다.",
+      "이 절은 고양이 그림을 받은 LLM이 \"고양이 눈은 무슨 색인가?\"에 긴 답을 쓰는 장면에서 센다. 모델은 Llama 2 7B의 모양을 쓴다. 32layer, Q head 32개, head 하나의 벡터 길이 128이다.",
     ],
     walk: [
       {
         q: "토큰 하나를 쓰는 step에서 계산과 메모리 I/O는 각각 얼마인가?",
         a: [
-          "head 하나, 층 하나에서 새 Q 하나를 K n개와 내적하고 V n개를 섞는다. 그동안 K와 V를 n개씩 HBM에서 읽는다. 읽어 온 숫자 하나(16비트라 2바이트)로 곱셈-덧셈을 한 번(FLOP 2개) 하니, FLOP의 수와 바이트의 수가 같다. arithmetic intensity가 1이다.",
+          "head 하나, layer 하나에서 새 Q 하나를 K n개와 내적하고 V n개를 섞는다. 그동안 K와 V를 n개씩 HBM에서 읽는다. 읽어 온 숫자 하나(16비트라 2바이트)로 곱셈-덧셈을 한 번(FLOP 2개) 하니, FLOP의 수와 바이트의 수가 같다. arithmetic intensity가 1이다.",
           "손으로 정한 장치의 ridge point는 100이다. 1은 그보다 훨씬 작다. step의 시간은 cache를 읽는 시간이다. 2019년 Google의 Shazeer가 이것을 짚었다. 한 토큰씩 하는 추론이 느린 것은 큰 K와 V를 매번 다시 읽는 메모리 대역폭 때문이라는 것이다.",
         ],
       },
       {
         q: "Llama 2 7B의 cache는 얼마이고, step 하나는 얼마나 걸리나?",
         a: [
-          "토큰 하나의 K와 V가 모든 층과 head를 합쳐 16비트로 512KB다. 학습한 길이 4096토큰을 다 채우면 cache가 2GB다.",
+          "토큰 하나의 K와 V가 모든 layer와 head를 합쳐 16비트로 512KB다. 학습한 길이 4096토큰을 다 채우면 cache가 2GB다.",
           "손으로 정한 장치는 step마다 이것을 다 읽는 데 53.7ms를 쓴다. 답 한 토큰마다 그만큼 걸린다. 곱셈은 그 시간의 극히 일부만 쓴다.",
         ],
       },
@@ -378,7 +378,7 @@ const oldSections: StudySection[] = [
         q: "Mistral 7B는 무엇이 다른가?",
         a: [
           "GQA에 04절의 sliding window를 더했다. K, V head가 8개이고 토큰마다 앞쪽 4096개만 읽는다. 그보다 앞의 K와 V는 다시 읽을 일이 없으니 cache를 window 크기의 고리로 만들어 덮어쓴다. 논문은 이것을 rolling buffer cache라 불렀다. 입력이 아무리 길어져도 cache가 512MB에서 멈춘다. 논문은 32K 토큰에서 cache 메모리가 8분의 1이 된다고 썼다.",
-          "그림에서 context 길이를 올려 보라. 다른 모델은 길이에 비례해 cache가 커지고 Mistral만 4K에서 평평해진다. 대신 window보다 앞의 내용은 층을 거쳐 전달된 것만 남는다.",
+          "그림에서 context 길이를 올려 보라. 다른 모델은 길이에 비례해 cache가 커지고 Mistral만 4K에서 평평해진다. 대신 window보다 앞의 내용은 layer를 거쳐 전달된 것만 남는다.",
         ],
       },
       {
@@ -391,7 +391,7 @@ const oldSections: StudySection[] = [
     ],
     formula: "\\text{KV bytes per token} = 2 \\times L \\times H_{kv} \\times d_h \\times 2\n\\text{intensity of one step} = \\frac{4\\,H_q\\, n\\, d_h}{4\\,H_{kv}\\, n\\, d_h} = \\frac{H_q}{H_{kv}}",
     symbols: [
-      "L: 층 수",
+      "L: layer 수",
       "H_q: Q head 수",
       "H_kv: K, V head 수. Q head와 같으면 multi-head, 하나면 MQA, 그 사이면 GQA",
       "d_h: head 하나의 벡터 길이",
@@ -409,29 +409,29 @@ const oldSections: StudySection[] = [
       "의사가 증상을 먼저 재고 약을 고르는 것과 같다. 증상은 셋이다. 계산의 대부분이 표인가, 학습 때 남기는 표가 메모리를 넘치는가, step마다 cache를 읽는 데 시간이 드는가. 약마다 부작용도 다르다. 답이 그대로인 것은 FlashAttention뿐이고, window는 먼 쌍을, linear attention은 날카로움을, GQA는 head마다 다른 K와 V를 내준다.",
     ],
     lead: [
-      "같은 고양이로 상황 넷을 놓는다. 224픽셀 사진 한 장을 ViT-B로 추론하는 경우, 1024픽셀 고양이로 ViT-B를 학습하는 경우, 2048픽셀로 학습하는 경우, 그리고 LLM이 32K 토큰 길이까지 답을 쓰는 경우다. 앞의 셋은 ViT-B의 층으로, 마지막은 Llama 2 7B의 모양으로 센다.",
+      "같은 고양이로 상황 넷을 놓는다. 224픽셀 사진 한 장을 ViT-B로 추론하는 경우, 1024픽셀 고양이로 ViT-B를 학습하는 경우, 2048픽셀로 학습하는 경우, 그리고 LLM이 32K 토큰 길이까지 답을 쓰는 경우다. 앞의 셋은 ViT-B의 layer로, 마지막은 Llama 2 7B의 모양으로 센다.",
       "비교할 방법은 여섯이다. 앞에서 깊게 본 넷은 FlashAttention, 7 × 7 window, linear attention, GQA다. 나머지 둘은 짧게 짚은 이웃이다. \"행과 열\"은 2019년 OpenAI의 Sparse Transformer가 쓴 sparse 패턴으로, 토큰마다 그림 격자에서 자기와 같은 가로줄과 같은 세로줄의 토큰만 읽는다. 그림 같은 격자라면 두 층이면 어느 토큰이든 닿는다. \"Linformer\"는 05절 끝에서 본 대로 K와 V를 k개로 섞어 줄이는 방법이고, 여기서는 k = 256이다.",
     ],
     walk: [
       {
         q: "224픽셀 사진 한 장에서는 무엇이 도움이 되나?",
         a: [
-          "거의 없다. 토큰이 196개이고 토큰 사이의 몫은 4.1%다. 이 챕터의 어떤 방법도 층의 계산을 4%보다 많이 줄일 수 없다. 7 × 7 window를 써도 층의 계산은 96.9%로 남는다. Linformer는 k가 N보다 커서 줄일 것이 없다.",
+          "거의 없다. 토큰이 196개이고 토큰 사이의 몫은 4.1%다. 이 챕터의 어떤 방법도 layer의 계산을 4%보다 많이 줄일 수 없다. 7 × 7 window를 써도 layer의 계산은 96.9%로 남는다. Linformer는 k가 N보다 커서 줄일 것이 없다.",
           "여기서 시간을 줄이려면 토큰 챕터처럼 토큰 수를 줄이거나, 다음 챕터처럼 가중치를 줄여야 한다.",
         ],
       },
       {
         q: "1024픽셀 고양이를 학습할 때는?",
         a: [
-          "토큰 사이의 몫이 47.1%이고 학습 때 남기는 P가 한 장에 4.5GB다. 가장 먼저 쓸 것은 FlashAttention이다. 답이 똑같고, 학습한 모델을 그대로 쓰고, P가 행마다 숫자 둘인 4.5MB로 바뀐다. 계산은 그대로라서 층 계산의 절반 가까이는 여전히 표다.",
-          "계산까지 줄이려면 모델을 바꿔야 한다. 7 × 7 window면 층의 계산이 53.5%로 준다. 대신 눈과 꼬리는 여러 층을 거쳐야 만나고 window로 다시 학습해야 한다. SAM처럼 window 층 사이에 모든 토큰을 읽는 층을 몇 개 끼우는 것이 그 절충이다.",
+          "토큰 사이의 몫이 47.1%이고 학습 때 남기는 P가 한 장에 4.5GB다. 가장 먼저 쓸 것은 FlashAttention이다. 답이 똑같고, 학습한 모델을 그대로 쓰고, P가 행마다 숫자 둘인 4.5MB로 바뀐다. 계산은 그대로라서 layer 계산의 절반 가까이는 여전히 표다.",
+          "계산까지 줄이려면 모델을 바꿔야 한다. 7 × 7 window면 layer의 계산이 53.5%로 준다. 대신 눈과 꼬리는 여러 layer를 거쳐야 만나고 window로 다시 학습해야 한다. SAM처럼 window layer 사이에 모든 토큰을 읽는 layer를 몇 개 끼우는 것이 그 절충이다.",
         ],
       },
       {
         q: "2048픽셀이면 무엇이 달라지나?",
         a: [
           "토큰 사이의 몫이 78.0%이고 P가 한 장에 72GB다. FlashAttention 없이는 한 장도 올리기 어렵다. FlashAttention으로 메모리를 풀어도 계산의 대부분은 여전히 표다.",
-          "여기서는 계산의 차수를 바꾸는 방법이 값을 한다. 7 × 7 window면 층의 계산이 22.2%, linear attention이면 22.3%가 된다. 대신 04절에서 본 대로 먼 토큰끼리 직접 비교하지 못하거나, 05절에서 본 대로 한 토큰에 몰아주는 날카로움을 잃는다.",
+          "여기서는 계산의 차수를 바꾸는 방법이 값을 한다. 7 × 7 window면 layer의 계산이 22.2%, linear attention이면 22.3%가 된다. 대신 04절에서 본 대로 먼 토큰끼리 직접 비교하지 못하거나, 05절에서 본 대로 한 토큰에 몰아주는 날카로움을 잃는다.",
         ],
       },
       {
@@ -445,7 +445,7 @@ const oldSections: StudySection[] = [
         q: "정확한 것과 근사는 무엇이 갈리나?",
         a: [
           "FlashAttention만 같은 모델에서 같은 답을 낸다. 계산의 순서만 바꿨기 때문이다. 나머지는 모델이 계산하는 함수가 바뀐다. window와 sparse 패턴은 일부 쌍을 아예 계산하지 않고, Linformer는 K를 섞고, linear attention은 비교 방식을 바꾸고, GQA는 head들이 K와 V를 나눠 갖게 한다. 그래서 모두 그 모양으로 학습하거나 적어도 더 학습해야 한다.",
-          "잃는 것도 다르다. window는 먼 쌍을, sparse 패턴은 미리 정하지 않은 쌍을, Linformer는 드문 토큰을, linear attention은 날카로움을, GQA는 head마다 다른 K와 V를 잃는다. 이 챕터의 눈도 매번 다르게 손해를 봤다. 04절에서는 꼬리까지 다섯 층이 걸렸고, 05절의 φ로는 배경과 비율을 거의 반씩 나눴고, Linformer로 섞으면 배경에 묻혔다.",
+          "잃는 것도 다르다. window는 먼 쌍을, sparse 패턴은 미리 정하지 않은 쌍을, Linformer는 드문 토큰을, linear attention은 날카로움을, GQA는 head마다 다른 K와 V를 잃는다. 이 챕터의 눈도 매번 다르게 손해를 봤다. 04절에서는 꼬리까지 다섯 layer가 걸렸고, 05절의 φ로는 배경과 비율을 거의 반씩 나눴고, Linformer로 섞으면 배경에 묻혔다.",
         ],
       },
     ],
@@ -454,11 +454,11 @@ const oldSections: StudySection[] = [
       "w: window 안의 토큰 수. 7 × 7이면 49",
       "k: Linformer가 섞은 K 수. 256",
       "H_kv / H_q: K, V head 수와 Q head 수의 비. GQA-8에서 cache가 4분의 1",
-      "계산의 %는 ViT-B 층 하나의 곱셈-덧셈 가운데 남는 몫이고, 생성에서는 step 하나의 attention 계산 가운데 남는 몫이다",
+      "계산의 %는 ViT-B layer 하나의 곱셈-덧셈 가운데 남는 몫이고, 생성에서는 step 하나의 attention 계산 가운데 남는 몫이다",
     ],
     takeaway: "먼저 정확한 FlashAttention으로 메모리를 푼다. 계산의 대부분이 표일 때만 모델을 바꾸는 근사를 고르고, 생성에서는 cache의 바이트를 줄이는 쪽을 고른다. 근사마다 잃는 것이 다르다.",
-    see: "상황을 바꿔 보라. 맨 위 줄이 그 상황에서 아무것도 하지 않았을 때다. 토큰 사이의 몫과 표 또는 cache의 바이트가 적혀 있다. 표의 한 줄이 방법 하나다. \"같은 답\"과 \"다시 학습\"은 상황과 상관없이 같다. \"계산\"은 아무것도 하지 않았을 때를 100%로 본 몫이고, \"메모리\"는 학습이면 남기는 표, 추론이면 층 하나의 표, 생성이면 cache의 바이트다. 초록 글자는 계산이 60% 아래로, 메모리가 4분의 1 아래로 준 칸이고, \"같은 답\"과 \"다시 학습\"에서는 좋은 쪽이다. \"·\"은 그 상황에 해당하지 않는 칸이다.",
-    bridge: "attention은 싸졌다. 표를 저장하지 않고, 행을 자르고, cache를 줄였다. 그런데 이 챕터의 어느 방법도 가중치는 건드리지 않았다. ViT-B의 층마다 Q, K, V와 출력과 MLP를 만드는 행렬은 개수도 폭도 그대로이고, 224픽셀 사진에서는 계산의 95.9%가 그 행렬 곱이다. LLM의 가중치도 개수와 비트 수가 그대로다. 모델 자체를 작게 할 수는 없나?",
+    see: "상황을 바꿔 보라. 맨 위 줄이 그 상황에서 아무것도 하지 않았을 때다. 토큰 사이의 몫과 표 또는 cache의 바이트가 적혀 있다. 표의 한 줄이 방법 하나다. \"같은 답\"과 \"다시 학습\"은 상황과 상관없이 같다. \"계산\"은 아무것도 하지 않았을 때를 100%로 본 몫이고, \"메모리\"는 학습이면 남기는 표, 추론이면 layer 하나의 표, 생성이면 cache의 바이트다. 초록 글자는 계산이 60% 아래로, 메모리가 4분의 1 아래로 준 칸이고, \"같은 답\"과 \"다시 학습\"에서는 좋은 쪽이다. \"·\"은 그 상황에 해당하지 않는 칸이다.",
+    bridge: "attention은 싸졌다. 표를 저장하지 않고, 행을 자르고, cache를 줄였다. 그런데 이 챕터의 어느 방법도 가중치는 건드리지 않았다. ViT-B의 layer마다 Q, K, V와 출력과 MLP를 만드는 행렬은 개수도 폭도 그대로이고, 224픽셀 사진에서는 계산의 95.9%가 그 행렬 곱이다. LLM의 가중치도 개수와 비트 수가 그대로다. 모델 자체를 작게 할 수는 없나?",
   },
 ];
 
@@ -471,7 +471,7 @@ export const attnCopy = {
   sections,
   related: {
     title: "이 챕터와 내 연구",
-    text: "memory bank 기반 이상 탐지의 점수는 attention의 한 행과 모양이 같다. 시험 사진의 patch 하나가 Q이고 memory bank에 넣어 둔 정상 patch M개가 K다. 다른 것은 softmax 대신 가장 가까운 하나와의 거리를 쓴다는 것뿐이다. 그래서 이 챕터의 셈이 그대로 옮겨 온다. 정확한 최근접 탐색은 patch마다 M번의 비교이고, 사진 한 장의 patch N개면 N × M이다. memory bank를 tile로 나눠 읽으며 지금까지의 최솟값만 들고 가는 것은 02절에서 running max와 running sum을 들고 간 것과 같은 꼴이다. coreset으로 memory bank를 줄이는 것은 K의 수를 줄이는 일이지만, 05절 끝의 Linformer처럼 섞지 않고 골라 남기며 드문 정상 무늬를 일부러 남긴다는 점이 다르다. 섞으면 고양이의 눈처럼 드문 무늬부터 평균에 묻힌다. 후보 몇 개와만 거리를 재는 approximate nearest neighbor search는 04절 끝의 sparse 패턴과 닮았고 같은 대가를 치른다. 미리 정한 후보 밖에 있는 진짜 최근접을 놓칠 수 있다.",
+    text: "memory bank 기반 이상 탐지의 점수는 attention의 한 행과 모양이 같다. 시험 사진의 patch 하나가 Q이고 memory bank에 넣어 둔 정상 patch M개가 K다. 다른 것은 softmax 대신 가장 가까운 하나와의 거리를 쓴다는 것뿐이다. 그래서 이 챕터의 셈이 그대로 옮겨 온다. 정확한 최근접 탐색은 patch마다 M번의 비교이고, 사진 한 장의 patch N개면 N × M이다. memory bank를 tile로 나눠 읽으며 지금까지의 최솟값만 들고 가는 것은 02절에서 running max와 running sum을 들고 간 것과 같은 꼴이다. coreset으로 memory bank를 줄이는 것은 K의 수를 줄이는 일이지만, 05절 끝의 Linformer처럼 섞지 않고 골라 남기며 드문 정상 무늬를 일부러 남긴다는 점이 다르다. 섞으면 고양이의 눈처럼 드문 무늬부터 평균에 묻힌다. 후보 몇 개와만 거리를 재는 approximate nearest neighbor search는 04절 끝의 sparse 패턴과 닮았고 약점도 같다. 미리 정한 후보 밖에 있는 진짜 최근접을 놓칠 수 있다.",
     link: "/anomaly/",
     linkText: "Anomaly detection, visually →",
   },
@@ -479,7 +479,7 @@ export const attnCopy = {
     loading: "그림을 불러오는 중",
     wall: {
       side: "그림 크기", mode: "때", infer: "추론", train: "학습", tokens: "토큰", row: "눈의 행", cells: "개", table: "표",
-      times: "앞 크기의", share: "층의 계산 가운데 토큰 사이의 몫", vec: "토큰 벡터 N × d", head: "표 하나", layer: "층 하나의 표 12개", all: "12층의 P",
+      times: "앞 크기의", share: "layer의 계산 가운데 토큰 사이의 몫", vec: "토큰 벡터 N × d", head: "표 하나", layer: "layer 하나의 표 12개", all: "12layer의 P",
       eye: "눈",
     },
     online: {
@@ -494,8 +494,8 @@ export const attnCopy = {
       intensity: "arithmetic intensity", pb: "ridge point", memBound: "memory-bound", compBound: "compute-bound", head: "head 하나",
     },
     reach: {
-      pattern: "window", layer: "층", names: { swin: "window", swinShift: "shifted window", slide2: "sliding window" } as Record<string, string>,
-      eyeReads: "눈이 한 층에 읽는 토큰", pairs: "한 층의 점수 수", full: "전부", reached: "정보가 닿은 토큰", tail: "꼬리 끝", at: "층에서 닿음", notYet: "아직", never: "닿지 않음",
+      pattern: "window", layer: "layer", names: { swin: "window", swinShift: "shifted window", slide2: "sliding window" } as Record<string, string>,
+      eyeReads: "눈이 한 layer에 읽는 토큰", pairs: "한 layer의 점수 수", full: "전부", reached: "정보가 닿은 토큰", tail: "꼬리 끝", at: "layer에서 닿음", notYet: "아직", never: "닿지 않음",
       eye: "눈", tailName: "꼬리", global: "global",
     },
     linear: {
@@ -512,7 +512,7 @@ export const attnCopy = {
       situation: "상황", names: { small: "224px 한 장", cat1k: "1024px 학습", cat2k: "2048px 학습", longgen: "32K 생성" } as Record<string, string>,
       method: "방법", exact: "같은 답", retrain: "다시 학습", retrainShort: "학습", compute: "계산", memory: "메모리", yes: "예", no: "아니오", part: "5%만",
       methods: { flash: "FlashAttention", window: "7×7 window", sparse: "행과 열", linformer: "Linformer k=256", linear: "linear", gqa: "GQA-8" } as Record<string, string>,
-      none: "아무것도 안 함", share: "토큰 사이의 몫", tables: "남기는 P", layerTables: "층 하나의 표", cache: "KV cache", na: "·",
+      none: "아무것도 안 함", share: "토큰 사이의 몫", tables: "남기는 P", layerTables: "layer 하나의 표", cache: "KV cache", na: "·",
     },
   },
 };

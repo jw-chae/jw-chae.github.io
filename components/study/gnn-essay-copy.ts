@@ -39,12 +39,12 @@ export const gnnFig = {
     limit: (v: string) => `모두 ${v}로 모인다`, hi: "회원 1", john: "회원 34",
   },
   eigen: {
-    L: "곱한 횟수 L", bars: "Â의 고윳값 34개: 막대 = λ, 칠한 부분 = |λ|^L", l1: "λ₁ = 1", chart: "몫의 폭 (log 눈금)", rate: "λ₂^L",
+    L: "곱한 횟수 L", bars: "Â의 eigenvalue 34개: 막대 = λ, 칠한 부분 = |λ|^L", l1: "λ₁ = 1", chart: "몫의 폭 (log 눈금)", rate: "λ₂^L",
     survive: "살아남는 방향: λ₁ 하나", now: "지금",
   },
   attn: {
     model: "모델", models: ["GCN", "GAT"], share: "받는 몫", pred: "이 회원의 답", hint: "회원을 눌러 보자", self: "자기",
-    truth: (s: string) => `실제: ${s}`, wrong: "틀림", right: "맞음", gcnNote: "친구 수로 정해진 무게", gatNote: "학습한 attention (2층)",
+    truth: (s: string) => `실제: ${s}`, wrong: "틀림", right: "맞음", gcnNote: "친구 수로 정해진 무게", gatNote: "학습한 attention (둘째 layer)",
   },
   score: {
     scale: "a_r 배율", member: "회원", stick: "모든 회원이 쓰는 잣대 a_r · z_j", weights: "이 회원이 친구에게 주는 attention",
@@ -61,11 +61,11 @@ export const gnnFig = {
   },
   sample: {
     S: "이웃 샘플 수 S", redraw: "다시 뽑기", tree: (n: number) => `회원 ${n}의 computation tree`, l1: "1 hop: S명", l2: "2 hop: 각자 S명",
-    cost: "계산에 드는 노드", full: "샘플 없이", friends: (d: number) => `친구 ${d}명`, est: "2 hop 평균 (02절의 round-2 값)", exact: "전부 쓴 값", sampled: "샘플로 낸 값", hint: "회원을 눌러 보자",
+    cost: "계산에 드는 node", full: "샘플 없이", friends: (d: number) => `친구 ${d}명`, est: "2 hop 평균 (02절의 round 2 값)", exact: "전부 쓴 값", sampled: "샘플로 낸 값", hint: "회원을 눌러 보자",
   },
   readout: {
     rounds: "readout 전에 돈 round", mols: ["ethanol", "dimethyl ether"], formula: "C₂H₆O", bp: ["끓는점 약 78 °C", "끓는점 약 −24 °C"],
-    hist: "readout: 노드 상태를 모두 더한 것", same: "readout이 같다: 두 분자를 구별 못 한다", diff: "readout이 다르다: 구별된다",
+    hist: "readout: node 값을 모두 더한 것", same: "readout이 같다: 두 분자를 구별 못 한다", diff: "readout이 다르다: 구별된다",
     note: "색 = 원소 + 이웃 원소의 multiset (WL)",
   },
   mask: {
@@ -73,7 +73,7 @@ export const gnnFig = {
     correct: "맞힌 회원", of: "/ 32", top: "가장 많이 받는 회원", hint: "회원을 눌러 보자", pred: "이 회원의 답",
   },
   pos: {
-    k: "고유벡터", line: (k: number) => `v${"₀₁₂₃₄₅₆₇"[k]}의 값`, split: "0을 기준으로 가르면", correct: "맞힌 회원", of: "/ 34", lambda: "고윳값",
+    k: "eigenvector", line: (k: number) => `v${"₀₁₂₃₄₅₆₇"[k]}의 값`, split: "0을 기준으로 가르면", correct: "맞힌 회원", of: "/ 34", lambda: "eigenvalue",
     neg: "음수", posv: "양수",
   },
 };

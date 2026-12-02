@@ -3,7 +3,7 @@ import type { StudySection } from "./chapters";
 /** Attention chapter sections as essays in the user's blog voice: narration between full-width figures. Overlaid on attn-copy.ts by id. */
 export const attnEssay: Record<string, Partial<StudySection>> = {
   wall: {
-    takeaway: "그림의 가로세로를 두 배로 하면 토큰은 4배, score table은 16배가 된다. 1024픽셀부터는 층 계산의 절반 가까이가 이 표이고, 학습할 때는 모든 층의 표를 backward pass까지 들고 있어야 해서 메모리가 먼저 바닥난다.",
+    takeaway: "그림의 가로세로를 두 배로 하면 토큰은 4배, score table은 16배가 된다. 1024픽셀부터는 layer 계산의 절반 가까이가 이 표이고, 학습할 때는 모든 layer의 표를 backward pass까지 들고 있어야 해서 메모리가 먼저 바닥난다.",
     essay: [
       {
         p: [
@@ -15,15 +15,15 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "크기를 한 칸 올릴 때마다 표가 확 부푼다. 가로세로가 두 배면 patch는 4배이고, 표는 행도 4배 열도 4배라 16배가 된다. 방금까지의 표가 새 표의 왼쪽 위 구석으로 쪼그라드는 게 보일 것이다. 흔히 말하는 \"attention은 N²\"이 가리키는 게 딱 이 표다.",
-          "계산도 그만큼 표 쪽으로 쏠린다. 층 하나에서 Q, K, V를 만들고 MLP를 돌리는 일은 토큰마다 따로 하니 N에 비례하고, 표를 만들어 그 비율로 V를 섞는 일만 N²에 비례한다. ViT-B로 세면 표 쪽 몫이 512픽셀에서 18%, 1024픽셀에서 47%, 2048픽셀에서 78%다. 그림이 커질수록 층이 하는 일은 결국 표 계산이 된다.",
-          "근데 시간은 그나마 참을 만하다. 먼저 바닥나는 건 메모리다. forward pass가 층을 하나씩 내려가는 동안 표가 어디에 쌓이는지 보자. 아래에서 추론과 학습을 번갈아 눌러보자.",
+          "계산도 그만큼 표 쪽으로 쏠린다. layer 하나에서 Q, K, V를 만들고 MLP를 돌리는 일은 토큰마다 따로 하니 N에 비례하고, 표를 만들어 그 비율로 V를 섞는 일만 N²에 비례한다. ViT-B로 세면 표 쪽 몫이 512픽셀에서 18%, 1024픽셀에서 47%, 2048픽셀에서 78%다. 그림이 커질수록 layer가 하는 일은 결국 표 계산이 된다.",
+          "근데 시간은 그나마 참을 만하다. 먼저 바닥나는 건 메모리다. forward pass가 layer를 하나씩 내려가는 동안 표가 어디에 쌓이는지 보자. 아래에서 추론과 학습을 번갈아 눌러보자.",
         ],
         fig: "wall:memory",
       },
       {
         p: [
-          "추론할 때는 표를 쓰고 나면 바로 버린다. 층 하나가 표로 V를 섞고 나면 다음 층에는 섞은 결과만 넘어가니, 한 번에 들고 있는 건 많아야 층 하나의 표 12장이다. 1024픽셀이면 384MB다.",
-          "학습은 다르다. backward pass에서 gradient를 계산하려면 softmax를 지난 attention weight 표 P가 다시 필요하다. V에 대한 gradient도, 점수에 대한 gradient도 P로 계산한다. 그래서 forward pass 동안 모든 층의 P를 버리지 못하고 쌓아 둔다. 1024픽셀 한 장에 4.5GB, 2048픽셀이면 한 장에 72GB다. A100 한 장의 메모리가 80GB인데 그림 한 장의 attention 표만으로 90%가 차는 셈이다. batch는 꿈도 못 꾼다.",
+          "추론할 때는 표를 쓰고 나면 바로 버린다. layer 하나가 표로 V를 섞고 나면 다음 layer에는 섞은 결과만 넘어가니, 한 번에 들고 있는 건 많아야 layer 하나의 표 12장이다. 1024픽셀이면 표 한 장이 4096² × 2바이트 = 32MB이니, head 12개면 384MB다.",
+          "학습은 다르다. backward pass에서 gradient를 계산하려면 softmax를 지난 attention weight 표 P가 다시 필요하다. V에 대한 gradient도, 점수에 대한 gradient도 P로 계산한다. 그래서 forward pass 동안 모든 layer의 P를 버리지 못하고 쌓아 둔다. 384MB가 layer 12개만큼 쌓이니 1024픽셀 한 장에 4.5GB, 2048픽셀이면 표가 16배라 한 장에 72GB다. A100 한 장의 메모리가 80GB인데 그림 한 장의 attention 표만으로 90%가 찬다. batch는 꿈도 못 꾼다.",
         ],
       },
     ],
@@ -31,7 +31,7 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
       "토큰은 patch만 셌다. [CLS] 토큰은 뺐다.",
       "바이트는 숫자 하나를 16비트(2바이트)로, 1MB를 2²⁰바이트로 셌다.",
       "메모리 막대에는 attention 표와 가중치만 넣었다. 학습에는 gradient, optimizer 상태, 다른 activation도 들어가니 실제로는 더 든다. 표는 S와 P 가운데 P만 셌다.",
-      "계산의 몫은 ViT-B 층 하나의 곱셈-덧셈을 N/(N + 6d)로 센 것이다(d = 768). 토큰마다 12d²번, 토큰 사이에서 2Nd번이다. softmax와 LayerNorm은 뺐다.",
+      "계산의 몫은 ViT-B layer 하나의 곱셈-덧셈을 N/(N + 6d)로 센 것이다(d = 768). 토큰마다 12d²번, 토큰 사이에서 2Nd번이다. softmax와 LayerNorm은 뺐다.",
     ],
   },
 
@@ -41,18 +41,18 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "softmax를 다시 떠올려 보자. 점수마다 e의 거듭제곱을 하고 그걸 행 전체의 합으로 나눈다. 행 전체의 합이니 행을 끝까지 펼쳐 놔야 나눌 수 있을 것 같다.",
-          "게다가 실제 구현은 지수를 계산하기 전에 행의 최댓값 m을 먼저 뺀다. 16비트 숫자는 65504까지밖에 못 적어서, 점수가 11.09만 넘어도 e의 거듭제곱이 넘쳐 버리기(overflow) 때문이다. 최댓값을 빼면 가장 큰 지수가 e⁰ = 1이 되고 나눈 결과는 똑같다. 문제는 그 최댓값도 행을 다 봐야 안다는 것이다.",
-          "직접 해보자. 1024픽셀 눈의 행은 점수가 4096개라 손으로 따라가긴 어렵다. 그래서 눈 주변의 4 × 4 조각, patch 16개로 줄였다. 칸마다 눈의 Q로 매긴 점수가 적혀 있는데, 어두운 칸일수록 점수가 높다. 이 행을 한 줄씩, 그러니까 4칸짜리 tile로 하나씩 들여보자.",
+          "게다가 실제 구현은 지수를 계산하기 전에 행의 최댓값 m을 먼저 뺀다. 16비트 숫자는 65504까지밖에 못 적는데 e^11.09가 벌써 65504라, 점수가 11.09만 넘어도 e의 거듭제곱이 넘쳐 버리기(overflow) 때문이다. 최댓값을 빼면 가장 큰 지수가 e⁰ = 1이 되고 나눈 결과는 똑같다. 문제는 그 최댓값도 행을 다 봐야 안다는 것이다.",
+          "직접 해보자. 1024픽셀 눈의 행은 점수가 4096개라 손으로 따라가긴 어렵다. 그래서 눈 주변의 4 × 4 조각, patch 16개로 줄였다. 칸마다 눈의 Q로 매긴 점수가 적혀 있는데, 어두운 칸일수록 점수가 높다. 이 행을 한 줄씩, 그러니까 4칸짜리 tile로 하나씩 들여보내 보자.",
         ],
         fig: "online:stream",
       },
       {
         p: [
           "첫 tile은 배경 두 칸과 갈색 귀 두 칸이다. 지금까지의 최댓값은 귀의 1.63이니, 그걸 기준으로 e^(score − m) 막대를 세우고 막대의 합 ℓ을 적어 둔다. 출력도 같은 막대 비율로 V를 섞어 두되 아직 ℓ로 나누지는 않는다. 이 나누기 전의 출력을 acc라고 부르자.",
-          "둘째 tile에서 일이 생긴다. 눈의 2.51이 들어오면서 최댓값이 바뀐다. 앞의 막대는 옛 m 기준이라 전부 틀린 셈인데, 다시 계산할 필요가 없다. e^(s − m_new) = e^(s − m_old) × e^(m_old − m_new)이니, 앞에서 쌓은 막대와 ℓ, acc에 e^(m_old − m_new) 하나만 곱하면 된다. 여기서는 0.42다. 앞의 막대들이 한꺼번에 쪼그라드는 게 바로 그 곱이다. 이렇게 최댓값과 합을 들고 다니며 고치는 걸 running max, running sum이라고 부른다.",
+          "둘째 tile에서 일이 생긴다. 눈의 2.51이 들어오면서 최댓값이 바뀐다. 앞의 막대는 옛 m 기준이라 전부 틀린 값이 됐다. 근데 다시 계산할 필요는 없다. e^(s − m_new) = e^(s − m_old) × e^(m_old − m_new)이니, 앞에서 쌓은 막대와 ℓ, acc에 e^(m_old − m_new) 하나만 곱하면 된다. 여기서는 e^(1.63 − 2.51), 약 0.42다. 앞의 막대들이 한꺼번에 쪼그라드는 게 바로 그 곱이다. 이렇게 최댓값과 합을 들고 다니며 고치는 걸 running max, running sum이라고 부른다.",
           "남은 두 tile은 최댓값을 못 넘으니 그냥 더하기만 한다. 마지막에 acc를 ℓ로 나누면 오른쪽 평면의 주황 점이 행을 한 번에 펼쳐 계산한 초록 원 안에 정확히 떨어진다. 근사가 아니라 지수의 성질 하나를 쓴 것뿐이다.",
           "순서를 아래 줄부터로 바꿔도 마찬가지다. 이번엔 최댓값이 두 번 바뀌어 보정 계수를 0.57, 0.11 두 번 곱하고 중간 점들도 전혀 다른 길로 가지만, 마지막 점은 같은 자리에 떨어진다.",
-          "결국 행마다 들고 다니는 건 숫자 둘, m과 ℓ, 그리고 아직 나누지 않은 출력 하나다. 행이 16칸이든 4096칸이든 100만 칸이든 똑같다. 2018년 NVIDIA의 Milakov와 Gimelshein이 정리한 online softmax가 거창한 게 아니라 딱 이 얘기다.",
+          "결국 행마다 들고 다니는 건 숫자 둘, m과 ℓ, 그리고 아직 나누지 않은 출력 하나다. 행이 16칸이든 4096칸이든 100만 칸이든 똑같다. 2018년 NVIDIA의 Milakov와 Gimelshein이 정리한 online softmax가 바로 이것이다.",
         ],
       },
     ],
@@ -69,15 +69,15 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
     essay: [
       {
         p: [
-          "이 질문에 답하려면 GPU 속을 잠깐 들여다봐야 한다. 계산하는 코어 바로 옆에는 작고 빠른 SRAM이 있고, 칩 바깥에는 크고 상대적으로 느린 HBM이 있다. A100으로 치면 SRAM은 SM(코어 묶음)마다 192KB라 108개를 다 합쳐도 20MB 남짓이고, HBM은 80GB를 초당 2TB쯤의 속도로 읽고 쓴다. 작업대와 창고라고 생각하면 편하다. 계산은 작업대에서만 할 수 있고, 창고에서 물건을 가져오는 데는 시간이 든다.",
-          "근데 A100은 1초에 FLOP을 312조 개 할 수 있는 반면, 같은 1초에 HBM에서 가져오는 바이트는 2조 개 남짓이다. 바이트 하나를 가져올 시간에 계산을 153번쯤 할 수 있다는 얘기다. 가져온 바이트 하나로 그보다 적게 계산하면 코어는 창고를 기다리며 논다. 바이트 하나당 FLOP 수를 arithmetic intensity라고 하고, 이게 모자라 기다리는 상태를 memory-bound, 계산이 시간을 정하는 상태를 compute-bound라고 부른다.",
+          "이 질문에 답하려면 GPU 속을 잠깐 들여다봐야 한다. 계산하는 코어 바로 옆에는 작고 빠른 SRAM이 있고, 칩 바깥에는 크고 상대적으로 느린 HBM이 있다. A100으로 치면 SRAM은 SM(코어 묶음)마다 192KB라 108개를 다 합쳐도 20MB 남짓이고, HBM은 80GB를 초당 2TB쯤의 속도로 읽고 쓴다. 작업대와 창고라고 생각하면 편하다. 계산은 작업대에서만 할 수 있고, 창고에서 물건을 가져오려면 시간이 걸린다.",
+          "근데 A100은 1초에 계산을 312조 번 할 수 있는데, 같은 1초에 HBM에서 가져오는 바이트는 2조 개 남짓이다. 312조 ÷ 2.04조 = 153, 바이트 하나를 가져올 시간에 계산을 153번쯤 할 수 있다는 얘기다. 가져온 바이트 하나로 그보다 적게 계산하면 코어는 창고를 기다리며 논다. 바이트 하나당 FLOP 수를 arithmetic intensity라고 하고, 이게 모자라 기다리는 상태를 memory-bound, 계산이 시간을 정하는 상태를 compute-bound라고 부른다.",
           "이제 1024픽셀 고양이를 읽는 head 하나(토큰 4096개, head 길이 64)를 실제로 계산해 보자. 아래에서 표준 구현과 FlashAttention을 번갈아 재생해보자.",
         ],
         fig: "flash:where",
       },
       {
         p: [
-          "표준 구현은 세 걸음이다. Q와 K를 읽어 S를 만들고 HBM에 쓴다. S를 다시 읽어 softmax로 P를 만들고 또 쓴다. P와 V를 읽어 O를 쓴다. 표가 창고를 네 번 오가는 셈이다. 표 한 장이 32MB이니 128MB, Q, K, V, O는 다 합쳐 2MB뿐이다. 곱셈은 4.3 GFLOP이라 바이트 하나당 31.5 FLOP, A100에 필요한 153에 한참 못 미친다. 계산만 하면 14µs면 끝날 일을 메모리 때문에 67µs 기다린다.",
+          "표준 구현은 세 걸음이다. Q와 K를 읽어 S를 만들고 HBM에 쓴다. S를 다시 읽어 softmax로 P를 만들고 또 쓴다. P와 V를 읽어 O를 쓴다. 표가 창고를 네 번 오간다. 표 한 장이 32MB이니 128MB, Q, K, V, O는 다 합쳐 2MB뿐이라 모두 130MB를 옮긴다. 곱셈은 4.3 GFLOP이라 바이트 하나당 4.3G ÷ 130MB = 31.5 FLOP, A100에 필요한 153에 한참 못 미친다. 계산만 하면 14µs면 끝날 일을 메모리 때문에 67µs 기다린다.",
           "FlashAttention(Dao et al., 2022)은 02절의 online softmax를 GPU 위에서 돌린다. Q를 tile로 잘라 하나를 SRAM에 앉혀 두고, K와 V tile을 차례로 흘려보내며 m과 ℓ을 고쳐 간다. 점수 tile은 작업대에서 만들어져 작업대에서 사라지고, 창고에는 끝난 O와 행마다 m, ℓ 두 숫자만 쓴다. 재생이 끝났을 때 표 자리가 텅 비어 있는 게 핵심이다. HBM을 오간 바이트는 33MB로 4분의 1이 됐고, 곱셈 수는 하나도 안 변했다.",
           "물론 공짜는 아니다. K와 V는 Q tile마다 처음부터 다시 읽어야 하니, tile이 작을수록 그만큼 자주 읽는다. Q tile의 행 수를 바꿔보자.",
         ],
@@ -88,7 +88,7 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
           "Q tile이 32행이면 K, V를 128번 읽어서 표준 구현과 거의 같은 129MB를 옮긴다. 표의 왕복(4N²)과 K, V 다시 읽기(2Nd × N/B_r)의 비가 2B_r/d라서, tile이 head 길이의 절반이면 둘이 비긴다. 128행이면 33MB로 메모리 시간이 17µs, 계산 14µs에 거의 붙는다. 256행에서 드디어 초록 선 아래로 내려가 compute-bound가 된다. 거기서부터는 tile을 키워도 시간이 안 줄고, 512행부터는 SRAM 192KB에 들어가지도 않는다.",
           "논문이 A100에서 직접 잰 값도 같은 모양이다. GPT-2 medium의 attention을 sequence 길이 1024로 forward와 backward까지 돌렸더니, FLOP은 66.6G에서 75.2G로 오히려 늘었는데 HBM을 오간 바이트는 40.3GB에서 4.4GB로, 시간은 41.7ms에서 7.3ms로 줄었다.",
           "FLOP이 늘어난 건 학습 때문이다. backward pass에 필요한 P를 저장하지 않고, forward pass에서 남긴 m과 ℓ로 tile마다 다시 계산한다(recomputation). 계산을 조금 더 하는 대신 head 하나에 32MB이던 P가 32KB의 m, ℓ로 준다. 01절에서 1024픽셀 한 장에 4.5GB이던 표가 4.5MB, 2048픽셀의 72GB가 18MB가 되는 것이다.",
-          "다만 FlashAttention이 줄이지 않는 게 하나 있다. 곱셈의 수다. 2048픽셀이면 head 하나의 attention만 68.7 GFLOP이고, ViT-B의 head 144개를 합치면 A100이 최대 속도로 돌아도 32ms가 든다.",
+          "다만 FlashAttention이 줄이지 않는 게 하나 있다. 곱셈의 수다. 2048픽셀이면 head 하나의 attention만 68.7 GFLOP이고, ViT-B의 head 144개를 합치면 A100이 최대 속도로 돌아도 32ms가 걸린다.",
         ],
       },
     ],
@@ -102,7 +102,7 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
   },
 
   window: {
-    takeaway: "window attention은 patch마다 가까운 몇 개만 읽어 표를 N × w로 줄인다. 대신 먼 patch의 정보는 층마다 window 하나만큼씩만 건너가서, 그림이 클수록 눈과 꼬리가 만나는 데 더 많은 층이 든다. 먼 토큰을 몇 개 끼워 주는 sparse 패턴은 길을 줄이지만, 어느 쌍을 이을지는 미리 정해 둔다.",
+    takeaway: "window attention은 patch마다 가까운 몇 개만 읽어 표를 N × w로 줄인다. 대신 먼 patch의 정보는 layer마다 window 하나만큼씩만 건너가서, 그림이 클수록 눈과 꼬리가 만나는 데 더 많은 layer가 든다. 먼 토큰을 몇 개 끼워 주는 sparse 패턴은 길을 줄이지만, 어느 쌍을 이을지는 미리 정해 둔다.",
     essay: [
       {
         p: [
@@ -115,25 +115,25 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
         p: [
           "전부 읽으면 65,536칸이 빽빽하게 칠해진다. window로 바꾸면 그림을 4 × 4 window로 나누고 각 patch는 자기 window의 16개만 읽는다. 표에는 작은 블록만 남아 6.3%, 정확히 16분의 1이다. 한 행의 길이가 window 크기로 고정되니 토큰이 아무리 늘어도 계산은 N에 비례한다. 2021년 Swin Transformer(Liu et al.)가 이 방식이고, 논문의 기본 window는 7 × 7이다.",
           "sliding은 각 patch가 자기를 가운데 둔 5 × 5를 읽는다(Longformer, 2020). window가 patch를 따라 움직이니 경계가 없다. 행과 열은 2019년 Sparse Transformer의 패턴으로, 같은 가로줄과 세로줄만 읽는다. sliding + global은 Longformer처럼 모두가 읽고 모두를 읽는 토큰 하나를 끼운 것이다. 표의 무늬는 제각각이지만 칠해진 칸은 전부 6~12%다.",
-          "아끼는 건 분명하다. 그럼 잃는 건 뭘까. 눈에서 나온 정보가 꼬리 끝 patch까지 가는 데 몇 층이 걸리는지 세 보자. 층을 하나씩 올려보자.",
+          "아끼는 건 분명하다. 그럼 잃는 건 뭘까. 눈에서 나온 정보가 꼬리 끝 patch까지 가는 데 몇 layer가 걸리는지 세 보자. layer를 하나씩 올려보자.",
         ],
         fig: "window:reach",
       },
       {
         p: [
-          "window만 쓰면 아무리 쌓아도 눈의 정보가 자기 window 밖으로 한 발짝도 못 나간다. window 안의 patch는 window 안만 읽고 밖의 patch는 이 window를 읽지 않으니, window끼리 서로 이어지지 않은 섬이 된다. 그래서 Swin은 층마다 window를 반 칸(2 patch)씩 밀었다 되돌린다. 이 shifted window를 고르면 2층에서 이웃 window로 번져 64개가 되고 5층에서 꼬리 끝에 닿는다. sliding도 층마다 두 칸씩 번져 5층이다.",
-          "문제는 그림이 커질 때다. 1024픽셀이면 64 × 64 patch에서 눈과 꼬리 끝이 42칸 떨어진다. 5 × 5 sliding이면 21층, 7 × 7이어도 14층인데 ViT-B는 12층뿐이다. 눈의 정보가 꼬리에 닿기도 전에 모델이 끝나 버린다. 그래서 SAM의 image encoder는 14 × 14 window 층 사이사이에 모든 patch를 읽는 층 네 개를 끼웠다.",
-          "global 토큰을 하나 끼우면 길이 확 줄어 2층이면 어디든 닿는다. 대신 그림 전체의 먼 정보가 벡터 하나를 거쳐 가야 한다. 행과 열도 2층이면 닿지만, 어느 쌍을 이을지가 내용을 보기도 전에 자리로 정해진다는 건 같다. 결국 window든 sparse든 먼 두 patch를 같은 층에서 직접 비교하는 일은 포기한 셈이다.",
+          "window만 쓰면 아무리 쌓아도 눈의 정보가 자기 window 밖으로 한 발짝도 못 나간다. window 안의 patch는 window 안만 읽고 밖의 patch는 이 window를 읽지 않으니, window끼리 서로 이어지지 않은 섬이 된다. 그래서 Swin은 layer마다 window를 반 칸(2 patch)씩 밀었다 되돌린다. 이 shifted window를 고르면 layer 2에서 이웃 window로 번져 64개가 되고, layer 5에서 꼬리 끝에 닿는다. sliding도 layer마다 두 칸씩 번져서 layer 5에서 닿는다.",
+          "문제는 그림이 커질 때다. 1024픽셀이면 64 × 64 patch에서 눈과 꼬리 끝이 42칸 떨어진다. layer마다 두 칸씩 번지는 5 × 5 sliding이면 42 ÷ 2 = 21개의 layer가, 세 칸씩 번지는 7 × 7이어도 14개가 필요한데 ViT-B는 layer가 12개뿐이다. 눈의 정보가 꼬리에 닿기도 전에 모델이 끝나 버린다. 그래서 SAM의 image encoder는 14 × 14 window layer 사이사이에 모든 patch를 읽는 layer 네 개를 끼웠다.",
+          "global 토큰을 하나 끼우면 길이 확 줄어 layer 두 개면 어디든 닿는다. 대신 그림 전체의 먼 정보가 벡터 하나를 거쳐 가야 한다. 행과 열도 layer 두 개면 닿지만, 어느 쌍을 이을지가 내용을 보기도 전에 자리로 정해진다는 건 같다. 결국 window든 sparse든 먼 두 patch를 같은 layer에서 직접 비교하는 일은 포기한 것이다.",
         ],
       },
     ],
     fine: [
       "그림의 window는 4 × 4, sliding은 5 × 5로 16 × 16 격자에 맞춰 줄였다.",
-      "정보가 닿았다는 건 그 patch가 어떤 층에서 이미 닿은 patch를 하나라도 읽었다는 뜻으로 셌다. 실제로 얼마나 전해지는지는 attention weight에 달렸다.",
+      "정보가 닿았다는 건 그 patch가 어떤 layer에서 이미 닿은 patch를 하나라도 읽었다는 뜻으로 셌다. 실제로 얼마나 전해지는지는 attention weight에 달렸다.",
       "Swin의 shifted window는 가장자리에 생기는 작은 window를 mask로 처리한다. 그림은 그 결과만 그렸다.",
       "행과 열 패턴은 Sparse Transformer의 strided 패턴을 그림 격자에 앞뒤 구분 없이 옮긴 것이다.",
     ],
-    bridge: "window와 sparse 패턴은 행의 일부를 골라 남겼다. 남긴 점수는 원래 그대로다. 행 전체를 지키면서 표를 아예 안 만드는 길은 없을까? 행렬 곱은 괄호를 어디에 치든 답이 같다.",
+    bridge: "window와 sparse 패턴은 행의 일부를 골라 남겼다. 남긴 점수는 원래 그대로다. 행을 하나도 자르지 않으면서 표를 아예 안 만드는 길은 없을까? 행렬 곱은 괄호를 어디에 치든 답이 같다.",
   },
   linear: {
     takeaway: "softmax를 빼면 attention은 행렬 곱 세 개라 괄호를 옮겨 N × N 표 없이 계산할 수 있다. softmax 자리에 φ(q)·φ(k)를 넣은 linear attention이 그 길인데, 대신 한 토큰에 weight를 몰아주는 softmax의 날카로움을 잃는다. key를 섞어 줄이는 Linformer는 드문 토큰부터 묻힌다.",
@@ -156,7 +156,7 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "softmax는 q가 길어질수록 점수 차이가 벌어지면서 눈 쪽으로 확 쏠린다. 배율 1에서 39.3%이던 눈이 4에서는 95.5%다. 점수가 1 차이 나면 weight는 e배 차이가 나니, 학습은 Q와 K를 키우는 것만으로 한 행에서 한 토큰을 골라낼 수 있다.",
-          "φ 쪽은 꿈쩍도 안 한다. 배율 1에서 눈이 8.7%이고, 아무리 키워도 10.7%를 못 넘는다. 오히려 배경 여덟 칸이 합쳐서 4분의 3 가까이를 가져간다. q의 첫 숫자 −1.41이 φ를 지나면 작은 양수 0.24가 되고, q를 길게 할수록 오히려 0으로 줄어드니 \"어두울수록 높다\"는 질문이 거의 지워진 셈이다. 이게 linear attention이 내준 softmax의 날카로움이다. 그래서 linear attention은 softmax의 빠른 근사가 아니라 아예 다른 모델이고, softmax로 학습한 모델에 φ만 바꿔 끼울 수는 없다.",
+          "φ 쪽은 꿈쩍도 안 한다. 배율 1에서 눈이 8.7%이고, 아무리 키워도 10.7%를 못 넘는다. 오히려 배경 여덟 칸이 합쳐서 4분의 3 가까이를 가져간다. q의 첫 숫자 −1.41이 φ를 지나면 작은 양수 0.24가 되고, q를 길게 할수록 오히려 0으로 줄어드니 \"어두울수록 높다\"는 질문이 거의 지워진다. 이게 linear attention이 내준 softmax의 날카로움이다. 그래서 linear attention은 softmax의 빠른 근사가 아니라 아예 다른 모델이고, softmax로 학습한 모델에 φ만 바꿔 끼울 수는 없다.",
           "괄호를 옮기는 대신 key의 수를 줄이는 길도 있다. 2020년 Linformer(Wang et al.)는 학습된 attention weight 표가 low rank, 그러니까 몇 개의 무늬로 거의 다 설명되는 표에 가깝다는 관찰에서 출발해, K와 V를 sequence 방향으로 섞어 N개를 k개로 줄였다. 표는 N × k가 된다. 눈 주변 16칸의 key를 이웃끼리 섞어 k개로 줄여보자.",
         ],
         fig: "linear:pool",
@@ -173,7 +173,7 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
       "Linformer는 학습되는 projection 행렬로 K와 V를 섞는다. 그림은 논문이 대안으로 적은 mean pooling, 곧 읽는 순서로 이웃끼리 평균 내기를 썼다.",
       "곱셈-덧셈 수는 head 하나 기준이고, softmax나 φ의 정규화는 뺐다.",
     ],
-    bridge: "linear attention은 생성할 때 KV cache 대신 작은 state를 들고 간다. softmax를 지키면서 cache를 줄일 수는 없을까? 그 전에, 답을 한 토큰씩 쓰는 동안 실제로 시간을 먹는 게 뭔지부터 보자.",
+    bridge: "linear attention은 생성할 때 KV cache 대신 작은 state를 들고 간다. softmax는 그대로 두고 cache를 줄일 수는 없을까? 그 전에, 답을 한 토큰씩 쓰는 동안 실제로 시간을 먹는 게 뭔지부터 보자.",
   },
 
   decode: {
@@ -181,17 +181,17 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
     essay: [
       {
         p: [
-          "지금까지는 그림 한 장을 통째로 넣는 경우였다. LLM이 답을 쓸 때는 사정이 다르다. 한 번에 한 토큰씩, 방금 쓴 토큰을 입력 끝에 붙여 다음 토큰을 쓴다. 매 step 새로 계산할 Q는 하나뿐이니 표도 한 행뿐이다. 대신 그 한 행을 위해 앞 토큰 전부의 K와 V가 필요하다. 매번 다시 만들지 않으려고 층마다 적어 두는 그 기록이 KV cache다.",
+          "지금까지는 그림 한 장을 통째로 넣는 경우였다. LLM이 답을 쓸 때는 사정이 다르다. 한 번에 한 토큰씩, 방금 쓴 토큰을 입력 끝에 붙여 다음 토큰을 쓴다. 매 step 새로 계산할 Q는 하나뿐이니 표도 한 행뿐이다. 대신 그 한 행을 위해 앞 토큰 전부의 K와 V가 필요하다. 매번 다시 만들지 않으려고 layer마다 적어 두는 그 기록이 KV cache다.",
           "한 step에 하는 일을 세 보면 허무할 정도로 적다. 새 Q 하나를 K n개와 내적하고 V n개를 섞는 게 전부라, 숫자 하나(2바이트)를 HBM에서 읽어 와서 곱셈-덧셈 한 번(FLOP 2개)을 하고 끝난다. arithmetic intensity가 1이다. 03절에서 A100은 바이트 하나당 153번은 계산해야 안 논다고 했으니, step의 시간은 사실상 cache를 읽는 시간이다.",
-          "2019년 Google의 Shazeer는 여기서 질문을 바꿨다. Q head는 head마다 따로 두되 K, V head는 하나만 두면 어떨까. 도서관으로 치면 쪽지(Q)는 32장 그대로인데 책장(K, V)을 하나로 줄여, 모두가 같은 책장을 각자 다른 쪽지로 뒤지게 하는 셈이다. Llama 2 7B의 모양(32층, Q head 32개, head 길이 128)에서 K, V head 수를 줄여보자.",
+          "2019년 Google의 Shazeer는 여기서 질문을 바꿨다. Q head는 head마다 따로 두되 K, V head는 하나만 두면 어떨까. 도서관으로 치면 쪽지(Q)는 32장 그대로인데 책장(K, V)을 하나로 줄여, 모두가 같은 책장을 각자 다른 쪽지로 뒤지게 하는 것이다. Llama 2 7B의 모양(layer 32개, Q head 32개, head 길이 128)에서 K, V head 수를 줄여보자.",
         ],
         fig: "decode:heads",
       },
       {
         p: [
-          "K, V head가 32개면 토큰 하나의 cache가 512KB, 4096 토큰짜리 sequence 하나가 2GB다. sequence 8개를 한 batch로 돌리면 step마다 가중치 12.6GB에 cache 16GB를 읽느라 15.0ms가 든다. 하나로 줄이면 cache가 32분의 1이 돼서 step이 6.9ms까지 내려간다. 이게 multi-query attention(MQA)이다. Q는 head마다 그대로라 attention weight는 여전히 head마다 다르다. 같은 책장을 32명이 각자 다른 쪽지로 읽는 것이다.",
+          "K, V head가 32개면 토큰 하나의 cache가 K와 V 둘 × layer 32개 × head 32개 × 128 × 2바이트 = 512KB, 4096 토큰짜리 sequence 하나가 2GB다. sequence 8개를 한 batch로 돌리면 step마다 가중치 12.6GB에 cache 16GB를 읽느라 15.0ms가 걸린다. 하나로 줄이면 cache가 32분의 1이 돼서 step이 6.9ms까지 내려간다. 이게 multi-query attention(MQA)이다. Q는 head마다 그대로라 attention weight는 여전히 head마다 다르다. 같은 책장을 32명이 각자 다른 쪽지로 읽는 것이다.",
           "대가는 품질이다. Shazeer의 논문은 WMT14 영어-독일어 번역에서 decoder의 토큰당 시간이 46µs에서 3.8µs로 주는 대신 BLEU가 26.7에서 26.5로 조금 떨어졌다고 보고했다. 2023년 Google의 Ainslie 등은 그 사이를 골랐다. Q head를 group으로 나눠 group마다 K, V head를 하나씩 두는 grouped-query attention(GQA)이다. T5-XXL에서 group 8개짜리 GQA는 시간이 multi-head의 1.51에서 0.28로 MQA의 0.24에 가까웠고, 평균 점수는 47.1로 multi-head의 47.2에 거의 붙었다(MQA는 46.6). 이미 학습된 모델의 K, V head를 group마다 평균 내고 원래 사전학습의 5%만큼 더 학습시키는 방법(uptraining)도 함께 냈다.",
-          "Llama 3 8B가 바로 이 GQA-8이다. 근데 슬라이더를 8에 두면 막대의 4분의 3이 회색이다. GQA까지 쓰고 나면 cache보다 가중치를 읽는 시간이 바닥으로 남는다는 얘기다.",
+          "Llama 3 8B가 바로 이 GQA-8이다. 근데 슬라이더를 8에 두면 막대의 4분의 3이 회색이다. GQA까지 쓰고 나면 cache보다 가중치를 읽는 시간이 더 길다는 얘기다.",
           "그럼 context가 길어지면 어떻게 될까. 길이를 끌어보자.",
         ],
         fig: "decode:ctx",
@@ -199,7 +199,7 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "cache는 context에 비례해 곧게 자란다. Llama 2의 모양이면 128K 토큰에서 cache만 64GB로 GPU 한 장을 거의 다 먹는다. 물론 Llama 2는 4096 토큰으로 학습했으니 학습 길이 밖이다. 128K로 학습된 Llama 3.1 8B는 GQA-8 덕분에 16GB다.",
-          "Mistral 7B는 GQA에 04절의 sliding window를 더했다. 토큰마다 앞쪽 4096개만 읽으니 그보다 앞의 K, V는 다시 볼 일이 없고, cache를 window 크기의 고리로 만들어 덮어쓴다. 논문은 이걸 rolling buffer cache라고 불렀다. 그래서 보라색 선만 4K에서 평평해져 512MB에서 멈춘다. 대신 window 밖의 내용은 층을 거쳐 전달된 요약으로만 남는다.",
+          "Mistral 7B는 GQA에 04절의 sliding window를 더했다. 토큰마다 앞쪽 4096개만 읽으니 그보다 앞의 K, V는 다시 볼 일이 없고, cache를 window 크기의 고리로 만들어 덮어쓴다. 논문은 이걸 rolling buffer cache라고 불렀다. 그래서 보라색 선만 4K에서 평평해져 512MB에서 멈춘다. 대신 window 밖의 내용은 layer를 거쳐 전달된 요약으로만 남는다.",
           "MQA와 GQA가 안 줄이는 것도 있다. 질문을 처음 통째로 읽는 prefill 단계는 질문 전체의 표를 만드는데, 그 계산은 그대로다. 그쪽은 FlashAttention의 몫이다. 그리고 head를 합친 모델은 처음부터 그렇게 학습하거나 적어도 더 학습해야 한다.",
         ],
       },
@@ -232,8 +232,8 @@ export const attnEssay: Record<string, Partial<StudySection>> = {
       },
     ],
     fine: [
-      "계산은 ViT-B 층 하나의 곱셈-덧셈 가운데 남는 몫이고, 생성에서는 step 하나의 attention 계산 가운데 남는 몫이다.",
-      "메모리는 학습이면 남기는 P, 추론이면 층 하나의 표, 생성이면 KV cache다. 224픽셀 추론에서 FlashAttention은 표를 아예 쓰지 않아 0이다.",
+      "계산은 ViT-B layer 하나의 곱셈-덧셈 가운데 남는 몫이고, 생성에서는 step 하나의 attention 계산 가운데 남는 몫이다.",
+      "메모리는 학습이면 남기는 P, 추론이면 layer 하나의 표, 생성이면 KV cache다. 224픽셀 추론에서 FlashAttention은 표를 아예 쓰지 않아 0이다.",
       "7×7 window는 key 49개, 행과 열은 2√N − 1개, Linformer는 k = 256으로 셌다. GQA는 그림을 한 번에 읽는 ViT에는 아낄 cache가 없어 생성에서만 찍었다.",
       "생성의 sliding window는 Mistral의 4096이고, linear의 state는 head마다 d × d + d개로 셌다.",
     ],
@@ -245,7 +245,7 @@ export const attnIntro = {
   sub: "토큰이 수천 개를 넘으면 attention의 점수 표가 계산과 메모리를 다 먹는다. 샴고양이 그림을 2048픽셀까지 키우며 눈 patch 하나의 점수 한 행을 따라가고, 그 행을 저장하지 않을 때, 자를 때, 아예 안 만들 때, 그리고 답을 한 토큰씩 쓸 때 무엇이 남고 무엇이 사라지는지 직접 끌어 보며 확인한다.",
   title: "이야기의 시작: 표 하나가 GPU를 다 먹는다",
   paragraphs: [
-    "attention은 Transformer의 심장이지만 약점도 하나 뚜렷하다. 토큰마다 다른 모든 토큰을 한 번씩 쳐다보니, 쳐다보는 횟수가 토큰 수의 제곱으로 늘어난다. 문장 몇 개를 다룰 땐 아무 문제가 없다. 근데 그림을 1024픽셀로 넣으면 토큰이 4096개, head 하나가 한 층에서 매기는 점수만 1677만 개다. 긴 문서, 긴 영상, 긴 대화도 마찬가지다.",
+    "attention은 Transformer의 심장이지만 약점도 하나 뚜렷하다. 토큰마다 다른 모든 토큰을 한 번씩 쳐다보니, 쳐다보는 횟수가 토큰 수의 제곱으로 늘어난다. 문장 몇 개를 다룰 땐 아무 문제가 없다. 근데 그림을 1024픽셀로 넣으면 토큰이 4096개, head 하나가 한 layer에서 매기는 점수만 1677만 개다. 긴 문서, 긴 영상, 긴 대화도 마찬가지다.",
     "attention을 한 줄로 다시 적어 두자. 도서관에서 쪽지(query, Q)를 들고 모든 책등의 분류표(key, K)와 맞춰 보고, 잘 맞는 책일수록 내용(value, V)을 많이 펼쳐 읽어 섞어 오는 것이다. 쪽지와 분류표를 맞춰 보는 게 내적이고, 그 점수를 softmax로 합이 1인 attention weight로 바꾼다. 토큰이 N개면 점수가 N × N개 나오는데, 이 표가 이 챕터의 주인공인 score table이다.",
     "2019년 무렵부터 이 표를 다루는 방법이 쏟아졌다. 표를 정확히 계산하되 저장하지 않는 FlashAttention, 가까운 토큰만 읽는 window와 sparse attention, 곱하는 순서를 바꿔 표 자체를 안 만드는 linear attention, 생성할 때 K와 V를 head끼리 나눠 쓰는 MQA와 GQA. 하나같이 같은 표에 서로 다른 칼을 댄다.",
     "이 챕터는 샴고양이 그림 한 장을 점점 키워 넣으면서, 눈 patch 하나가 매기는 점수 한 행을 끝까지 따라간다. 그 행을 저장하지 않으면, 자르면, 아예 안 만들면 눈이 읽어 오는 게 그대로인지 직접 끌어 보며 확인할 것이다. 다 읽고 나면 attention이 느린 게 곱셈 때문인지 데이터를 옮기는 일 때문인지, 어떤 방법이 답을 그대로 두고 어떤 방법이 모델을 바꾸는지, 내 상황에선 뭘 먼저 써야 하는지 스스로 따질 수 있게 될 것이다.",

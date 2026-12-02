@@ -91,7 +91,7 @@ export const tfWalkSections: StudySection[] = [
     ],
     formula: "s_i = q \\cdot k_i, \\qquad \\alpha_i = \\frac{e^{s_i}}{\\sum_m e^{s_m}}, \\qquad c = \\sum_i \\alpha_i\\, v_i\nz_w = e_w \\cdot c, \\qquad P(w) = \\frac{e^{z_w}}{\\sum_u e^{z_u}}",
     symbols: [
-      "q: \"나는\"까지 쓴 디코더가 낸 Q. 그림의 주황 화살표",
+      "q: \"나는\"까지 쓴 decoder가 낸 Q. 그림의 주황 화살표",
       "k_i, v_i: 원문 i번째 단어의 K와 V. 같은 단어는 같은 색이다",
       "α_i: attention weight. 학습된 Q에서 2%, 19%, 79%",
       "c: attention 출력. attention weight로 V를 가중합한 벡터",
@@ -100,10 +100,10 @@ export const tfWalkSections: StudySection[] = [
     fine: [
       "화살표를 그릴 수 있도록 벡터를 숫자 둘로 줄였고 값은 손으로 정했다. 실제 모델에서는 숫자가 수백 개이고 04절처럼 학습으로 정해진다.",
       "그림의 score에는 √d 나누기를 넣지 않았다.",
-      "실제 디코더는 attention 출력을 residual로 자기 벡터에 더한 뒤 여러 층을 더 지나고 나서 logit을 낸다. 여기서는 출력을 바로 후보 벡터와 비교했다.",
+      "실제 decoder는 attention 출력을 residual로 자기 벡터에 더한 뒤 여러 layer를 더 지나고 나서 logit을 낸다. 여기서는 출력을 바로 후보 벡터와 비교했다.",
     ],
     takeaway: "Q와 같은 방향의 K일수록 attention weight가 크다. 그 weight로 V를 가중합한 출력과 같은 방향의 후보가 다음 말이 된다.",
-    bridge: "cats만 읽어도 \"고양이\"까지는 쓸 수 있었다. 그런데 한국어는 뒤에 \"를\"을 붙일지 \"에게\"를 붙일지도 정해야 한다. 그것은 cats에 적혀 있지 않다.",
+    bridge: "cats만 읽어도 \"고양이\"까지는 쓸 수 있었다. 그런데 한국어는 뒤에 \"를\"을 붙일지 \"에게\"를 붙일지도 정해야 한다. 그건 cats 어디에도 적혀 있지 않다.",
   },
   {
     id: "twohead", num: "03", kicker: "한 번 읽어서 놓치는 것",
@@ -208,7 +208,7 @@ export const tfWalkSections: StudySection[] = [
     formula: "L = -\\log P(\\text{answer}), \\qquad \\frac{\\partial L}{\\partial z_w} = P(w) - \\mathbb{1}[w = \\text{answer}]\n\\frac{\\partial L}{\\partial s_i} = \\alpha_i\\Big(g_i - \\sum_m \\alpha_m g_m\\Big), \\qquad g_i = v_i \\cdot \\frac{\\partial L}{\\partial c}",
     symbols: [
       "L: loss. 정답 \"고양이를\"에 준 확률이 낮을수록 크다",
-      "z_w: 후보 w의 logit. 준 확률에서 정답 여부를 뺀 만큼 기울기가 생긴다",
+      "z_w: 후보 w의 logit. 기울기는 그 후보에 준 확률에서 정답 여부(1 또는 0)를 뺀 값이다",
       "s_i: 영어 i번째 단어의 attention 점수. 그 단어를 더 읽을 때 loss가 다른 단어보다 더 줄면 올라간다",
       "g_i: i번째 단어의 V를 더 섞었을 때 loss가 변하는 정도",
     ],

@@ -236,7 +236,7 @@ export const unetWalkSections: StudySection[] = [
       {
         q: "실제 U-Net에서는 이 loss가 무엇을 더 고치나?",
         a: [
-          "실제 망에는 학습할 숫자가 훨씬 많다. encoder의 conv kernel, upsampling에 쓰는 kernel, skip connection 뒤에서 두 feature map을 함께 받는 conv가 모두 학습된다. 마지막 logit에서 나온 픽셀별 loss가 계산을 거꾸로 따라가며(backpropagation) 이 전부를 고친다. gradient, 곧 고칠 방향은 두 길로 흘러간다. 하나는 skip connection을 건너 위쪽 층으로 바로 가고, 하나는 맨 아래를 거쳐 돌아간다.",
+          "실제 망에는 학습할 숫자가 훨씬 많다. encoder의 conv kernel, upsampling에 쓰는 kernel, skip connection 뒤에서 두 feature map을 함께 받는 conv가 모두 학습된다. 마지막 logit에서 나온 픽셀별 loss가 계산을 거꾸로 따라가며(backpropagation) 이 전부를 고친다. gradient, 곧 고칠 방향은 두 길로 흘러간다. 하나는 skip connection을 건너 위쪽 layer로 바로 가고, 하나는 맨 아래를 거쳐 돌아간다.",
           "그래서 bottleneck이 무엇을 적어 둘지도, skip connection으로 무엇을 건넬지도 사람이 정하지 않는다. 이 그림에서는 맨 아래의 숫자가 평균 밝기였다. 실제 망에서는 conv가 계산한 숫자 수백 개이고, 그 하나하나가 무엇을 뜻하는지는 정해 준 적이 없다. 알려 준 것은 픽셀마다의 정답뿐이다.",
           "학습이 끝난 뒤 새 사진을 넣을 때는 정답 마스크가 없다. 채점도 고치기도 없다. 사진이 들어가고 픽셀마다 확률이 나오면 0.5를 넘는 픽셀을 고양이로 칠한다.",
         ],

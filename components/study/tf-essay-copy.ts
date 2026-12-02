@@ -20,7 +20,7 @@ export const tfEssay: Record<string, Partial<StudySection>> = {
         ],
       },
     ],
-    fine: ["한국어는 띄어 쓴 단위로 나눴다. 실제 모델은 더 작은 subword 토큰으로 나눈다."],
+    fine: ["한국어는 띄어쓰기 단위로 나눴다. 실제 모델은 더 작은 subword 토큰으로 나눈다."],
   },
 
   twohead: {
@@ -36,7 +36,7 @@ export const tfEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "head 1만 있으면 동사를 바꿔도 확률이 48:48에서 움직이지 않는다. attention weight는 합이 1이라서 cats를 많이 읽을수록 동사는 덜 읽게 되고, 가중합한 출력에는 어느 성분이 어느 단어에서 왔는지가 남지 않는다.",
-          "head 2를 켜면 Q, K, V를 만드는 가중치가 따로 있는 attention이 하나 더 생긴다. head 2의 Q는 동사의 K 쪽을 향해 있어서 동사에 weight 0.83을 준다. 두 head의 출력을 이어 붙이면(concatenate) 다음 층은 cats의 정보와 동사의 정보를 함께 받는다.",
+          "head 2를 켜면 Q, K, V를 만드는 가중치가 따로 있는 attention이 하나 더 생긴다. head 2의 Q는 동사의 K 쪽을 향해 있어서 동사에 weight 0.83을 준다. 두 head의 출력을 이어 붙이면(concatenate) 다음 layer는 cats의 정보와 동사의 정보를 함께 받는다.",
           "이제 동사를 바꾸면 head 2의 출력만 바뀌고, \"고양이를\" 97.5%와 \"고양이에게\" 97.5%가 자리를 바꾼다. 이것이 multi-head attention이다. 두 head의 Q도 끌어서 돌려 볼 수 있다.",
           "어느 head가 무엇을 볼지 정해 주는 사람은 없다. head마다 가중치가 서로 다른 초기값에서 출발해 따로 학습될 뿐이다. 학습된 모델에는 특정한 관계를 주로 보는 head도 있고, 여러 가지를 섞어 보는 head도 있다.",
         ],
@@ -214,14 +214,14 @@ export const tfEssay: Record<string, Partial<StudySection>> = {
     essay: [
       {
         p: [
-          "Transformer는 attention 하나로 끝나지 않는다. 블록을 여러 층 쌓고, 블록 하나는 두 단계로 되어 있다. 먼저 토큰들이 서로를 읽고(attention), 그다음 토큰마다 혼자서 읽어 온 것을 다시 계산한다(MLP, feed-forward network라고도 한다). 두 단계 모두 결과를 덮어쓰지 않고 원래 벡터에 더한다.",
+          "Transformer는 attention 하나로 끝나지 않는다. 블록을 여러 layer 쌓고, 블록 하나는 두 단계로 되어 있다. 먼저 토큰들이 서로를 읽고(attention), 그다음 토큰마다 혼자서 읽어 온 것을 다시 계산한다(MLP, feed-forward network라고도 한다). 두 단계 모두 결과를 덮어쓰지 않고 원래 벡터에 더한다.",
           "아래는 cats의 벡터가 블록 두 개를 지나는 길이다. 각 단계가 화살표 하나를 더한다. 연결 방식을 덮어쓰기로 바꿔 비교해 보라.",
         ],
         fig: "block:residual",
       },
       {
         p: [
-          "더하는 쪽에서는 처음의 cats 벡터가 끝까지 남고 층마다 작은 수정이 쌓인다. 층을 관통하는 이 벡터의 흐름을 residual stream이라 부른다. ResNet의 shortcut과 같은 생각이고, gradient가 깊은 층까지 그대로 전해지는 길이기도 하다. 덮어쓰면 첫 단계에서 이미 처음 방향이 사라진다.",
+          "더하는 쪽에서는 처음의 cats 벡터가 끝까지 남고 layer마다 작은 수정이 쌓인다. layer를 관통하는 이 벡터의 흐름을 residual stream이라 부른다. ResNet의 shortcut과 같은 생각이고, gradient가 깊은 layer까지 그대로 전해지는 길이기도 하다. 덮어쓰면 첫 단계에서 이미 처음 방향이 사라진다.",
           "그러면 MLP는 무엇을 계산하나. attention 출력은 V들의 가중합이라, 섞기 전에 어느 토큰에도 없던 것은 만들 수 없다. 03절의 조사를 다시 보자. 한국어의 \"에게\"는 말을 거는 대상이 생물일 때 쓰고, 생물이 아니면 \"에\"를 쓴다. 고양이에게 말을 걸지만 벽에 말을 건다. 동사와 대상이 둘 다 맞아야 하는 AND 조건이다.",
           "아래 평면의 가로축은 동사가 talk to 쪽인 정도, 세로축은 대상이 생물인 정도다. MLP의 뉴런 하나는 입력을 한 방향으로 projection해 bias를 더하고, ReLU로 음수를 0으로 자른다. 그래서 뉴런마다 평면을 직선 하나로 나누고 한쪽에서만 켜진다. 점을 끌거나 예문을 눌러 보라.",
         ],
@@ -230,14 +230,14 @@ export const tfEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "\"에게\" 뉴런은 방향 (1, 1)로 projection하고 bias −1.2를 더한다. 두 값이 모두 1에 가까운 오른쪽 위에서만 양수가 되어 켜지고, 조건 하나만 맞으면 꺼진다. ReLU가 AND를 만든 것이다. 켜진 뉴런은 W₂의 자기 열, 곧 자기 출력 방향을 그 값만큼 residual stream에 더한다. 2017년 Transformer의 MLP는 숫자 512개를 뉴런 2048개로 늘렸다가 다시 512개로 줄인다.",
-          "마지막 부품은 LayerNorm이다. 더하기를 거듭하면 벡터의 크기가 층마다 달라진다. attention score는 내적이라 크기가 커지면 softmax가 포화된다. 그래서 attention과 MLP에 넣기 직전에 벡터 하나의 평균을 0, 표준편차를 1로 맞춘다. 왼쪽 막대를 끌어 보라.",
+          "마지막 부품은 LayerNorm이다. 더하기를 거듭하면 벡터의 크기가 layer마다 달라진다. attention score는 내적이라 크기가 커지면 softmax가 포화된다. 그래서 attention과 MLP에 넣기 직전에 벡터 하나의 평균을 0, 표준편차를 1로 맞춘다. 왼쪽 막대를 끌어 보라.",
         ],
         fig: "block:ln",
       },
       {
         p: [
           "막대 하나를 키워도 LayerNorm 뒤의 값은 평균 0, 표준편차 1을 유지한다. 크기 순서는 그대로이고 크기만 맞춰진다. 평균과 표준편차는 그 토큰의 벡터 안에서만 계산하므로 다른 토큰이나 다른 문장을 보지 않는다.",
-          "지금 표준인 Pre-LN은 이 정규화를 attention과 MLP 앞에 두고, 2017년 원래 논문은 더한 뒤에 두었다(Post-LN). 깊게 쌓을수록 Pre-LN이 안정적으로 학습되어 바뀌었다. 블록은 들어간 모양 그대로 나오므로 몇 층이든 이어 붙일 수 있고, 2017년 Transformer는 여섯 층을 쌓았다.",
+          "지금 표준인 Pre-LN은 이 정규화를 attention과 MLP 앞에 두고, 2017년 원래 논문은 더한 뒤에 두었다(Post-LN). 깊게 쌓을수록 Pre-LN이 안정적으로 학습되어 바뀌었다. 블록은 들어간 모양 그대로 나오므로 몇 층이든 이어 붙일 수 있고, 2017년 Transformer는 여섯 layer를 쌓았다.",
         ],
       },
     ],
@@ -325,15 +325,15 @@ export const tfFig = {
   twohead: { verb: "동사", love: "love", talk: "talk to", head2: "head 2", on: "켬", off: "끔", h1: "head 1", h2: "head 2", offTag: "꺼짐", concat: "두 head의 출력을 이어 붙인 벡터", prob: "다음 말의 확률", reset: "Q 되돌리기" },
   learn: { play: "재생", pause: "멈춤", step: "학습 step", loss: "loss", pAns: "P(고양이를)", wCats: "cats의 attention weight", weights: "attention weight", probs: "후보의 확률" },
   rnn: { after: "cats 뒤 단어 수", lam: "λ", chart: "cats의 weight", seq: "RNN은 차례로 계산", par: "attention은 한 번에" },
-  embed: { table: "embedding table", id: "id", word: "토큰", reset: "표 되돌리기", hint: "행을 눌러 두 단어를 고르고, 화살표 끝을 끌어 보라" },
+  embed: { table: "embedding table", id: "id", word: "토큰", reset: "표 되돌리기", hint: "행을 눌러 두 단어를 고르고, 화살표 끝을 끌어 보자" },
   self: { query: "query", all: "모두", matrix: "attention matrix (행마다 합 1)", rowsum: "행: 읽는 토큰 · 열: 읽히는 토큰" },
-  linmap: { qcats: "cats의 Q", matrix: "현재 W_Q", reads: "cats의 attention weight", without: "W_Q 없이:", apply: "W_Q 적용", reset: "W_Q 되돌리기", hint: "초록과 빨강 화살표 끝을 끌어 보라" },
+  linmap: { qcats: "cats의 Q", matrix: "현재 W_Q", reads: "cats의 attention weight", without: "W_Q 없이:", apply: "W_Q 적용", reset: "W_Q 되돌리기", hint: "초록과 빨강 화살표 끝을 끌어 보자" },
   split: { vector: "토큰 벡터 512차원을 head 수로 나눈다", dh: "head 하나의 차원 d_h", params: "W_Q, W_K, W_V의 parameter", mults: "두 토큰의 score에 드는 곱셈", heads: "head 수" },
   order: { a: "문장 A", b: "문장 B", pos: "위치", gap: "두 문장 사이 거리", pe: "positional encoding", off: "끔", on: "켬" },
   clock: { dials: "PE의 차원 쌍마다 바늘 하나", stripes: "위치 0~50의 PE (주황 +, 파랑 −)", sim: "위치 p의 PE와 다른 위치 PE의 내적", play: "재생", pause: "멈춤", pos: "위치 p" },
   residual: { mode: "연결 방식", add: "더하기 (residual)", over: "덮어쓰기", step: "단계", steps: ["x (embedding)", "+ attention 1", "+ MLP 1", "+ attention 2", "+ MLP 2"], keep: "처음 cats 방향으로의 projection" },
   mlp: { ax: "동사가 talk to 쪽 (x₁)", ay: "대상이 생물 (x₂)", neurons: "뉴런: projection + bias, 그리고 ReLU", out: "다음 말의 조사", presets: "예문", pre: ["talk to cats", "love cats", "talk to walls"], n: ["에게 뉴런", "에 뉴런", "를 뉴런"], parts: ["에게", "에", "를"] },
-  ln: { before: "LayerNorm 전", after: "LayerNorm 후", mean: "평균", sd: "표준편차", hint: "왼쪽 막대 끝을 위아래로 끌어 보라", reset: "되돌리기" },
+  ln: { before: "LayerNorm 전", after: "LayerNorm 후", mean: "평균", sd: "표준편차", hint: "왼쪽 막대 끝을 위아래로 끌어 보자", reset: "되돌리기" },
   mask: { mask: "causal mask", on: "켬", off: "끔", rows: ["<시작>", "나는", "고양이를", "사랑한다"], answers: ["나는", "고양이를", "사랑한다", "<끝>"], reader: "읽는 위치", read: "읽히는 위치", answer: "맞힐 말", leak: "정답 칸의 weight", cheat: "맞힐 말을 보고 베낄 수 있다", fair: "아직 쓰지 않은 말은 읽지 못한다" },
   encdec: { enc: "encoder × 6", dec: "decoder × 6", src: ["I", "love", "cats"], start: "<시작>", out: ["나는", "고양이를", "사랑한다"], next: "다음 칸", reset: "처음부터", cross: "cross-attention weight", memory: "encoder 출력", done: "다음은 <끝>" },
   output: { cands: ["고양이를", "개를", "사랑한다", "나는", "고양이에게", "<끝>"], logit: "logit (화살표: 한 step의 이동 −(p − y))", prob: "확률", gradNote: "초록이 정답이다. 정답의 logit은 1 − p만큼 오르고 나머지는 p만큼 내려간다.", step: "한 step 학습", reset: "처음으로", loss: "loss", steps: "학습 step" },

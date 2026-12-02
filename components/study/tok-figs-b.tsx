@@ -60,7 +60,7 @@ export function CutFig() {
       ctx.fillRect(lx0 + i * cw + 0.75, base - hh, cw - 1.5, hh);
     }
     seg(ctx, x0, base + 0.5, w - x0, base + 0.5, "rgba(15,23,42,0.35)", 1);
-    tag(ctx, T.vit, x0 + vw / 2, base + 16, MUTED, 11.5, "center", 600);
+    tag(ctx, T.vit, x0 + vw / 2, wide ? base + 16 : base + 36, MUTED, 11.5, "center", 600);
     [1, 8, 16, 24, 32].forEach((n) => tag(ctx, `${n}`, lx0 + (n - 0.5) * cw, base + 16, MUTED, 11, "center", 600));
     tag(ctx, T.llm, lx0 + lw / 2, base + 36, MUTED, 11.5, "center", 600);
     // the two places the papers cut
@@ -279,12 +279,12 @@ export function KvStepFig() {
   const { ref, props } = useFig((ctx, w, h, t, F) => {
     if (w < 200 || h < 120) return;
     const wide = w >= 620, cols = PROMPT + ANSWER, since = stamp(`${step}-${cache}`, t);
-    const x0 = wide ? 24 : 12, lab = wide ? 40 : 28, gx = x0 + lab, cw = (w - x0 - gx) / cols, ch = wide ? 32 : 26, gy = wide ? 66 : 60;
+    const x0 = wide ? 24 : 12, lab = wide ? 50 : 44, gx = x0 + lab, cw = (w - x0 - gx) / cols, ch = wide ? 32 : 26, gy = wide ? 66 : 60;
     const present = (c: number) => c < PROMPT + step;
     const fresh = (c: number) => present(c) && (!cache || (step === 0 ? c < PROMPT : c === PROMPT + step - 1));
     tag(ctx, `${T.step} ${step}: ${step === 0 ? T.prefill : T.decode}`, x0, 20, INK, 13.5, "left", 800);
     for (let r = 0; r < TOY_LAYERS; r++) {
-      tag(ctx, `${r + 1}${T.layer}`, x0, gy + r * ch + ch / 2, MUTED, 11.5, "left", 600);
+      tag(ctx, `${T.layer} ${r + 1}`, x0, gy + r * ch + ch / 2, MUTED, 11.5, "left", 600);
       const lit = F.reduce ? 1 : span(since, 0.12 * r, 0.12 * r + 0.25);
       for (let c = 0; c < cols; c++) {
         const x = gx + c * cw, y = gy + r * ch;
@@ -460,11 +460,11 @@ export function PrefixFig() {
     }
 
     // the cache itself: four layers of 20 entries, the kept ones coloured
-    const gx = wide ? 520 : x0, gy = wide ? 52 : py1 + 80, labW = 34, cs = wide ? 14 : Math.min(13, (w - 2 * x0 - labW - 70) / PROMPT), rowH = wide ? 40 : 30;
+    const gx = wide ? 520 : x0, gy = wide ? 52 : py1 + 80, labW = 46, cs = wide ? 14 : Math.min(13, (w - 2 * x0 - labW - 70) / PROMPT), rowH = wide ? 40 : 30;
     tag(ctx, T.cache, gx, gy - 22, INK, 13, "left", 800);
     IMPORTANCE.forEach((row, l) => {
       const y = gy + l * rowH;
-      tag(ctx, `${l + 1}${T.layer}`, gx, y + cs / 2, LCOL[l], 12, "left", 800);
+      tag(ctx, `${T.layer} ${l + 1}`, gx, y + cs / 2, LCOL[l], 12, "left", 800);
       row.forEach((v, j) => {
         const on = j < counts[l];
         ctx.fillStyle = on ? rgba(LCOL[l], 0.35 + 0.65 * Math.min(1, v / 0.25)) : "rgba(15,23,42,0.06)";

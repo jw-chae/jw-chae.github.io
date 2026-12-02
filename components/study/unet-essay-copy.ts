@@ -140,7 +140,7 @@ export const unetEssay: Record<string, Partial<StudySection>> = {
       },
       {
         p: [
-          "실제 U-Net에서는 이 loss가 훨씬 많은 것을 고친다. encoder의 conv kernel, 키울 때 쓰는 kernel, skip connection 뒤에서 두 feature map을 함께 받는 conv까지 전부다. 마지막 logit의 gradient가 계산을 거꾸로 따라가며(backpropagation) 이 전부에 전해지는데, 길이 둘이다. 하나는 skip connection을 건너 위쪽 층으로 바로 가고, 하나는 bottleneck을 거쳐 돌아간다. 그래서 bottleneck에 무엇을 적어 둘지도, skip으로 무엇을 건넬지도 사람이 정하지 않는다. 알려 준 건 픽셀마다의 정답뿐이다.",
+          "실제 U-Net에서는 이 loss가 훨씬 많은 것을 고친다. encoder의 conv kernel, 키울 때 쓰는 kernel, skip connection 뒤에서 두 feature map을 함께 받는 conv까지 전부다. 마지막 logit의 gradient가 계산을 거꾸로 따라가며(backpropagation) 이 전부에 전해지는데, 길이 둘이다. 하나는 skip connection을 건너 위쪽 layer로 바로 가고, 하나는 bottleneck을 거쳐 돌아간다. 그래서 bottleneck에 무엇을 적어 둘지도, skip으로 무엇을 건넬지도 사람이 정하지 않는다. 알려 준 건 픽셀마다의 정답뿐이다.",
           "학습이 끝난 뒤 새 사진을 넣을 때는 정답도 채점도 없다. 픽셀마다 확률이 나오면 50%를 넘는 픽셀을 고양이로 칠할 뿐이다.",
         ],
       },
@@ -178,7 +178,7 @@ export const unetEssay: Record<string, Partial<StudySection>> = {
     formula: "r \\leftarrow r + 2j \\;\\;(\\text{3×3 conv}), \\qquad r \\leftarrow r + j,\\;\\; j \\leftarrow 2j \\;\\;(\\text{2×2 pool})\nx^{(d)} = \\mathrm{pool}_{2\\times2}^{\\,d}(x) \\in \\mathbb{R}^{\\frac{N}{2^d}\\times\\frac{N}{2^d}}, \\qquad \\tilde{x} = \\mathrm{upsample}_{2^d}\\big(x^{(d)}\\big) \\ne x",
     symbols: [
       "r: receptive field의 한 변, 곧 한 칸의 숫자를 계산하는 데 쓰인 입력 픽셀의 폭. 처음엔 1이다",
-      "j: 지금 층에서 이웃한 두 칸이 입력에서 떨어진 거리. pooling을 지날 때마다 두 배가 된다",
+      "j: 지금 layer에서 이웃한 두 칸이 입력에서 떨어진 거리. pooling을 지날 때마다 두 배가 된다",
       "x: 줄이기 전의 map. 한 변이 N이다. 두 번째 그림에서는 고양이 정답 마스크다",
       "x^(d): 2×2로 d번 줄인 map. 한 변이 N을 2의 d제곱으로 나눈 길이다",
       "x̃: 그것을 다시 원래 크기로 키운 것. 크기는 x와 같고 값은 같지 않다",
@@ -187,7 +187,7 @@ export const unetEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "02절에서는 conv 없이 평균만으로 두 번 줄였다. 실제 U-Net의 왼쪽 절반, encoder는 3×3 conv 두 번 뒤에 2×2 max pooling 한 번을 하는 단계를 네 번 되풀이한다. 줄일 때마다 가로세로는 절반이 되고 채널은 두 배가 되어 64에서 1024까지 간다.",
-          "그럼 맨 아래 한 칸은 사진을 얼마나 넓게 본 걸까. 한 칸의 숫자를 계산하는 데 쓰인 입력 픽셀의 범위를 receptive field라 한다. 256×256 사진의 ① 자리에서, 아래 막대를 끌어 encoder의 층을 하나씩 지나가 보자.",
+          "그럼 맨 아래 한 칸은 사진을 얼마나 넓게 본 걸까. 한 칸의 숫자를 계산하는 데 쓰인 입력 픽셀의 범위를 receptive field라 한다. 256×256 사진의 ① 자리에서, 아래 막대를 끌어 encoder의 layer를 하나씩 지나가 보자.",
         ],
         fig: "down:field",
       },

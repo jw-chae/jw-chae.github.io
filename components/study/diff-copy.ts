@@ -381,8 +381,8 @@ const baseSections: StudySection[] = [
       {
         q: "진짜 그림에서는 조건이 문장이다. 문장은 어떻게 넣나?",
         a: [
-          "문장을 text encoder, 곧 글을 벡터로 바꾸는 Transformer에 넣어 토큰마다 벡터 하나씩으로 바꾼다. 신경망의 중간 층에서 그림의 각 위치가 이 토큰들을 attention으로 읽는다. 그림의 위치에서 Q(무엇을 찾는지)를 만들고 문장 토큰에서 K(비교에 쓰는 벡터)와 V(건네는 내용)를 만든 뒤, Q와 K의 내적으로 정한 비율대로 V를 섞어 그 위치에 더한다. 서로 다른 두 줄 사이의 attention이라 cross-attention이라 부른다.",
-          "Transformer 챕터에서 번역문의 빈칸이 원문 단어들을 읽던 계산과 같다. timestep t도 숫자 벡터로 바꿔 층마다 더해 준다.",
+          "문장을 text encoder, 곧 글을 벡터로 바꾸는 Transformer에 넣어 토큰마다 벡터 하나씩으로 바꾼다. 신경망의 중간 layer에서 그림의 각 위치가 이 토큰들을 attention으로 읽는다. 그림의 위치에서 Q(무엇을 찾는지)를 만들고 문장 토큰에서 K(비교에 쓰는 벡터)와 V(건네는 내용)를 만든 뒤, Q와 K의 내적으로 정한 비율대로 V를 섞어 그 위치에 더한다. 서로 다른 두 줄 사이의 attention이라 cross-attention이라 부른다.",
+          "Transformer 챕터에서 번역문의 빈칸이 원문 단어들을 읽던 계산과 같다. timestep t도 숫자 벡터로 바꿔 layer마다 더해 준다.",
         ],
       },
       {
