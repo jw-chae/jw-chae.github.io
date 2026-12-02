@@ -149,7 +149,7 @@ const sections: StudySection[] = [
   {
     id: "q", num: "04", kicker: "Q-learning · ε-greedy · DQN",
     question: "세상의 규칙을 모르면 어떻게 배우나?",
-    takeaway: "Q-learning은 전이 확률 없이 실제로 겪은 한 step만으로 배운다. 받은 reward에 도착한 칸의 가장 큰 Q를 할인해 더한 값을 목표로 삼고, Q(s, a)를 그쪽으로 α만큼 옮긴다. 대신 가끔은 일부러 딴 길로 가 봐야 한다.",
+    takeaway: "Q-learning은 전이 확률 없이 겪은 한 step만으로, '받은 reward + 할인된 다음 칸 최대 Q'를 목표 삼아 Q(s, a)를 조금씩 옮긴다. 이미 찾은 길에 안주하지 않으려면 ε-greedy처럼 가끔 딴 길로 가 보는 탐험이 필수다.",
     essay: [
       {
         p: [
@@ -196,7 +196,7 @@ const sections: StudySection[] = [
       {
         p: [
           "이번엔 Q 표를 버리고 policy를 직접 둔다. 칸마다 숫자 네 개 θ를 두고 softmax를 씌우면 네 방향의 확률이 된다. 이 확률대로 움직일 때 return의 기댓값 J(θ)가 커지는 쪽으로 θ를 고치면 된다. 지도학습에서 하던 gradient ascent 그대로다. 문제는 J(θ)가 바퀴가 미끄러지는 확률, 곧 우리가 모르는 p(s′|s, a)를 품은 기댓값이라는 데 있다. 모르는 걸 어떻게 미분할까?",
-          "여기서 한 줄짜리 트릭이 나온다. ∇π = π ∇log π. 이걸 기댓값 안에 넣으면 ∇J는 'return × 그 episode의 ∇log 확률'의 기댓값이 되고, episode의 log 확률을 풀어 쓰면 p가 들어간 항은 θ와 상관이 없어서 미분하면 사라진다. 남는 건 내가 고른 action들의 log π뿐이다. 그러니까 굴려 보고, 이번에 한 action들의 log 확률을 받은 return만큼 올리면 그게 기울기의 샘플 하나다. 1992년 Williams가 정리한 REINFORCE가 딱 이 얘기고, 이 log-derivative trick 덕분에 바퀴가 얼마나 미끄러지는지 몰라도 된다. 1000 episode를 돌려 보자. 막대를 밀면 그 시점의 policy가 칸마다 화살표 굵기로 보인다.",
+          "여기서 로그 미분의 성질 ∇π = π ∇log π를 쓰면 길이 열린다. 기댓값 안의 ∇π를 π ∇log π로 바꿔 적으면 바깥의 π가 다시 샘플 평균으로 흡수되고, episode의 log 확률을 펼칠 때 전이 확률 p는 θ와 무관해 미분에서 사라진다. 남는 건 내가 고른 action들의 log π뿐이다. 그러니까 굴려 보고, 이번에 한 action들의 log 확률을 받은 return만큼 올리면 그게 기울기의 샘플 하나다. 1992년 Williams가 정리한 REINFORCE가 딱 이 얘기고, 이 log-derivative trick 덕분에 바퀴가 얼마나 미끄러지는지 몰라도 된다. 1000 episode를 돌려 보자. 막대를 밀면 그 시점의 policy가 칸마다 화살표 굵기로 보인다.",
         ],
         fig: "pg:run",
       },
@@ -232,7 +232,7 @@ const sections: StudySection[] = [
   {
     id: "ac", num: "06", kicker: "baseline · advantage · actor-critic · GAE",
     question: "그 소음은 어떻게 줄이나?",
-    takeaway: "return에서 그 칸의 평균 V(s)를 빼도 기울기의 기댓값은 그대로이고 소음만 준다. 빼고 남은 '평소보다 나은 정도'가 advantage다. V를 따로 배우는 critic을 두면 actor-critic이 되고, GAE의 λ는 그 critic을 얼마나 믿을지 정하는 손잡이다.",
+    takeaway: "return에서 그 칸의 평균 V(s)를 빼면 기울기 기댓값은 그대로면서 소음만 크게 줄고, 이 '평소보다 나은 정도'가 advantage다. V를 따로 배우는 critic을 붙인 것이 actor-critic이며, GAE의 λ는 critic(낮은 소음)과 실제 return(낮은 편향) 사이를 조절한다.",
     essay: [
       {
         p: [
@@ -278,7 +278,7 @@ const sections: StudySection[] = [
   {
     id: "ppo", num: "07", kicker: "trust region · TRPO · PPO",
     question: "policy를 한 번에 얼마나 크게 고쳐도 되나?",
-    takeaway: "기울기는 방향만 알려 준다. 옛 policy로 모은 data가 내다보는 개선은 policy가 조금 바뀔 때만 맞고, 많이 바꾸면 빗나가다 못해 policy가 무너지기도 한다. TRPO는 걸음을 KL로 묶고, PPO는 확률 비율을 1 ± ε 밖으로 밀 이유를 없애 같은 일을 싸게 한다.",
+    takeaway: "강화학습에서는 policy를 한 번에 너무 크게 바꾸면 수집되는 데이터 자체가 망가져 회복하기 어렵다. TRPO는 옛 policy와의 KL을 제한하고, PPO는 확률 비율을 1 ± ε 밖에서 잘라 내는 단순한 식으로 같은 안전망을 만든다.",
     essay: [
       {
         p: [
