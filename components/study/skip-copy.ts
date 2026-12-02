@@ -6,8 +6,7 @@ const prologue: Prologue = {
   paragraphs: [
     "가지치기, 양자화, 증류는 모두 모델 자체를 줄이는 방법이었다. 숫자의 개수를 줄이거나, 숫자 하나를 적는 비트를 줄이거나, 처음부터 작은 모델을 학습시킨다. 근데 이렇게 줄인 모델에도 고집스러운 습관이 하나 남는다. 입력이 뭐든 가진 숫자를 전부 쓴다는 것이다. 쉬운 토큰이든 처음 보는 고유명사든 똑같은 양을 계산한다. diffusion은 더하다. 그림 한 장을 그리려고 같은 신경망을 수십 번 부르는데, 부를 때마다 처음부터 다시 계산한다.",
     "사람은 이렇게 일하지 않는다. 쉬운 문제는 슬쩍 넘기고, 방금 한 계산은 다시 하지 않는다. 이번 장의 핵심 아이디어도 생각보다 단순하다. 답을 거의 바꾸지 않는 계산은 건너뛴다. 문제는 어디를 건너뛰어도 되는지 기계가 미리 알 수 없다는 것이고, 그래서 건너뛰어 생긴 오차가 어디서 어떻게 돌아오는지를 끝까지 따라가 봐야 한다.",
-    "첫째 갈래는 mixture of experts, 줄여서 MoE다. 1991년 Jacobs, Jordan, Nowlan, Hinton이 작은 신경망 여럿(expert)과, 사례마다 누구에게 맡길지 정하는 또 하나의 신경망(router)을 처음 엮었다. 2017년 Shazeer 등이 이걸 큰 layer 안에 넣어 토큰마다 expert 몇 개만 계산하게 했고, 2021년 Switch Transformer는 토큰마다 expert 하나만 부르면서 쏠림을 막는 loss를 하나 더했다. 2024년의 Mixtral 8x7B는 숫자가 470억 개인데 토큰마다 130억 개만 쓴다.",
-    "둘째 갈래는 diffusion caching이다. 앞 step에서 계산한 결과를 cache에 넣어 뒀다가 다음 step에서 꺼내 쓴다. 2023년 DeepCache가 이웃한 step의 U-Net 깊은 layer feature를 다시 써서, 학습 없이 Stable Diffusion을 2.3배 빠르게 만들었다. 그 뒤로 Transformer로 그림을 그리는 모델에 맞춘 방법들이 줄줄이 나왔다.",
+    "갈래는 둘이다. 첫째는 mixture of experts(MoE)로, 큰 layer 안에 작은 신경망 여럿(expert)을 나란히 두고 router가 토큰마다 몇 개만 골라 계산한다. Mixtral 8x7B처럼 전체 파라미터는 470억 개여도 토큰마다 130억 개만 쓰는 식이다. 둘째는 diffusion caching으로, 이웃한 step의 계산이 거의 같다는 점에 기대어 앞 step의 결과를 cache에 넣어 뒀다가 다음 step에서 꺼내 쓴다.",
     "두 갈래에서 Ding 교수 연구실이 참여한 논문을 하나씩 깊게 본다. MoE 쪽은 드문 토큰의 routing을 고친 MaskMoE(04절)이고, caching 쪽은 나중의 계산으로 지나간 step을 고치는 PoSTCache(06절)다. 같은 연구실의 RA-CFGCache는 05절 끝에서, CartesianMoE와 DSMoE는 04절의 의문에서 짧게 곁들인다. 따라갈 장면은 둘이다. 앞의 네 절은 '고양이'라는 토큰 하나가 expert 넷짜리 layer를 지나가는 길이고, 뒤의 두 절은 점 하나가 잡음에서 출발해 20 step을 걷는 길이다. 이 장이 끝날 때쯤이면 router, top-k, load balancing, cache 같은 말들이 따로 외운 용어가 아니라 \"어디를 건너뛰어도 되는가\"라는 한 질문에 대한 서로 다른 답으로 들어와 있을 것이다.",
   ],
   timeline: [
