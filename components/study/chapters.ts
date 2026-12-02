@@ -52,7 +52,7 @@ export const chapters: Chapter[] = [
   {
     slug: "probability", num: "02", era: "기초", title: "모델은 왜 확률을 내놓나: 분포, 베이즈, 최대우도",
     desc: "고양이 그림을 256칸으로 나누고 어두운 칸 하나를 집는다. 어둡다는 것만 알 때 귀일 확률은 얼마인지에서 출발해 softmax, 조건부 확률과 베이즈, 평균과 분산, 가우시안과 최대우도, cross-entropy와 KL까지 같은 칸들 위에서 센다.",
-    href: "/study/probability/", tags: ["probability", "Bayes", "likelihood"], figures: 16,
+    href: "/study/probability/", tags: ["probability", "Bayes", "likelihood"], figures: 17,
   },
   {
     slug: "loss", num: "03", era: "기초", title: "손실 함수는 왜 그 모양인가: cross-entropy에서 focal loss까지",

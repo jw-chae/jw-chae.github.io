@@ -5,15 +5,15 @@
 
 import { useRef, useState } from "react";
 import { useInView } from "@/components/anomaly/lib";
-import { INK, MUTED, clamp, disc, ease, fmt, grip, lerp, rgba, seg, tag, text, textWidth } from "./fig-kit";
+import { INK, MUTED, chip, clamp, disc, ease, fmt, grip, lerp, pct, rgba, seg, tag, text, textWidth } from "./fig-kit";
 import { Figure } from "./fig-frame";
 import { gray } from "./kit";
 import { probFig } from "./prob-essay-copy";
 import {
-  CELLS, DRAWS_ALL, DRAW_MAX, PARTS, PART_COUNT, PILE_ORDER, SHARE_ALL, SHARE_CAT, TH_STEPS, TRACK, TRACK_INDEX, Z_DARK,
-  atTemp, cond, givenDark, mulberry, pickBy, softmax, tally,
+  CELLS, DRAWS_ALL, DRAW_MAX, EVID_ON0, EVID_W, LOGIT_MARKS, PARTS, PART_COUNT, PILE_ORDER, SHARE_ALL, SHARE_CAT, TH_STEPS, TRACK, TRACK_INDEX, Z_DARK,
+  atTemp, catProb, cond, givenDark, mulberry, pickBy, softmax, tally,
 } from "./prob-math";
-import { AMBER, BLUE, PCOL, PTEXT, catCells, cellAt, partRows, pc1, ring, tick, toward, useCatImage, useProbFig } from "./prob-figkit";
+import { AMBER, BLUE, GREEN, PCOL, PTEXT, RED, catCells, cellAt, partRows, pc1, ring, tick, toward, useCatImage, useProbFig } from "./prob-figkit";
 
 const F = probFig;
 const NAMES = F.parts;
@@ -198,6 +198,103 @@ export function LogitFig() {
   return (
     <Figure canvasRef={ref} props={props} h={440} hm={520}>
       {moved ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { z.current = [...Z_DARK]; setMoved(false); }}>{T.reset}</button></div> : null}
+    </Figure>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 02 · evidence adds in logits; the probability stays inside 0..1       */
+/* ------------------------------------------------------------------ */
+
+const E_LO = -6, E_HI = 8;
+const signed = (v: number) => `${v > 0 ? "+" : "−"}${Math.abs(v)}`;
+
+export function EvidenceFig() {
+  const T = F.evid;
+  const [on, setOn] = useState<boolean[]>([...EVID_ON0]);
+  const st = useRef({ s: EVID_W.reduce((a, w, i) => a + (EVID_ON0[i] ? w : 0), 0), last: 0 });
+  const changed = on.some((v, i) => v !== EVID_ON0[i]);
+  const { ref, props } = useProbFig((ctx, w, h, t, f) => {
+    const S0 = st.current, dt = tick(S0, t);
+    const target = EVID_W.reduce((a, wt, i) => a + (on[i] ? wt : 0), 0);
+    S0.s = f.reduce ? target : toward(S0.s, target, dt, 7);
+    const s = S0.s, p = catProb(s), odds = Math.exp(s);
+    const wide = w >= 620;
+    // the clue chips
+    const cw = wide ? 188 : (w - 40) / 2, chh = wide ? 34 : 32, gapY = wide ? 10 : 8;
+    const chipXY = (i: number) => (wide ? [16 + cw / 2, 52 + i * (chh + gapY)] : [16 + (i % 2) * (cw + 8) + cw / 2, 16 + Math.floor(i / 2) * (chh + gapY) + chh / 2]);
+    if (wide) tag(ctx, T.head, 16, 22, INK, 13, "left", 700);
+    EVID_W.forEach((wt, i) => {
+      const [x, y] = chipXY(i), col = wt > 0 ? GREEN : RED, active = on[i];
+      chip(ctx, x, y, cw, chh, "", { fill: active ? rgba(col, 0.14) : "#ffffff", stroke: active ? col : "rgba(15,23,42,0.22)", lw: active ? 1.8 : 1.2, dash: active ? undefined : [4, 3] });
+      text(ctx, T.chips[i], x - cw / 2 + 12, y, active ? INK : MUTED, wide ? 13 : 12.5, "left", 700);
+      text(ctx, signed(wt), x + cw / 2 - 12, y, active ? col : MUTED, wide ? 13.5 : 12.5, "right", 800);
+      f.add({ id: `e${i}`, x, y, w: cw, hh: chh, tap: () => setOn((o) => o.map((v, j) => (j === i ? !v : v))) });
+    });
+    const [hx, hy] = chipXY(wide ? 5 : 4);
+    if (f.fresh) tag(ctx, T.hint, wide ? hx - cw / 2 : 16, hy + chh / 2 + (wide ? 16 : 13), GREEN, 12, "left", 700);
+    // readouts
+    const dig = (v: number) => (v >= 100 ? 0 : v >= 10 ? 1 : 2);
+    const oddsTxt = odds >= 1 ? `${fmt(odds, dig(odds))} : 1` : `1 : ${fmt(1 / odds, dig(1 / odds))}`;
+    if (wide) {
+      const rx = w - 168;
+      tag(ctx, T.sum, rx, 40, MUTED, 13, "left", 600);
+      tag(ctx, fmt(s), rx, 70, INK, 26, "left", 800);
+      tag(ctx, T.prob, rx, 112, MUTED, 13, "left", 600);
+      tag(ctx, pc1(p), rx, 142, AMBER, 26, "left", 800);
+      tag(ctx, T.odds, rx, 184, MUTED, 13, "left", 600);
+      tag(ctx, oddsTxt, rx, 212, INK, 20, "left", 800);
+    } else {
+      const ry = 16 + 3 * (chh + gapY) + 34;
+      tag(ctx, `${T.sumShort} ${fmt(s)}`, 16, ry, INK, 13.5, "left", 800);
+      tag(ctx, `${T.probShort} ${pc1(p)}`, w - 16, ry, AMBER, 13.5, "right", 800);
+      tag(ctx, `${T.odds} ${oddsTxt}`, 16, ry + 22, MUTED, 12.5, "left", 700);
+    }
+    // the curve: summed logit to probability
+    const px0 = wide ? 16 + cw + 64 : 46, px1 = wide ? w - 200 : w - 16;
+    const top = wide ? 40 : 16 + 3 * (chh + gapY) + 90, yB = h - (wide ? 124 : 118);
+    const X = (v: number) => px0 + ((v - E_LO) / (E_HI - E_LO)) * (px1 - px0), Y = (v: number) => yB - v * (yB - top);
+    [0, 0.5, 1].forEach((v) => {
+      seg(ctx, px0, Y(v), px1, Y(v), v === 0.5 ? "rgba(15,23,42,0.08)" : "rgba(15,23,42,0.35)", 1, v === 0.5 ? undefined : [5, 4]);
+      text(ctx, `${v * 100}%`, px0 - 6, Y(v), MUTED, 11.5, "right", 600);
+    });
+    // the curve hugs 0% on the left and 100% on the right, so each label sits on the empty side
+    tag(ctx, T.cap, px0 + 6, Y(1) - 11, MUTED, 11.5, "left", 600);
+    tag(ctx, T.floor, px1, Y(0) - 11, MUTED, 11.5, "right", 600);
+    seg(ctx, X(0), top - 6, X(0), yB, "rgba(15,23,42,0.18)", 1);
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) { const v = E_LO + (i / 140) * (E_HI - E_LO), x = X(v), y = Y(catProb(v)); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.strokeStyle = rgba(AMBER, 0.6); ctx.lineWidth = 2.4; ctx.stroke();
+    LOGIT_MARKS.forEach((v) => {
+      const x = X(v), y = Y(catProb(v));
+      disc(ctx, x, y, 3.2, "#ffffff", rgba(AMBER, 0.8), 1.4);
+      // the moving point carries its own readout, so a mark it sits on drops its label
+      if (Math.abs(s - v) > 0.45) text(ctx, pct(catProb(v)), x + (v < 0 ? 6 : -6), y + (v < 0 ? -10 : -11), MUTED, 11, v < 0 ? "left" : "right", 600);
+    });
+    // the current point, with guides to both axes
+    const cx = X(s), cy = Y(p);
+    seg(ctx, cx, cy, cx, yB, rgba(AMBER, 0.7), 1.4, [4, 3]);
+    seg(ctx, px0, cy, cx, cy, rgba(AMBER, 0.7), 1.4, [4, 3]);
+    disc(ctx, cx, cy, 7, AMBER, "#ffffff", 2);
+    // logit axis and the clues laid tip to tail
+    for (let v = E_LO; v <= E_HI; v += 2) text(ctx, fmt(v, 0), X(v), yB + 14, MUTED, 11.5, "center", 500);
+    tag(ctx, T.axis, px1, yB + 32, MUTED, 11.5, "right", 600);
+    const ry0 = yB + 46, rowH = 11;
+    tag(ctx, T.stack, wide ? px0 - 6 : px0, ry0 - 2, MUTED, 11.5, wide ? "right" : "left", 600);
+    let acc = 0, row = 0;
+    EVID_W.forEach((wt, i) => {
+      if (!on[i]) return;
+      const y = ry0 + 10 + row * rowH, col = wt > 0 ? GREEN : RED, a = X(acc), b = X(acc + wt);
+      seg(ctx, a, y, b - Math.sign(wt) * 4, y, col, 4, undefined, "round");
+      ctx.beginPath(); ctx.moveTo(b, y); ctx.lineTo(b - Math.sign(wt) * 7, y - 4.5); ctx.lineTo(b - Math.sign(wt) * 7, y + 4.5); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill();
+      acc += wt; row++;
+    });
+    seg(ctx, X(target), ry0 + 2, X(target), ry0 + 12 + Math.max(1, row) * rowH, rgba(INK, 0.45), 1.2, [3, 3]);
+  });
+  return (
+    <Figure canvasRef={ref} props={props} h={410} hm={590}>
+      {changed ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => setOn([...EVID_ON0])}>{T.reset}</button></div> : null}
     </Figure>
   );
 }

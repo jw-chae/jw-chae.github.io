@@ -157,6 +157,18 @@ export function tweak(z: number[], t: Tweak): number[] {
 /** Ratio of two shares: exp of the score difference, the denominator cancels. */
 export const shareRatio = (z: number[], i: number, j: number) => Math.exp(z[i] - z[j]);
 
+/** Evidence adds in logits. A two-class photo model, cat against not-cat, with the not-cat logit held at 0. Each clue adds its
+ *  weight to the cat logit: fur +1, pointy ears +2, whiskers +1.5, a meow +3, a collar −0.5, a bark −4. Hand-set weights. */
+export const EVID_W = [1, 2, 1.5, 3, -0.5, -4];
+/** Clues switched on at the start: fur, pointy ears and a collar, logit 2.5. */
+export const EVID_ON0 = [true, true, false, false, true, false];
+/** Two-class softmax with the other logit at 0, the same as the logistic sigmoid. */
+export const catProb = (z: number) => 1 / (1 + Math.exp(-z));
+/** Logits marked on the curve, with the shares they become. */
+export const LOGIT_MARKS = [-2, 0, 1, 2, 3];
+/** log(p / (1 − p)): the logit a share comes from when the other logit is 0. */
+export const logOdds = (p: number) => Math.log(p / (1 - p));
+
 /* ------------------------------------------------------------------ */
 /* 03 · joint and conditional: the same four cells, three denominators  */
 /* ------------------------------------------------------------------ */
