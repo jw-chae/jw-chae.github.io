@@ -18,7 +18,7 @@ const prologue: Prologue = {
     { year: "2016", text: "Szegedy 등, 정답에 100%를 요구하지 않는 label smoothing" },
     { year: "2017", text: "Lin 등의 focal loss, 잘 맞힌 배경 anchor의 몫을 줄임" },
     { year: "2018", text: "InfoNCE, 후보 가운데 짝 고르기를 cross-entropy로" },
-    { year: "2019", text: "GIoU, 겹치지 않는 box에도 기울기. 이듬해 DETR이 클래스, L1, GIoU를 함께 더함" },
+    { year: "2019", text: "GIoU, 겹치지 않는 box에도 gradient. 이듬해 DETR이 클래스, L1, GIoU를 함께 더함" },
   ],
 };
 
@@ -64,7 +64,7 @@ const oldSections: StudySection[] = [
         q: "입력 h만 2에서 4로 바꾸면 같은 learning rate는 어떻게 되나?",
         a: [
           "먼저 어림해 보라. 처음 너비가 같도록 w를 절반으로 줄여 시작하면 너비, 차이, loss까지 h가 2일 때와 똑같다. 그런데 기울기는 두 배다. 차이에 곱해지는 수가 η = 0.05에서 −0.6이 되어, h가 2일 때 곧장 내려가던 learning rate가 이제는 오간다. η = 0.125에서는 −3이라 터진다.",
-          "같은 정답, 같은 처음 너비, 같은 loss인데 입력의 크기만 두 배가 되자 loss 곡선의 휘어짐이 네 배가 됐다. 알맞은 learning rate는 입력의 크기에 달려 있다. 층마다 입력의 크기를 일정하게 맞추는 장치가 learning rate를 고르기 쉽게 한다는 설명이 여기서 나온다. ResNet 챕터의 BatchNorm이 그런 장치로, 함께 들어온 사진들의 값을 평균 0, 표준편차 1로 맞춘다. 숫자 하나짜리 이 예가 그 장치의 필요를 증명하지는 않는다.",
+          "같은 정답, 같은 처음 너비, 같은 loss인데 입력의 크기만 두 배가 되자 loss 곡선의 휘어짐이 네 배가 됐다. 알맞은 learning rate는 입력의 크기에 달려 있다. layer마다 입력의 크기를 일정하게 맞추는 장치가 learning rate를 고르기 쉽게 한다는 설명이 여기서 나온다. ResNet 챕터의 BatchNorm이 그런 장치로, 함께 들어온 사진들의 값을 평균 0, 표준편차 1로 맞춘다. 숫자 하나짜리 이 예가 그 장치의 필요를 증명하지는 않는다.",
         ],
       },
     ],
@@ -91,7 +91,7 @@ const oldSections: StudySection[] = [
       "로그를 쓰는 까닭은 따로 있다. 사진 여러 장의 확률은 곱으로 묶이는데, 로그가 그 곱을 사진마다의 합으로 바꾼다. 그래서 cross-entropy를 낮추는 일은 자료 전체의 likelihood(정답들이 함께 나올 확률)를 높이는 일과 같아진다.",
     ],
     lead: [
-      "이번에는 box 안을 보고 클래스를 적는 쪽이다. 검출기의 classification head(클래스마다 점수를 내는 마지막 층)는 고양이 box 안을 읽고 세 클래스에 점수를 하나씩 낸다. softmax에 들어가기 전의 이 점수를 logit이라 부른다. 고양이 1, 개 2, 컵 0이다. 손으로 정한 값이다. 학습이 아직 덜 돼서 개에 가장 높은 logit을 줬다. 정답은 고양이다.",
+      "이번에는 box 안을 보고 클래스를 적는 쪽이다. 검출기의 classification head(클래스마다 점수를 내는 마지막 layer)는 고양이 box 안을 읽고 세 클래스에 점수를 하나씩 낸다. softmax에 들어가기 전의 이 점수를 logit이라 부른다. 고양이 1, 개 2, 컵 0이다. 손으로 정한 값이다. 학습이 아직 덜 돼서 개에 가장 높은 logit을 줬다. 정답은 고양이다.",
     ],
     walk: [
       {
@@ -135,7 +135,7 @@ const oldSections: StudySection[] = [
     ],
     takeaway: "클래스의 loss는 정답 칸의 확률에 −log를 씌운 것이다. 로그는 사진마다의 확률을 곱하는 likelihood를 더하기로 바꾸고, 자신 있게 틀린 답에 끝없이 큰 값을 매긴다.",
     see: "왼쪽 위가 고양이 box 안의 그림이고, 그 아래 세 줄이 classification head의 logit과 확률이다. 초록 테두리가 정답인 고양이다. 오른쪽 곡선이 정답의 확률에 따른 −log이고 주황 점이 지금의 고양이다. 개의 logit을 움직여 보라. 고양이의 막대가 줄수록 점이 곡선의 가파른 왼쪽으로 가고 loss가 커진다. \"세 logit에 +3\"을 켜면 logit 셋이 모두 3씩 오르지만 막대와 loss는 움직이지 않는다. 맨 아래 줄은 사진 세 장짜리 batch에서 곱의 −log와 사진마다의 −log를 더한 것이 같다는 계산이다. logit은 설명을 위해 손으로 정했다.",
-    bridge: "숫자 하나는 정했다. 그런데 학습이 쓰는 것은 숫자 자체가 아니라 기울기다. loss가 큰 자리에서 기울기도 클까? 정답에서 먼 정도를 재는 데는 01절에서 너비에 쓴 제곱도 있다. 확률에 squared error를 쓰면 무엇이 달라지나?",
+    bridge: "숫자 하나는 정했다. 그런데 학습이 쓰는 것은 숫자 자체가 아니라 gradient다. loss가 큰 자리에서 gradient도 클까? 정답에서 먼 정도를 재는 데는 01절에서 너비에 쓴 제곱도 있다. 확률에 squared error를 쓰면 무엇이 달라지나?",
   },
   {
     id: "push", num: "03", kicker: "기울기 비교",
@@ -243,7 +243,7 @@ const oldSections: StudySection[] = [
     ],
     takeaway: "squared error는 정답의 오차가 정규분포라는 가정이고 평균으로 간다. L1은 라플라스 분포이고 중앙값으로 간다. Huber는 가까이서는 제곱, 멀리서는 직선이라 틀린 정답 하나가 거는 기울기에 상한을 둔다.",
     see: "위 그림에서 초록 box가 네 사람이 그린 정답이고, 빨간 점선 box가 16으로 잘못 친 정답, 주황 box가 지금의 loss로 학습했을 때 검출기가 멈추는 너비다. 오른쪽 막대는 멈춘 자리에서 정답마다 거는 기울기다. 음수는 너비를 늘리라는 쪽, 양수는 줄이라는 쪽이고 막대의 길이가 크기다. 아래 수직선에 다섯 정답이 점으로 찍히고 주황 세로선이 멈추는 너비다. loss를 바꿔 보라. squared error에서 52, L1에서 61, Huber에서 59.75다. 다섯째 값을 움직이면 squared error의 선만 크게 따라가고, Huber는 δ를 넘으면 멈추고, L1은 움직이지 않는다. 다섯 정답과 δ는 설명을 위해 손으로 정했다.",
-    bridge: "지금까지는 고양이 하나를 봤다. 그림 전체로 나가면 사정이 다르다. 어떤 검출기는 그림의 모든 자리에 미리 정한 box를 깔아 두고 box마다 \"여기 물체가 있나\"를 묻는다. 물체는 둘인데 box는 수만 개다. box마다의 loss를 다 더하면 그 합은 누구의 몫이 되나?",
+    bridge: "지금까지는 고양이 하나를 봤다. 그림 전체로 나가면 사정이 다르다. 어떤 검출기는 그림의 모든 자리에 미리 정한 box를 깔아 두고 box마다 \"여기 물체가 있나\"를 묻는다. 물체는 둘인데 box는 수만 개다. box별 loss를 다 더하면 그 합은 누구의 몫이 되나?",
   },
   {
     id: "focal", num: "05", kicker: "불균형",
@@ -254,7 +254,7 @@ const oldSections: StudySection[] = [
       "흔히 배경에 작은 무게를 곱하면 된다고 생각한다. 그런데 무게는 쉬운 배경과 헷갈리는 배경을 가리지 못한다.",
     ],
     lead: [
-      "2017년 Lin 등의 RetinaNet은 그림 위에 anchor를 빽빽하게 깔고 anchor마다 \"물체인가\"를 묻는다. anchor는 미리 정해 둔 크기와 모양의 box다. 검출기는 anchor마다 거기에 물체가 있는지와, 있다면 box를 얼마나 옮기고 늘릴지를 적는다. RetinaNet은 크기가 다른 다섯 층에서, 자리마다 크기 셋과 가로세로 비 셋을 곱한 아홉 개를 깐다.",
+      "2017년 Lin 등의 RetinaNet은 그림 위에 anchor를 빽빽하게 깔고 anchor마다 \"물체인가\"를 묻는다. anchor는 미리 정해 둔 크기와 모양의 box다. 검출기는 anchor마다 거기에 물체가 있는지와, 있다면 box를 얼마나 옮기고 늘릴지를 적는다. RetinaNet은 크기가 다른 다섯 layer에서, 자리마다 크기 셋과 가로세로 비 셋을 곱한 아홉 개를 깐다.",
       "anchor가 어느 물체를 맡을지는 IoU로 정한다. IoU는 두 box가 겹친 넓이를 두 box가 함께 덮은 넓이로 나눈 비율이다. 정답 box와의 IoU가 0.5 이상인 anchor는 그 물체를 맡는 positive가 되고, 0.4 미만이면 배경을 뜻하는 negative가 되고, 그 사이는 학습에서 뺀다.",
       "우리 그림을 800픽셀로 키워 이 규칙대로 세면 anchor는 120,087개다. positive는 71개뿐이고 나머지는 거의 다 negative다. positive 하나에 negative가 1,689개다. 실제 RetinaNet은 클래스마다 따로 \"이 클래스인가\"를 묻지만 여기서는 \"물체인가\" 하나만 본다.",
     ],
@@ -262,7 +262,7 @@ const oldSections: StudySection[] = [
       {
         q: "학습 첫 step에서 loss의 합은 누구 몫인가?",
         a: [
-          "논문은 마지막 층의 bias를 정해서 처음에는 모든 anchor가 물체일 확률 0.01을 내게 했다. 그래서 첫 step의 loss는 손으로 셀 수 있다. positive 하나는 −ln 0.01 = 4.605다. negative 하나는 배경일 확률 0.99의 −log인 0.01005로, positive 하나의 458분의 1이다.",
+          "논문은 마지막 layer의 bias를 정해서 처음에는 모든 anchor가 물체일 확률 0.01을 내게 했다. 그래서 첫 step의 loss는 손으로 셀 수 있다. positive 하나는 −ln 0.01 = 4.605다. negative 하나는 배경일 확률 0.99의 −log인 0.01005로, positive 하나의 458분의 1이다.",
           "그런데 negative의 수가 positive의 1,689배다. 합치면 loss의 합 가운데 78.7%가 negative의 몫이다. anchor 하나하나는 거의 다 맞혔는데 그 수가 많아서 loss를 차지한다.",
           "처음 확률을 0.01로 둔 까닭도 여기 있다. 흔한 방식대로 0.5에서 시작하면 loss의 99.94%가 negative의 몫이다. 논문은 이 초기화가 첫 step에 수많은 negative가 크고 불안정한 loss를 만드는 것을 막는다고 썼다.",
         ],
@@ -303,7 +303,7 @@ const oldSections: StudySection[] = [
     ],
     takeaway: "anchor 하나하나의 loss는 작아도 수가 많으면 easy negative가 합을 차지한다. α는 positive와 negative의 비만 바꾸고, focal loss의 (1 − p_t)^γ는 잘 맞힌 anchor를 줄여 합을 아직 틀리는 anchor에게 돌린다.",
     see: "왼쪽 그림에 고양이와 컵을 맡은 positive anchor가 옅은 주황으로 겹쳐 있다. 진한 주황이 고양이에 가장 잘 맞는 anchor, 빨간 점선이 고양이에 걸쳐 학습 도중에 hard negative가 되는 anchor, 파란 점선이 벽의 easy negative다. 오른쪽 세 줄이 positive, hard negative, easy negative의 anchor 수와 loss의 합, 그리고 전체에서의 몫이다. loss를 바꿔 보라. 첫 step의 cross-entropy에서는 negative가 78.7%이고 γ = 2에서는 0.11%다. 순간을 \"학습 도중\"으로 바꾸면 negative가 쉬운 것과 어려운 것으로 갈린다. 아래에 따라가는 세 anchor의 loss와, 그 loss로 학습한 RetinaNet의 AP를 논문의 표 1에서 옮겨 적었다. anchor 수는 논문의 규칙으로 그림에서 셌고, 학습 도중의 확률은 손으로 정했다.",
-    bridge: "focal loss는 이미 맞힌 anchor를 덜 밀었다. classification head로 돌아가 보면 반대쪽 걱정이 생긴다. cross-entropy의 기울기는 정답의 확률이 100%가 될 때까지 0이 되지 않는다. 고양이를 이미 99% 맞힌 classification head는 그 뒤에 무엇을 하나?",
+    bridge: "focal loss는 이미 맞힌 anchor를 덜 밀었다. classification head로 돌아가 보면 반대쪽 걱정이 생긴다. cross-entropy의 gradient는 정답의 확률이 100%가 될 때까지 0이 되지 않는다. 고양이를 이미 99% 맞힌 classification head는 그 뒤에 무엇을 하나?",
   },
   {
     id: "smooth", num: "06", kicker: "지나친 확신",
@@ -467,7 +467,7 @@ const oldSections: StudySection[] = [
     ],
     takeaway: "단위가 다른 loss를 더하면 큰 단위가 합을 차지한다. box를 그림의 크기로 나누고 무게를 고르는 것이 그 비중을 정한다. L1은 같은 비율의 어긋남에도 큰 box를 더 나쁘다고 하고, IoU 쪽 loss는 크기와 상관없이 같은 값을 준다.",
     see: "그림에 초록 정답 box와 주황으로 적은 box가 있다. 물체, 그림의 크기, 어긋남을 하나씩 바꿔 보라. 오른쪽 표가 픽셀로 잰 L1, 그림의 크기로 나눈 L1, IoU, GIoU, 그리고 무게를 곱한 세 항과 합이다. 고양이에서 컵으로 바꾸면 L1이 줄고 IoU는 그대로다. 그림을 키우면 픽셀로 잰 L1만 두 배가 된다. \"겹치지 않게\"에서는 IoU가 0이 되고 GIoU는 음수가 되며, 두 box를 함께 두르는 점선 box와, 그 안에서 어느 box도 덮지 않은 빨간 몫이 그려진다. 맨 아래 막대가 합에서 세 항이 차지하는 몫이고, 그 아래 줄은 L1을 픽셀로 쟀을 때의 합이다. 어긋남은 설명을 위해 손으로 정했다.",
-    bridge: "loss는 클래스와 box가 얼마나 틀렸는지를 숫자 하나로 적고, 그 숫자가 출력마다 기울기를 건다. 그런데 기울기가 알려 주는 건 방향뿐이다. 그쪽으로 얼마나 가야 할까? 크게 가면 바닥을 넘어 튀고, 작게 가면 끝이 나지 않는다. 기울기만 보고 걸어서 정말 바닥에 닿는다는 보장은 어디서 올까? 다음 최적화 챕터가 그 이야기다.",
+    bridge: "loss는 클래스와 box가 얼마나 틀렸는지를 숫자 하나로 적고, 그 숫자가 출력마다 gradient를 건다. 그런데 gradient가 알려 주는 건 방향뿐이다. 그쪽으로 얼마나 가야 할까? 크게 가면 바닥을 넘어 튀고, 작게 가면 끝이 나지 않는다. gradient만 보고 걸어서 정말 바닥에 닿는다는 보장은 어디서 올까? 다음 최적화 챕터에서 이걸 따진다.",
   },
 ];
 

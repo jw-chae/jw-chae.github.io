@@ -14,7 +14,7 @@ export const optFig = {
     bName: B, wName: W, grad: "∇f", hint: "화살표 끝을 돌려 보자", angle: "방향 (각도)", slope: "그 방향의 기울기", max: "∇f 방향", along: "주황 방향의 기울기", reset: "처음으로",
   },
   taylor: {
-    bName: B, wName: W, hint: "점을 옮겨도 된다", hess: "Hessian H", eig: "고윳값", hessNote: "가장 큰 곡률이 L, 가장 작은 곡률이 μ다. 방향마다의 곡률 dᵀHd는 늘 그 사이에 있다.",
+    bName: B, wName: W, hint: "점을 옮겨도 된다", hess: "Hessian H", eig: "고윳값", hessNote: "가장 큰 곡률이 L, 가장 작은 곡률이 μ다. 방향별 곡률 dᵀHd는 늘 그 사이에 있다.",
     tAxis: "θ에서 d 방향으로 간 거리 t", fAxis: "f(θ + t d)", gap: "곡률 몫", tangent: "1차 전개 (접선)", actual: "실제 f (= 2차 전개)", slope: "기울기 ∇f·d", curv: "곡률 dᵀHd",
     exact: "이 loss는 2차식이라 2차 전개가 곧 원래 함수다", dir: "방향 d", dirs: ["−∇f", "가장 완만한 방향", "가장 가파른 방향"], tCtl: "거리 t",
   },
@@ -28,7 +28,7 @@ export const optFig = {
   },
   chord: {
     bName: B, wName: W, uName: "u", vName: "v", hint: "A와 B를 끌어 보자", tAxis: "A에서 B까지", fAxis: "f", mid: "가운데", chord: "현", midF: "가운데의 f", midC: "현의 높이",
-    notConvex: "곡선이 현 위로 올라간다: 볼록이 아니다", convex: "곡선이 늘 현 아래: 볼록", model: "모델", models: ["직선 w·x + b", "두 층 v·u·x"], reset: "처음 자리로",
+    notConvex: "곡선이 현 위로 올라간다: 볼록이 아니다", convex: "곡선이 늘 현 아래: 볼록", model: "모델", models: ["직선 w·x + b", "2-layer v·u·x"], reset: "처음 자리로",
   },
   pl: {
     bName: B, wName: W, hint: "점을 옮겨 보자", h: "남은 높이 f − f*", drop: "한 step이 보장하는 감소 |∇f|² / 2L", floor: "그 보장의 바닥 (μ/L)(f − f*)",
@@ -55,13 +55,13 @@ export const optFig = {
     method: "방법", methods: ["heavy ball", "Nesterov"], betaCtl: "momentum β", play: "재생", pause: "멈춤", polyak: "Polyak의 최적 값",
   },
   adam: {
-    bName: "절편 b (kg)", wName: "기울기 w", units: ["주", "개월", "년"], perCoord: "좌표마다의 step 크기", stepAxis: "step", gapAxis: "f − f*", need: "1/1000까지", unit: "나이의 단위",
+    bName: "절편 b (kg)", wName: "기울기 w", units: ["주", "개월", "년"], perCoord: "좌표별 step 크기", stepAxis: "step", gapAxis: "f − f*", need: "1/1000까지", unit: "나이의 단위",
     play: "재생", pause: "멈춤",
   },
   saddle: {
     uName: "u", vName: "v", hint: "점을 끌어 보자", plateau: "ReLU가 꺼진 곳: 평평", eig: "Hessian 고윳값",
     kinds: ["saddle point: 한쪽은 오르막, 한쪽은 내리막", "minimum: 골짜기 바닥 (골을 따라서는 평평)", "비탈: gradient가 있다", "평평한 고원: gradient도 곡률도 0"],
-    model: "모델", models: ["두 층 v·u·x", "ReLU v·relu(u·x)"], toSaddle: "원점으로", toValley: "골짜기로", toLeft: "왼쪽으로", turn: "돌리기",
+    model: "모델", models: ["2-layer v·u·x", "ReLU v·relu(u·x)"], toSaddle: "원점으로", toValley: "골짜기로", toLeft: "왼쪽으로", turn: "돌리기",
   },
   escape: {
     uName: "u", vName: "v", line: "u = −v", hint: "출발점을 끌어 보자", stepAxis: "step", minG: "지금까지 가장 작은 |∇f|²", fThere: "그때의 f", bottom: "바닥",

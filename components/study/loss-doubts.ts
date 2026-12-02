@@ -6,7 +6,7 @@ export const lossDoubts: Doubts = {
       q: "gradient를 손으로 구하지 않으면 컴퓨터는 어떻게 아나?",
       a: [
         "계산을 한 단계씩 기록해 뒀다가 끝에서부터 거꾸로 곱해 간다. 이걸 backpropagation이라 부른다. 이 절의 −84도 사실 두 조각의 곱이다. loss를 차이로 미분한 2 × 차이 = −42와, 차이를 w로 미분한 h = 2를 곱한 것이다.",
-        "실제 모델에서는 이런 곱이 층의 수만큼 이어지면서 출력 하나에 걸린 gradient가 맨 앞의 가중치까지 전해진다. 이 챕터는 출력에 걸리는 gradient까지만 보고, 그 뒤의 길은 CNN 챕터부터 따라간다.",
+        "실제 모델에서는 이런 곱이 layer의 수만큼 이어지면서 출력 하나에 걸린 gradient가 맨 앞의 가중치까지 전해진다. 이 챕터는 출력에 걸리는 gradient까지만 보고, 그 뒤의 길은 CNN 챕터부터 따라간다.",
       ],
     },
     {
@@ -19,7 +19,7 @@ export const lossDoubts: Doubts = {
     {
       q: "사진이 여러 장이면 gradient는 어떻게 합치나?",
       a: [
-        "사진마다의 loss를 평균 내면 gradient도 사진마다의 gradient를 평균 낸 것이 된다. 합 대신 평균을 쓰면 batch, 곧 한 번에 함께 넣는 사진 묶음의 크기를 바꿔도 learning rate를 다시 맞추지 않아도 된다.",
+        "사진별 loss를 평균 내면 gradient도 사진별 gradient를 평균 낸 것이 된다. 합 대신 평균을 쓰면 batch, 곧 한 번에 함께 넣는 사진 묶음의 크기를 바꿔도 learning rate를 다시 맞추지 않아도 된다.",
         "실제로는 자료 전체가 아니라 몇십에서 몇천 장짜리 batch마다 한 step씩 간다. batch마다 사진이 달라서 gradient가 조금씩 흔들리지만, 평균으로 보면 자료 전체의 gradient 쪽으로 간다. 이 방식을 stochastic gradient descent, 줄여서 SGD라 부른다.",
       ],
     },
@@ -43,7 +43,7 @@ export const lossDoubts: Doubts = {
       q: "확률이 정확히 0이면 loss가 무한대가 되지 않나?",
       a: [
         "softmax는 logit이 유한하면 0을 내지 않는다. 문제는 컴퓨터다. e의 큰 음수 제곱이 0으로 떨어질 수 있다. 그래서 라이브러리는 확률을 먼저 만들고 로그를 씌우지 않고, logit에서 바로 log softmax를 계산한다.",
-        "logit들을 지수로 올려 더한 값의 로그에서 정답의 logit을 빼는 식이다. 이 예에서 그 로그가 2.408이고 고양이 logit이 1이니 2.408 − 1 = 1.408이다. 확률 0.245를 한 번도 거치지 않고 같은 값이 나온다.",
+        "logit들을 지수로 올려 더한 값의 로그에서 정답의 logit을 빼는 식이다. 이 예에서 그 로그가 ln(e¹ + e² + e⁰) = ln 11.11 = 2.408이고 고양이 logit이 1이니 2.408 − 1 = 1.408이다. 확률 0.245를 한 번도 거치지 않고 같은 값이 나온다.",
       ],
     },
   ],
@@ -52,7 +52,7 @@ export const lossDoubts: Doubts = {
       q: "그러면 squared error는 분류에 쓰면 안 되나?",
       a: [
         "그렇게 단정할 수는 없다. 2021년 Hui와 Belkin은 NLP, 음성 인식, 비전의 여러 과제에서 squared error로 학습한 모델이 cross-entropy와 비슷하거나 더 나았다고 보고했다. 비전에서는 cross-entropy가 조금 앞섰다고 썼다.",
-        "다만 그들은 squared error를 softmax의 확률이 아니라 망의 출력에 바로 걸었다. squared error로 학습할 때는 softmax 층이 최적화를 방해하는 것으로 보여 뺐다고 썼는데, 이 절에서 본 게 바로 그 방해다. softmax 뒤의 확률에 제곱을 걸면 자신 있게 틀린 자리에서 gradient가 사라진다.",
+        "다만 그들은 squared error를 softmax의 확률이 아니라 망의 출력에 바로 걸었다. squared error로 학습할 때는 softmax layer가 최적화를 방해하는 것으로 보여 뺐다고 썼는데, 이 절에서 본 게 바로 그 방해다. softmax 뒤의 확률에 제곱을 걸면 자신 있게 틀린 자리에서 gradient가 사라진다.",
       ],
     },
     {
@@ -180,8 +180,8 @@ export const lossDoubts: Doubts = {
     {
       q: "클래스가 틀렸는데 box가 맞으면 학습은 무엇을 고치나?",
       a: [
-        "세 항의 gradient는 따로 계산되어 같은 가중치에서 더해진다. 클래스 항의 gradient는 classification head를 거쳐, box 항의 gradient는 box를 내는 head를 거쳐 그 앞의 공유된 층에서 만난다.",
-        "box가 이미 맞으면 box 항의 gradient는 작고, 공유된 층은 주로 클래스를 고치는 쪽으로 움직인다. 무게는 그 만나는 자리에서 두 gradient의 비를 정한다.",
+        "세 항의 gradient는 따로 계산되어 같은 가중치에서 더해진다. 클래스 항의 gradient는 classification head를 거쳐, box 항의 gradient는 box를 내는 head를 거쳐 그 앞의 공유된 layer에서 만난다.",
+        "box가 이미 맞으면 box 항의 gradient는 작고, 공유된 layer는 주로 클래스를 고치는 쪽으로 움직인다. 무게는 그 만나는 자리에서 두 gradient의 비를 정한다.",
       ],
     },
   ],
