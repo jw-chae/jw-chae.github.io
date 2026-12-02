@@ -123,7 +123,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
     essay: [
       {
         p: [
-          "RepVGG는 칭화대와 MEGVII의 Xiaohan Ding, Xiangyu Zhang, Ningning Ma, Jungong Han, Guiguang Ding, Jian Sun이 쓴 CVPR 2021 논문이다. 출발점은 오래된 불만이었다. 2014년 VGG처럼 3×3 conv와 ReLU만 한 줄로 쌓은 망은 빠르고, 메모리도 덜 먹고, 고치기도 쉽다. GPU 라이브러리가 3×3 conv를 유독 잘 다듬어 놔서, 논문 표 1을 보면 같은 크기의 층에서 3×3 conv가 1×1 conv보다 같은 시간에 3.8배 많은 연산을 해낸다. 문제는 정확도였다. 같은 조건으로 학습한 VGG-16의 ImageNet top-1은 72.21%에 그쳤다. 깊은 망이 잘 배우려면 ResNet처럼 branch가 있어야 했다.",
+          "RepVGG는 칭화대, MEGVII, Aberystwyth 대학의 Xiaohan Ding, Xiangyu Zhang, Ningning Ma, Jungong Han, Guiguang Ding, Jian Sun이 쓴 CVPR 2021 논문이다. 출발점은 오래된 불만이었다. 2014년 VGG처럼 3×3 conv와 ReLU만 한 줄로 쌓은 망은 빠르고, 메모리도 덜 먹고, 고치기도 쉽다. GPU 라이브러리가 3×3 conv를 유독 잘 다듬어 놔서, 논문 표 1을 보면 같은 크기의 층에서 3×3 conv가 1×1 conv보다 같은 시간에 3.8배 많은 연산을 해낸다. 문제는 정확도였다. 같은 조건으로 학습한 VGG-16의 ImageNet top-1은 72.21%에 그쳤다. 깊은 망이 잘 배우려면 ResNet처럼 branch가 있어야 했다.",
           "RepVGG가 바꾼 건 딱 하나, branch를 학습 때만 둔다는 것이다. 아래는 한 stage의 처음 네 층이다. 추론 때 모양으로 바꿔보자.",
         ],
         fig: "repvgg:stack",
@@ -199,7 +199,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "depthwise에서는 채널 수를 아무리 바꿔도 4.00배에서 꿈쩍도 안 한다. 곱셈이 워낙 적어서 세 kernel이 모두 memory-bound이고, 옮기는 feature map이 여덟 번 대 두 번이니 시간도 딱 그 비율로 난다. 채널이 적은 망일수록, 그리고 depthwise일수록 branch를 없애는 효과가 크다는 얘기다.",
-          "RepViT는 칭화대 Ao Wang, Hui Chen, Zijia Lin, Jungong Han, Guiguang Ding의 CVPR 2024 논문이다. 출발점은 mobile CNN인 MobileNetV3-L이었고, 가벼운 ViT의 설계를 하나씩 옮겨 오면서 iPhone 12에서 latency를 쟀다. 첫 단계에서 depthwise conv를 블록 앞으로 떼어 내고, 학습 때만 3×3 depthwise, 1×1 depthwise, identity의 branch 셋으로 만들었다. 쓸 때는 depthwise conv 하나만 남으니 skip connection에 드는 계산과 메모리 비용이 사라진다고 논문은 적었다. 이 단계에서 latency가 1.01 ms에서 0.81 ms로 줄었다. 다만 이 단계는 SE 층의 자리도 함께 옮겼고, 정확도는 71.5%에서 68.3%로 잠깐 떨어졌다가 다음 단계들에서 되찾는다.",
+          "RepViT는 칭화대의 Ao Wang, Hui Chen, Zijia Lin, Guiguang Ding과 Sheffield 대학의 Jungong Han이 쓴 CVPR 2024 논문이다. 출발점은 mobile CNN인 MobileNetV3-L이었고, 가벼운 ViT의 설계를 하나씩 옮겨 오면서 iPhone 12에서 latency를 쟀다. 첫 단계에서 depthwise conv를 블록 앞으로 떼어 내고, 학습 때만 3×3 depthwise, 1×1 depthwise, identity의 branch 셋으로 만들었다. 쓸 때는 depthwise conv 하나만 남으니 skip connection에 드는 계산과 메모리 비용이 사라진다고 논문은 적었다. 이 단계에서 latency가 1.01 ms에서 0.81 ms로 줄었다. 다만 이 단계는 SE 층의 자리도 함께 옮겼고, 정확도는 71.5%에서 68.3%로 잠깐 떨어졌다가 다음 단계들에서 되찾는다.",
           "합치기만의 정확도 몫은 표 6이 잰다. 학습 때 branch를 빼면 RepViT-M0.9가 78.47%, 두면 78.74%다. 0.2%포인트 남짓이라 작아 보이지만, 쓸 때의 모양이 같으니 latency를 한 푼도 더 쓰지 않고 얻는 몫이다.",
         ],
       },
@@ -246,7 +246,7 @@ export const repEssay: Record<string, Partial<StudySection>> = {
       {
         p: [
           "고정 kernel의 출력은 직선을 따라간다. s = 2면 정확히 두 배인 14다. LS 식은 위로 휘어서, 14.2의 두 배인 28.4가 아니라 42.8이 된다. 가중치도 입력을 따라 커지니 입력이 두 번 곱해진 꼴이다. 02절의 합치기는 linear라는 성질 위에 서 있었으니 여기서는 설 자리가 없다.",
-          "그렇다고 LSNet 전체가 합칠 수 없는 건 아니다. 공개 코드를 보면 LSNet은 한 stage 안에서 블록을 번갈아 쌓는다. 짝수 번째 블록은 RepViT에서 본 branch 셋짜리 depthwise 모듈(RepVGGDW)을 쓰고, 여기에는 합치는 함수(fuse)가 붙어 있다. 홀수 번째 블록은 LS convolution을 쓰는데(마지막 stage는 attention), 거기에는 그런 함수가 없다. 고정된 부분은 합치고, 입력에 따라 바뀌는 부분은 쓸 때도 계산한다.",
+          "그렇다고 LSNet 전체가 합칠 수 없는 건 아니다. 공개 코드를 보면 LSNet은 한 stage 안에서 블록을 번갈아 쌓는다. 첫째, 셋째처럼 홀수 번째 블록은 RepViT에서 본 branch 셋짜리 depthwise 모듈(RepVGGDW)을 쓰고, 여기에는 합치는 함수(fuse)가 붙어 있다. 짝수 번째 블록은 LS convolution을 쓰는데(마지막 stage는 attention), 거기에는 그런 함수가 없다. 고정된 부분은 합치고, 입력에 따라 바뀌는 부분은 쓸 때도 계산한다.",
           "결과는 어땠을까. ImageNet에서 LSNet-B는 같은 표의 RepViT-M1.1과 FLOPs가 1.3G로 같으면서 top-1이 80.3% 대 79.4%로 높고, RTX3090에서 잰 throughput도 3996장 대 3604장으로 조금 많다. LSNet-T를 100 epoch 학습한 비교에서는 좁게 모으는 단계를 고정 kernel의 depthwise conv로 바꾸면 정확도가 1.5%포인트 떨어졌다. 다만 이 논문의 표에는 mobile latency가 없다. 입력에서 가중치를 만드는 계산이 휴대폰에서 실제로 얼마나 걸리는지는 이 표로는 알 수 없다.",
         ],
       },

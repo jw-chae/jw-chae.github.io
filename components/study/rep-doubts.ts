@@ -80,7 +80,7 @@ export const repDoubts: Doubts = {
       q: "VGG가 빠르다는데 FLOPs는 VGG가 훨씬 크지 않나?",
       a: [
         "크다. 논문의 예로 VGG-16은 EfficientNet-B3보다 FLOPs가 8.4배인데 1080Ti에서 1.8배 빠르게 돈다. FLOPs는 곱셈과 덧셈을 몇 번 하는지만 센다.",
-        "3×3 conv는 라이브러리가 유독 잘 다듬어 두었고, stride 1일 때는 Winograd라는 방법으로 곱셈 수를 줄여 계산하기도 한다. 반대로 branch의 더하기나 depthwise conv처럼 계산에 비해 메모리를 오가는 양이 큰 부품은 FLOPs에 드러나지 않는다. 논문은 이 두 가지를 FLOPs와 속도가 어긋나는 이유로 들었다.",
+        "3×3 conv는 라이브러리가 유독 잘 다듬어 두었고, stride 1일 때는 Winograd라는 방법으로 곱셈 수를 줄여 계산하기도 한다. 반대로 branch의 더하기나 depthwise conv처럼 계산에 비해 메모리를 오가는 양이 큰 부품은 FLOPs에 드러나지 않는다. 논문은 Winograd의 가속과 메모리 접근 비용에, 연산을 얼마나 한꺼번에 돌릴 수 있는지(degree of parallelism)까지 더해 FLOPs와 속도가 어긋나는 이유로 들었다.",
       ],
     },
     {
