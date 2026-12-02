@@ -7,6 +7,7 @@ import { laDoubts } from "./la-doubts";
 import { CubeFig, GridFig, OpsFig, PolarFig, RowFig, ShadeFig } from "./la-figs-a";
 import { CollapseFig, ColorFig, FlatFig, FoldFig } from "./la-figs-b";
 import { CloudFig, RsrFig, SpinFig, StackFig } from "./la-figs-c";
+import { AbsFig, SheetFig } from "./la-figs-d";
 
 const scenes: Record<string, () => ReactNode> = {
   "table:cube": () => <CubeFig />,
@@ -16,10 +17,12 @@ const scenes: Record<string, () => ReactNode> = {
   "layer:rows": () => <RowFig />,
   "layer:grid": () => <GridFig />,
   "compose:fold": () => <FoldFig />,
+  "compose:abs": () => <AbsFig />,
   "compose:color": () => <ColorFig />,
   "rank:gray": () => <CollapseFig />,
   "rank:flat": () => <FlatFig />,
   "svd:rsr": () => <RsrFig />,
+  "svd:sheet": () => <SheetFig />,
   "svd:stack": () => <StackFig />,
   "pca:cloud": () => <CloudFig />,
   "pca:spin": () => <SpinFig />,
