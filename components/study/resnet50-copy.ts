@@ -587,5 +587,5 @@ export const resnetCopy = {
       ],
     },
   },
-  related: { title: "이 챕터가 쓰이는 곳", text: "이상 탐지 논문 PatchCore와 CleanCon에서 \"WRN50 feature\"라고 부르는 것은 정확히 위 layer2, layer3의 출력이다. 사진을 이 망에 통과시키고 중간에서 28×28×512, 14×14×1024를 꺼내 쓴다.", link: "/anomaly/", linkText: "Anomaly detection, visually →" },
+  related: { title: "이 챕터가 쓰이는 곳", text: "이상 탐지 논문 PatchCore와 CleanCon에서 \"WRN50 feature\"라고 부르는 것은 위 layer2, layer3 자리의 출력이다. WRN50(Wide ResNet-50-2)은 bottleneck 허리의 채널만 두 배로 넓힌 ResNet-50이라, 블록 사이를 오가는 모양은 그대로다. 사진을 이 망에 통과시키고 중간에서 28×28×512, 14×14×1024를 꺼내 쓴다.", link: "/anomaly/", linkText: "Anomaly detection, visually →" },
 };
