@@ -5,7 +5,7 @@ const prologue: Prologue = {
   title: cmpIntro.title,
   paragraphs: cmpIntro.paragraphs,
   timeline: [
-    { year: "2006", text: "Caruana 등, 앙상블의 답을 작은 신경망 하나로 옮김" },
+    { year: "2006", text: "Buciluǎ와 Caruana 등, 앙상블의 답을 작은 신경망 하나로 옮김" },
     { year: "2015", text: "Hinton 등의 증류, temperature로 부드럽게 한 확률을 따라 하게 함. FitNets는 중간 feature를" },
     { year: "2017", text: "Jacob 등, 8비트 정수만으로 계산하는 추론" },
     { year: "2020", text: "DeiT, teacher가 1등으로 고른 이름만 베끼는 hard distillation" },
@@ -233,7 +233,7 @@ const baseSections: StudySection[] = [
     ],
     takeaway: "중간 feature를 맞추려면 학습되는 projector로 student의 벡터를 teacher의 길이로 옮긴 뒤 비교한다. L2 distance는 길이까지, cosine similarity는 방향만 맞추라고 한다.",
     see: "단계를 왼쪽부터 눌러 보라. 왼쪽 위의 작은 그림이 두 모델에 함께 넣은 사진 A다. 첫 단계에는 teacher의 벡터 네 칸과 student의 벡터 두 칸만 있다. 둘째 단계에서 P가 나타나고, P에 student의 벡터를 곱한 네 칸이 teacher의 벡터 바로 옆에 놓인다. 셋째 단계에서 둘의 차이와 두 loss가 나온다. 이 단계에서 student 벡터를 \"두 배\"로 바꾸면 L2 distance는 커지고 cosine은 그대로다. 파랑은 얼어 있는 teacher, 주황은 학습되는 것이다. 모든 값은 손으로 정했다.",
-    bridge: "출력의 숫자 셋 대신 중간 feature를 맞추면 사진 한 장에서 student에게 줄 수 있는 것이 훨씬 많아진다. 그런데 출력이 확률 셋이 아니라 bounding box(물체를 둘러싼 네모) 여러 개인 검출기라면? 큰 사진에서 30픽셀도 안 되는 결함을 실시간으로 찾아야 하는 회로 기판 검사가 그렇다.",
+    bridge: "출력의 숫자 셋 대신 중간 feature를 맞추면 사진 한 장에서 student에게 줄 수 있는 것이 훨씬 많아진다. 그런데 출력이 확률 셋이 아니라 bounding box(물체를 둘러싼 네모) 여러 개인 검출기라면? 큰 사진에서 아주 작은 결함을 실시간으로 찾아야 하는 회로 기판 검사가 그렇다.",
   },
   {
     id: "dinopcb", num: "05", kicker: "DINO-PCB",
@@ -244,7 +244,7 @@ const baseSections: StudySection[] = [
       "흔히 증류하면 모델이 빨라진다고 생각한다. 증류는 student를 빠르게 만들지 않고, 정해진 속도의 student가 더 잘 맞히게 할 뿐이다.",
     ],
     lead: [
-      "회로 기판은 AI용 GPU 수요와 함께 대량으로 만들어진다. 결함은 끊김, 합선, 마우스바이트, 돌기, 바늘구멍 같은 것이다. 2026년 Pattern Recognition에 실린 DINO-PCB 논문은 상황을 이렇게 적었다. 기존 데이터셋의 사진은 2K에서 4K 해상도인데 결함은 한 변이 30픽셀도 안 되는 경우가 많다. 사진을 줄이면 빨라지지만 결함도 작아져 놓친다. 해상도를 지키면 느려진다.",
+      "회로 기판은 AI용 GPU 수요와 함께 대량으로 만들어진다. 결함은 끊김, 합선, 마우스바이트, 돌기, 바늘구멍 같은 것이다. 2026년 Pattern Recognition에 실린 DINO-PCB 논문은 상황을 이렇게 적었다. 기판 사진은 해상도가 높은데 결함은 그 안의 아주 작은 점인 경우가 많다. 사진을 줄이면 빨라지지만 결함도 작아져 놓친다. 해상도를 지키면 느려진다.",
       "DINO 같은 비전 foundation model의 feature는 환경과 도메인이 바뀌어도 일관된다는 장점이 있다. 논문은 그 feature가 의미와 전체 구조에 치우쳐 있어서, 작고 질감이 주인 데다 종류끼리 서로 닮은 기판 결함을 가르기에는 그대로 부족하다고 봤다. 그래서 DINO를 teacher로, 실시간 검출기 RT-DETR을 student로 둔다. teacher로는 DINOv3를 골랐다. RT-DETR은 DETR 계열의 실시간 검출기로, decoder의 object query 하나가 물체 하나를 맡는다.",
     ],
     walk: [
@@ -274,7 +274,7 @@ const baseSections: StudySection[] = [
       {
         q: "논문은 무엇을 보였고, 이 방법이 바꾸지 않는 것은 무엇인가?",
         a: [
-          "논문은 기판 결함 데이터셋 세 개에서 RT-DETR이 추론 latency를 늘리지 않고 높은 정확도를 낸다고 보고한다. 놓치는 결함과 잘못 잡는 결함이 둘 다 줄고 위치도 더 정확해졌다고 썼다. 데이터셋별 숫자는 여기 옮기지 않는다. 본문의 표를 직접 확인하지 못했기 때문이다.",
+          "논문은 여러 기판 결함 데이터셋에서 RT-DETR이 추론 latency를 늘리지 않고 높은 정확도를 낸다고 보고한다. 놓치는 결함과 잘못 잡는 결함이 둘 다 줄고 위치도 더 정확해졌다고 썼다. 데이터셋별 숫자는 여기 옮기지 않는다. 본문의 표를 직접 확인하지 못했기 때문이다.",
           "정답 bounding box가 있어야 한다. 1단계의 RoIAlign이 정답 box를 쓰고, 문제 자체를 이상 탐지가 아니라 종류까지 맞히는 지도 학습 검출로 놓았기 때문이다. 논문은 그 이유로, 기판에서는 패드, 배선, 비아, 모서리 같은 정상 구조가 반복되고 결함과 닮아서 일반적인 이상 반응이 오탐을 내기 쉽다는 점을 들었다.",
           "student의 크기도 그대로다. student 자체를 더 작게 만드는 일은 다음 절의 몫이다.",
         ],
@@ -347,6 +347,7 @@ const baseSections: StudySection[] = [
       "score_c: 같은 자리의 Q와 K 채널이 나눠 갖는 점수. 그림의 평균 막대",
       "M̄, W̄: 0이 된 열을 지운 compactor와, 그것을 앞의 가중치에 곱해 합친 행렬",
       "y_t: teacher가 1등으로 고른 이름. 사진 A에서는 고양이, 곧 [1, 0, 0]이다",
+      "½, ½: DeiT의 식이 두 loss에 준 비중. CAIT의 학습 설정표에는 teacher 쪽 비중(distillation-alpha)이 Tiny에서 0.1, Small과 Base에서 0.25로 적혀 있다",
     ],
     takeaway: "CAIT는 채널마다 compactor 열의 길이로 점수를 매기고, Q와 K는 짝으로, head끼리는 같은 수로 잘라 낸 뒤 앞의 가중치에 합친다. 다시 학습할 때는 원래 모델이 1등 이름으로 가르친다.",
     see: "단계를 차례로 눌러 보라. \"채널 점수\"에서 head 둘의 채널 자리 셋마다 Q의 길이, K의 길이, 둘의 평균이 막대로 나온다. \"자르기\"에서 전체 최저인 head 1의 둘째 자리가 빨강으로, head 2에서 함께 잘리는 첫째 자리가 주황으로 흐려진다. head 1의 셋째 자리 0.35는 head 2의 0.5보다 낮지만 남는다. \"논문의 표\"에서는 모델을 Tiny, Small, Base로 바꾸며 원래 모델과 CAIT의 파라미터, GFLOPs, throughput, top-1을 비교한다. 채널 길이는 손으로 정한 값이고 표의 숫자는 논문이 보고한 값이다.",

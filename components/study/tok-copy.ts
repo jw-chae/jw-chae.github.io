@@ -225,7 +225,7 @@ const base: StudySection[] = [
       {
         q: "VTC-CLS는 무엇 하나를 바꿨나?",
         a: [
-          "2024년 말 Ding 교수 그룹의 Wang 등이 낸 VTC-CLS는 고르는 숫자를 바꿨다. LLM의 attention 대신 ViT의 [CLS]가 patch들에 준 attention weight, 곧 02절의 그 숫자를 쓴다. ViT의 끝에서 둘째 층에서 [CLS]의 weight를 head끼리 평균 내고 큰 것부터 정해 둔 수만큼 남긴다. 마지막 세 층의 weight를 평균 내어 쓰면 더 나았다고 했다.",
+          "2024년 말 Ding 교수 그룹의 Wang 등이 낸 VTC-CLS는 고르는 숫자를 바꿨다. LLM의 attention 대신 ViT의 [CLS]가 patch들에 준 attention weight, 곧 02절의 그 숫자를 쓴다. ViT의 끝에서 둘째 층에서 [CLS]의 weight를 head끼리 평균 내고 큰 것부터 정해 둔 수만큼 남긴다. 끝에서 둘째 층부터 앞으로 세 층의 weight를 평균 내어 쓰면 더 나았다고 했다.",
           "고르는 숫자가 바뀌니 자르는 자리도 따라 바뀐다. [CLS]의 weight는 ViT를 지나며 이미 나와 있으니 LLM에 넣기 전에 자를 수 있다. 64개를 남기면 MAC이 자르지 않을 때의 23.0%다. FastV의 자리에서 같은 64개로 자르면 27.9%다. 앞의 두 층을 576개로 계산한 만큼 차이가 난다.",
           "학습은 하지 않는다. 학습이 끝난 CLIP의 [CLS]가 준 weight를 읽을 뿐이다. 논문의 제목이 주장을 그대로 담고 있다. [CLS] 토큰이 학습 없이 MLLM을 가볍게 하는 데 필요한 것을 다 알려 준다는 것이다.",
         ],
@@ -425,7 +425,7 @@ const base: StudySection[] = [
       {
         q: "논문이 보고한 값은 무엇인가?",
         a: [
-          "LLaVA-1.5-7B에게 사진을 자세히 설명하게 하는 과제에서, 정답 문장에 대한 perplexity를 쟀다. 모델이 정답의 다음 토큰에 준 확률이 높을수록 낮아지는 값이다. 캐시를 다 두면 3.20이다. 20%만 남기면 PrefixKV는 3.69이고, 비교한 세 방법 Pyramid, Elastic, H2O는 12.4에서 48.3이다.",
+          "LLaVA-1.5-7B에게 사진을 자세히 설명하게 하는 과제에서, 정답 문장에 대한 perplexity를 쟀다. 모델이 정답의 다음 토큰에 준 확률이 높을수록 낮아지는 값이다. 캐시를 다 두면 3.20이다. 20%만 남기면 PrefixKV는 3.69이고, 비교한 방법 가운데 Pyramid, Elastic, H2O는 12.4에서 48.3, StreamingLLM 방식의 Local은 105다.",
           "throughput은 앞 절에서 본 설정, 곧 질문 1024토큰에 답 512토큰인 sequence를 batch 16으로 처리할 때 캐시를 다 두면 초당 266.6토큰, 20%만 남기면 486.7토큰으로 1.8배다. 880토큰짜리 sequence를 batch 48로 처리하면, 캐시를 다 둔 쪽은 메모리가 모자라 돌지 못했고 PrefixKV는 초당 934.4토큰을 냈다.",
         ],
       },
