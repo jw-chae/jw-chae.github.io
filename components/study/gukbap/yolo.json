@@ -5,30 +5,183 @@
       "question": "한 칸은 어떤 답을 내놓을까?",
       "paragraphs": [
         "YOLOv5 식으로 보면 후보마다 상자 위치와 크기, 물체가 있을 점수, 무슨 메뉴인지의 점수를 낸다. 물체 점수 0.8에 순대국 점수 0.9를 곱하면 이 후보의 순대국 점수는 0.72다. 상자는 그 칸 밖까지 뻗을 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "같은 위치에서 메뉴 판정",
+            "calculation": "예시 점수 뚝배기 0.9"
+          },
+          {
+            "label": "상자 회귀",
+            "calculation": "중심 (40,30), 폭 20, 높이 10"
+          }
+        ],
+        "explanation": "둘을 합치면 무엇이 어디에 있는지 적힌 후보가 된다. 상자 크기는 예측을 낸 격자 한 칸의 크기에 묶이지 않는다."
+      },
+      "topic": "cell 하나의 출력",
+      "formula": "\\text{score}_c = \\Pr(\\text{object}) \\times \\Pr(c \\mid \\text{object})",
+      "questions": [
+        {
+          "q": "cell A에는 가슴과 앞다리뿐인데, 어떻게 귀 끝에서 꼬리까지 닿는 box를 적나?",
+          "a": [
+            "cell A가 적는 숫자가 cell 안의 픽셀만 보고 계산되는 게 아니라서 그렇다. 2016년의 YOLO는 conv layer 뒤에 fully connected layer를 두어, cell마다의 숫자를 사진 전체에서 나온 특징으로 계산했다. 논문도 box 하나를 예측할 때 사진 전체의 특징을 쓴다고 적었다.",
+            "conv만으로 된 요즘의 head도 사정은 비슷하다. layer를 거듭할수록 한 자리의 값이 기대는 픽셀의 범위, 곧 receptive field가 넓어진다. cell은 숫자를 적는 자리일 뿐이고, 그 숫자를 만드는 정보는 cell보다 훨씬 넓은 곳에서 온다."
+          ]
+        },
+        {
+          "q": "objectness 0.9는 \"90% 확률로 물체가 있다\"는 뜻인가?",
+          "a": [
+            "그렇게만 읽으면 반쯤 틀린다. YOLO 논문은 물체가 있는 cell에서 objectness의 target을 1이 아니라 그 cell의 box와 정답 box의 IoU로 정했다. box가 정답과 절반만 겹치면, 물체가 확실히 있어도 target은 그 정도다.",
+            "그래서 0.9에는 \"무언가 있다\"는 판단과 \"내 box가 정답과 많이 겹친다\"는 판단이 섞여 있다. 추론 때 이 값을 클래스 확률과 곱해 점수로 쓰는 것도 그래서다. 점수가 높은 box일수록 클래스도 맞고 위치도 잘 맞기를 바라는 것이다."
+          ]
+        }
       ]
     },
     "nms": {
       "question": "겹친 세 상자 중 어느 걸 남길까?",
       "paragraphs": [
         "같은 종류 중 가장 높은 점수의 상자를 남긴다. 겹친 면적을 합친 면적으로 나눈 IoU가 0.8이고 문턱이 0.5면 아래 점수 후보를 지운다. 이게 NMS다. 실제로 붙어 있는 두 그릇도 과하게 지울 수 있다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "면적 100인 상자 두 개, 교집합 80",
+            "calculation": "IoU=80/(100+100−80)=0.667"
+          },
+          {
+            "label": "교집합 20",
+            "calculation": "IoU=20/180≈0.111"
+          }
+        ],
+        "explanation": "같은 종류, IoU 문턱 0.5라면 첫 쌍의 낮은 점수 상자를 억제한다. 붙어 있는 실제 두 그릇도 많이 겹치면 실수로 하나가 사라질 수 있다."
+      },
+      "topic": "겹친 box 지우기",
+      "figures": [
+        "nms:iou"
+      ],
+      "formula": "\\mathrm{IoU}(a, b) = \\frac{|a \\cap b|}{|a \\cup b|} = \\frac{|a \\cap b|}{|a| + |b| - |a \\cap b|}"
     },
     "assign": {
       "question": "처음부터 한 칸만 답하게 하면 안 될까?",
       "paragraphs": [
         "훈련 초반에는 어느 칸이 잘할지 모르니 한 그릇을 여러 후보가 연습하면 학습 신호가 풍부하다. 대신 여러 후보가 ‘내가 정답’이라고 배운다. 어떤 후보에 어느 정답을 줄지 정하는 단계가 할당이다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "정답 한 그릇에 양성 위치 3개",
+            "calculation": "학습 신호 3곳, 중복 후보 가능"
+          },
+          {
+            "label": "양성 위치 1개",
+            "calculation": "유일한 답을 학습, 신호는 희소"
+          }
+        ],
+        "explanation": "학습 때 어느 후보를 정답으로 보상할지 정하는 단계다. 출력 뒤에서 겹친 답을 지우는 NMS와 시점이 다르다."
+      },
+      "topic": "label assignment",
+      "formula": "m(\\alpha, \\beta) = s \\cdot p^{\\alpha} \\cdot \\mathrm{IoU}(\\hat{b}, b)^{\\beta}, \\qquad \\alpha = 0.5,\\; \\beta = 6",
+      "questions": [
+        {
+          "q": "β가 왜 6이나 되나? 점수 p는 거의 무시되는 것 아닌가?",
+          "a": [
+            "YOLOv10은 YOLOv8의 기본값을 그대로 가져왔다. β가 크면 box가 정답과 조금만 더 겹쳐도 m이 크게 뛴다. 이 예에서 B는 점수가 A보다 훨씬 높았지만 IoU에서 밀려 m에서 크게 졌다.",
+            "그렇다고 p가 무시되는 건 아니다. box가 비슷하게 좋은 cell끼리는 p가 순위를 가른다. B와 C는 IoU가 0.688과 0.683으로 거의 같은데, p가 0.9와 0.3이라 m에서는 B가 앞선다. 그리고 target t가 m에 비례하니, 지금 점수가 높고 box도 좋은 cell이 더 높은 target을 받는다."
+          ]
+        },
+        {
+          "q": "한 cell에 정답을 주는 건 YOLO가 처음부터 하던 것 아닌가? 그런데 왜 NMS가 필요했나?",
+          "a": [
+            "맞다. 2016년의 YOLO도 물체의 한가운데가 떨어진 cell 하나에 그 물체를 맡겼다. 그런데 논문은 큰 물체나 여러 cell의 경계에 걸친 물체는 여러 cell이 함께 잘 맞히는 일이 생기고, 그 중복을 NMS로 고친다고 썼다.",
+            "그때의 한 cell은 정답 box의 위치만 보고 미리 정한 cell이다. YOLOv10의 one-to-one은 그 순간의 점수와 box를 함께 본 m으로 고르고, 다음 절에서 보듯 one-to-many head를 함께 학습한다. 둘 중 무엇 덕분에 중복이 줄었는지를 이 예로 가를 수는 없다."
+          ]
+        }
       ]
     },
     "dual": {
       "question": "YOLOv10이 연습용 답안지를 두 장 둔 이유",
       "paragraphs": [
         "같은 특징 지도 위에 여러 후보를 정답에 연결하는 쪽과 한 물체에 한 후보만 연결하는 쪽을 함께 가르친다. 실제 영업 때는 일대일 쪽만 꺼내 쓰니까 중복 상자를 따로 지우는 NMS를 생략할 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "학습 시 one-to-many",
+            "calculation": "여러 위치가 그릇을 배우도록 도움"
+          },
+          {
+            "label": "추론 시 one-to-one head",
+            "calculation": "한 물체에 한 후보를 목표로 출력"
+          }
+        ],
+        "explanation": "두 head가 공유하는 특징이 양쪽 학습 신호를 받는다. 영업 중 두 답안지를 모두 실행한다고 비용을 더하면 실제 경로와 달라진다."
+      },
+      "topic": "YOLOv10 · head 둘",
+      "figures": [
+        "dual:scheme"
+      ],
+      "formula": "m_{\\text{o2o}} = m(r\\alpha, r\\beta) = s \\cdot p^{r\\alpha} \\cdot \\mathrm{IoU}^{r\\beta} = m_{\\text{o2m}}^{\\,r}",
+      "questions": [
+        {
+          "q": "추론 때 o2m head를 버린다면, 그 head를 학습한 건 헛일인가?",
+          "a": [
+            "아니다. o2m head의 loss는 학습하는 동안 backbone과 neck으로 흘러가 그것들을 고쳤다. 추론 때 남는 backbone과 neck에는 one-to-many의 풍부한 신호로 다듬어진 결과가 그대로 들어 있다. head는 버려도 head가 남긴 흔적은 backbone에 남는다.",
+            "논문 표 3이 그 효과를 숫자로 보여 준다. o2o만 학습하면 43.4 AP, 두 head를 함께 학습해 o2o로 쓰면 44.3 AP다. 추론 때의 구조와 latency는 똑같다."
+          ]
+        },
+        {
+          "q": "DETR도 NMS가 없다. YOLOv10은 무엇이 다른가?",
+          "a": [
+            "DETR은 예측 전체와 정답 전체를 bipartite matching(이분 매칭), 곧 Hungarian matching으로 한꺼번에 짝지어 학습한다. 물체 하나에 예측 하나다. YOLOv10의 one-to-one도 그런 짝짓기지만, 정답마다 m이 가장 높은 cell 하나를 고르는 더 단순한 방식이다. 논문은 성능이 같고 학습 시간이 덜 든다고 썼다.",
+            "구조도 다르다. YOLOv10은 conv YOLO의 backbone과 head를 그대로 두고 head 하나를 더 달았을 뿐이다. 논문은 같은 NMS 없는 검출기인 RT-DETR-R18과 견줘 비슷한 AP에서 1.8배 빠르다고 보고했다. DETR은 다음 챕터에서 본다."
+          ]
+        }
+      ],
+      "notes": [
+        "앞 절의 갈림길에서 YOLOv10은 고르지 않았다. 둘 다 학습한다. 칭화대의 Ao Wang, Hui Chen, Lihao Liu, Kai Chen, Zijia Lin, Jungong Han, Guiguang Ding이 NeurIPS 2024에 낸 논문이다.",
+        "물론 잃는 게 아예 없지는 않다. 같은 YOLOv8-S에서 NMS를 쓰던 학습이 44.9, NMS 없는 학습이 44.3으로 아직 조금 낮다. 논문은 이 차이가 YOLOv10-N에서 1.0 AP, YOLOv10-S에서 0.5 AP이고 모델이 커질수록 줄어 가장 큰 YOLOv10-X에서는 사라진다고 쓰면서, 작은 모델의 특징이 one-to-one 짝짓기에 필요한 만큼 서로 구별되지 않는 데서 원인을 찾는다."
       ]
     },
     "design": {
       "question": "NMS를 빼면 속도 문제는 끝날까?",
       "paragraphs": [
-        "사진을 줄이는 과정, 메뉴를 분류하는 갈래, 채널 수까지 시간이 든다. YOLOv10은 이 부분도 가볍게 설계했다. 속도는 최종 상자를 받을 때까지, 품질은 놓친 그릇과 틀린 상자를 함께 세어 판단한다."
+        "사진을 줄이는 과정, 메뉴를 분류하는 갈래, channel 수까지 시간이 든다. YOLOv10은 이 부분도 가볍게 설계했다. 속도는 최종 상자를 받을 때까지, 품질은 놓친 그릇과 틀린 상자를 함께 세어 판단한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "NMS에 2ms, 나머지 8ms",
+            "calculation": "합 10ms"
+          },
+          {
+            "label": "NMS만 완전히 없앰",
+            "calculation": "8ms, 속도 향상 10/8=1.25배"
+          }
+        ],
+        "explanation": "가상 실행 시간이다. 다음에는 어느 stage에 지연이 남았는지 재야 한다. 후처리를 없앴다고 앞단의 연산과 이동이 사라지지는 않는다."
+      },
+      "topic": "YOLOv10 · 설계",
+      "figures": [
+        "design:head",
+        "design:down"
+      ],
+      "formula": "\\text{3×3, stride 2, } C \\to 2C: \\quad \\tfrac{H}{2}\\cdot\\tfrac{W}{2}\\cdot 9 \\cdot C \\cdot 2C = 4.5\\,HWC^2",
+      "questions": [
+        {
+          "q": "분류 branch를 가볍게 하면 클래스를 덜 맞히지 않나?",
+          "a": [
+            "논문 표 6에 그 확인이 있다. 가볍게 바꾸기 전과 후의 AP는 44.3과 44.2다. 클래스 점수를 정답으로 바꿔 끼웠을 때의 AP는 둘 다 59.9로 같다. 클래스를 맞히는 능력은 거의 그대로였던 셈이다.",
+            "이 결정은 \"box 쪽 오류가 AP를 더 많이 깎는다\"는 측정에 기대고 있다. box를 정답으로 바꿔 끼우면 클래스를 바꿔 끼울 때보다 AP가 더 오른다. 그래서 줄일 곳으로 분류 쪽을 골랐다."
+          ]
+        },
+        {
+          "q": "rank가 낮다는 게 왜 군더더기가 많다는 뜻인가?",
+          "a": [
+            "rank는 행렬이 실제로 쓰는 독립된 방향의 수다. LoRA 챕터에서 본 대로, 큰 singular value가 몇 개뿐인 행렬은 적은 숫자로 거의 그대로 다시 쓸 수 있다. 가중치 행렬이 그렇다면 그 layer가 실제로 쓰는 방향이 몇 개뿐이라는 뜻이고, 나머지 channel은 같은 일을 겹쳐 하고 있다고 볼 수 있다.",
+            "논문은 이걸 판단의 근거로만 썼다. rank가 낮은 stage부터 작은 블록으로 바꾸되, 바꿀 때마다 AP를 재서 떨어지면 멈췄다. rank가 결정을 대신한 게 아니라 바꿔 볼 순서를 정해 준 것이다."
+          ]
+        }
       ]
     }
   },
@@ -37,5 +190,20 @@
     "paragraphs": [
       "다른 후보가 없다면 둘 다 남는다. 문턱을 높일수록 더 많이 겹쳐야 지워진다."
     ]
-  }
+  },
+  "lead": "한 뚝배기 테두리에 맞는 상자를 여러 칸이 동시에 내놓을 수 있다. 카메라가 정말 두 그릇을 본 경우와 같은 그릇을 두 번 적은 경우를 좌표 네 개와 점수로 어떻게 가를지 따라가자.",
+  "timeline": [
+    {
+      "year": "2016",
+      "text": "YOLO, 격자의 cell마다 box와 클래스를 적어 한 번에 검출. 겹친 box는 NMS로 지움"
+    },
+    {
+      "year": "2020",
+      "text": "DETR, 물체 하나에 예측 하나만 짝지어 학습해 NMS 없이 검출"
+    },
+    {
+      "year": "2024",
+      "text": "YOLOv10, label assignment를 둘로 두고 추론 때는 한쪽만 써서 NMS를 없앰. 남은 시간은 head와 블록 설계로 줄임"
+    }
+  ]
 }

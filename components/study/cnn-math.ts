@@ -1,3 +1,4 @@
+import samples from "./meal-grids.json";
 /** Tiny, dependency-free CNN arithmetic used by the CNN study scenes. Everything drawn is computed here. */
 
 export type Grid = { n: number; d: number[] };
@@ -278,26 +279,11 @@ export function pokeRun(dist: number): { layers: Grid[] } {
 /* The owner's Siamese cat: the running picture of sections 01–06      */
 /* ================================================================== */
 
-/** Copied from cat-grids.ts (CAT_HEAD_GRAY_9): the head drawing public/study/cat-head.png (512×512) cut into 9×9 blocks,
- *  each block's mean luminance, 0 dark to 1 bright. Measured from the drawing, not hand-set. */
-export const CAT9_ROWS: number[][] = [
-  [0.94, 0.95, 0.95, 0.95, 0.95, 0.95, 0.79, 0.54, 0.94],
-  [0.8, 0.82, 0.94, 0.95, 0.94, 0.93, 0.39, 0.52, 0.87],
-  [0.56, 0.38, 0.53, 0.92, 0.93, 0.64, 0.32, 0.53, 0.81],
-  [0.69, 0.53, 0.33, 0.32, 0.79, 0.59, 0.71, 0.51, 0.73],
-  [0.9, 0.46, 0.47, 0.79, 0.43, 0.27, 0.35, 0.54, 0.78],
-  [0.94, 0.6, 0.56, 0.51, 0.21, 0.18, 0.28, 0.41, 0.82],
-  [0.94, 0.92, 0.58, 0.34, 0.38, 0.15, 0.2, 0.39, 0.9],
-  [0.94, 0.94, 0.91, 0.64, 0.43, 0.2, 0.16, 0.65, 0.95],
-  [0.95, 0.94, 0.92, 0.83, 0.76, 0.64, 0.65, 0.87, 0.94],
-];
+export const CAT9_ROWS: number[][] = samples.gray9;
 export const CAT_IMG: Grid = { n: 9, d: CAT9_ROWS.flat() };
-export const CAT_SRC_HEAD = "/study/cat-head.png";
-
-/** Window top-left corners of section 01, checked against the drawing:
- *  0 right edge of the face (mask and nose | eye and cheek | background), 1 middle of the mask between the eyes,
- *  2 left edge of the face below the left ear (background | ear base | cheek), 3 forehead (cream above, mask below). */
-export const CAT_SPOTS: [number, number][] = [[5, 6], [4, 4], [4, 0], [3, 4]];
+export const CAT_SRC_HEAD = "/study/gukbap-table.webp";
+// Top-left corners of four 3 × 3 sampling windows on the meal.
+export const CAT_SPOTS: [number, number][] = [[3, 4], [3, 1], [1, 5], [5, 5]];
 /** Section 01 dims the whole picture by this much. The darkest cell is 0.15, so nothing drops below 0. */
 export const CAT_DIM = -0.1;
 /** Add d to every pixel but keep each inside 0..1, as a real pixel must. */

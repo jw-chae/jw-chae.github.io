@@ -5,36 +5,172 @@
       "question": "이번 주문은 누구에게 보낼까?",
       "paragraphs": [
         "MoE의 라우터는 토큰마다 전문가별 점수를 내고 높은 몇 명만 고른다. 두 명의 비중이 0.7과 0.3이면 두 출력에 그만큼 곱해 더한다. 어떤 일이 누구에게 갈지는 학습 중에 정해진다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "세 expert 점수 [3,2,0]",
+            "calculation": "top-1은 첫째"
+          },
+          {
+            "label": "다음 주문 [1,4,2]",
+            "calculation": "top-1은 둘째"
+          }
+        ],
+        "explanation": "router가 주문별로 실행할 경로를 선택한다. 같은 모델이라도 실제로 읽고 실행하는 expert가 달라질 수 있다."
+      },
+      "topic": "토큰 하나",
+      "figures": [
+        "route:router",
+        "route:mix"
+      ],
+      "formula": "s = W_r\\, x, \\qquad \\mathcal{T} = \\operatorname{TopK}(s, k)"
     },
     "count": {
       "question": "여덟 명 중 두 명만 일하면 주방도 4분의 1이면 될까?",
       "paragraphs": [
         "이번 토큰의 전문가 계산량은 줄어든다. 다음 토큰은 다른 둘을 부를 수 있으니 여덟 명의 가중치를 어딘가에 보관해야 한다. 공통 계산과 전문가 사이 데이터 이동도 남는다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "expert 8명, 각 100만 가중치",
+            "calculation": "저장 합 800만"
+          },
+          {
+            "label": "top-2 실행",
+            "calculation": "한 토큰이 쓰는 expert 가중치 200만"
+          }
+        ],
+        "explanation": "공유 경로와 router는 제외한 셈이다. 서버에는 여덟 전문가를 보관하고 선택된 둘을 제때 불러올 공간과 대역폭이 필요하다."
+      },
+      "topic": "저장과 계산",
+      "figures": [
+        "count:store"
+      ],
+      "formula": "\\#\\text{stored} = N d + N\\,|E|, \\qquad \\#\\text{used per token} = N d + k\\,|E|",
+      "questions": [
+        {
+          "q": "같은 계산량이라면 MoE가 dense 모델보다 정말 나은가?",
+          "a": [
+            "Switch Transformer 논문은 그렇다고 보고했다. 토큰마다의 계산량을 T5-Base와 T5-Large에 맞춘 모델로 같은 계산 자원을 썼을 때, 사전학습이 최대 7배 빨랐다. 정해진 품질에 더 일찍 도착했다는 뜻이다.",
+            "그 대가가 이 절에서 센 메모리다. 같은 곱셈을 하는 dense 모델보다 숫자가 몇 배 많다. 메모리가 빠듯한 장치에서는 MoE가 오히려 불리하고, 그래서 숫자 하나의 비트를 줄이는 양자화가 함께 쓰이곤 한다."
+          ]
+        }
       ]
     },
     "balance": {
       "question": "계속 잘하는 한 명에게만 보내면?",
       "paragraphs": [
         "주문이 몰린 직원만 연습량이 더 늘고 나머지는 배울 기회가 줄어든다. 한쪽 대기열이 넘칠 수도 있다. 부하 균형 손실은 선택이 일부에게 지나치게 몰릴 때 비용을 준다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "8건이 모두 첫 expert로",
+            "calculation": "부하 [8,0,0,0]"
+          },
+          {
+            "label": "고르게 분산",
+            "calculation": "[2,2,2,2]"
+          }
+        ],
+        "explanation": "한 expert가 처리할 수 있는 주문 수가 제한되면 나머지가 쉬어도 대기가 생긴다. 균형 손실의 목적과 개별 주문의 정확도가 늘 일치하지는 않는다."
+      },
+      "topic": "쏠림",
+      "figures": [
+        "balance:drift"
+      ],
+      "formula": "f_i = \\frac{1}{T}\\sum_{x \\in \\mathcal{B}} \\mathbb{1}[\\arg\\max p(x) = i], \\qquad P_i = \\frac{1}{T}\\sum_{x \\in \\mathcal{B}} p_i(x)"
     },
     "mask": {
       "question": "한 달에 한 번 오는 특수 주문을 다 나눠 맡길까?",
       "paragraphs": [
         "MaskMoE는 토큰별로 갈 수 있는 전문가 후보를 미리 제한한다. 드문 주문은 좁은 후보에 경험을 모으고 흔한 주문은 여러 곳으로 나눌 여지를 둔다. 그 후보 안에서 라우터가 고른다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "드문 조리 기능",
+            "calculation": "특정 주문에서만 실행"
+          },
+          {
+            "label": "모든 주문에서 제거",
+            "calculation": "해당 기능의 경로 자체가 사라짐"
+          }
+        ],
+        "explanation": "실행을 조건부로 건너뛰는 것과 영구적으로 가중치를 삭제하는 것은 다르다. 드문 손님만 모아 성능을 따로 확인해야 한다."
+      },
+      "topic": "MaskMoE",
+      "formula": "r = \\operatorname{softmax}\\big(W_r\\, h + m^{t}\\big), \\qquad m^{t}_j = \\begin{cases} 0 & j \\in C_t \\\\ -\\infty & j \\notin C_t \\end{cases}, \\qquad |C_t| = \\begin{cases} 8 & \\text{frequent} \\\\ 1 & \\text{infrequent} \\end{cases}",
+      "questions": [
+        {
+          "q": "'드문 토큰이 덜 배운다'는 건 논문이 직접 잰 건가?",
+          "a": [
+            "아니다. 논문이 관찰과 논리로 세운 진단이다. routing fluctuation이 드문 토큰을 여러 expert로 흩는다는 것, 그래서 expert마다 그 토큰을 몇 번 못 본다는 것까지는 분명하지만, expert마다 토큰을 얼마나 배웠는지를 따로 잰 실험은 없다. 결과는 perplexity로만 비교했다.",
+            "토큰을 흔한 것과 드문 것 둘로만 나눈 것이 거칠다는 점은 저자들도 한계로 적었다. 중간쯤 나오는 토큰에게 expert를 몇 개 보여 줘야 하는지는 이 이분법으로는 답이 안 나온다."
+          ]
+        },
+        {
+          "q": "드문 토큰을 저마다 한 expert에 못 박으면 어떤 expert는 드문 토큰으로 붐비지 않나?",
+          "a": [
+            "논문은 그렇지 않다고 본다. 드문 토큰마다 보이는 하나를 expert 전체에서 고르게 무작위로 뽑으니, 전체로는 저절로 고르게 나뉜다. 그래서 드문 토큰에는 load balancing loss를 적용하지 않는다. 그 loss가 다루는 건 여럿이 보이는 흔한 토큰뿐이다."
+          ]
+        }
       ]
     },
     "cache": {
       "question": "국물 색이 그대로면 아까 검사한 값을 써도 될까?",
       "paragraphs": [
         "디퓨전에서 이웃한 생성 단계의 예측이 비슷하면 일부 계산을 지난 값으로 대신할 수 있다. 다대기를 막 풀어 버린 순간처럼 변화가 클 때 건너뛰면 틀린 예측으로 다음 위치까지 옮겨 가게 된다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "이전 feature 10, 이번 실제값 10.1",
+            "calculation": "재사용 오차 0.1"
+          },
+          {
+            "label": "급변해서 실제값 13",
+            "calculation": "재사용 오차 3"
+          }
+        ],
+        "explanation": "diffusion step끼리 비슷하다는 경험적 성질을 이용한다. 과거 토큰의 K,V가 수학적으로 그대로인 causal KV cache와 달리 여기에는 근사 오차가 있다."
+      },
+      "topic": "이웃한 timestep",
+      "formula": "x_{k+1} = x_k - \\Delta t\\; u_k, \\qquad u_k = \\begin{cases} v_\\theta(x_k, t_k) & \\text{network called at step } k \\\\ u_a & \\text{reuse the last call } a < k \\end{cases}"
     },
     "postcache": {
       "question": "다시 잰 값이 예상과 다르면?",
       "paragraphs": [
         "PoSTCache는 실제로 다시 계산한 시점에서 이전 예측이 얼마나 빗나갔는지 확인한다. 그 차이를 지나온 구간에 나눠 반영하고 비싼 모델을 다시 부르지 않고 경로를 보정한다. 맨 끝에 새 관측이 없으면 보정할 근거도 부족하다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "직전 예측 10, 실제 재계산 12",
+            "calculation": "관측 오차 +2"
+          },
+          {
+            "label": "다음 비슷한 step",
+            "calculation": "그 차이를 참고해 보정량을 추정"
+          }
+        ],
+        "explanation": "과거 오차가 다음에도 같으리라는 보장은 없다. 같은 입력과 난수에서 재계산 기준과 비교해야 화질 손실과 속도 이득을 구별할 수 있다."
+      },
+      "topic": "PoSTCache",
+      "formula": "\\hat u_k = \\tilde u_k + w_{k|a,b}\\,\\big(\\bar u_b - \\tilde u_b\\big), \\qquad w_{k|a,b} = \\frac{k - a}{b - a}, \\quad a < k \\le b",
+      "questions": [
+        {
+          "q": "다른 caching 방법에도 붙일 수 있나?",
+          "a": [
+            "그렇게 만들었다. 건너뛴 step의 짐작을 무엇으로 만들지는 비워 둔 자리다. 그대로 다시 쓰기, 추세로 내다보기 같은 기존의 forecasting 방법을 넣고, PoSTCache는 다음 계산이 나온 뒤에 그 짐작을 고친다. 논문의 기본 구현은 가장 단순한 다시 쓰기를 넣었고, 학습은 하지 않는다."
+          ]
+        }
+      ],
+      "notes": [
+        "Ding 교수 연구실의 2026년 논문 PoSTCache는 여기서 한 번 뒤를 돌아본다. 앞 절의 방법들은 건너뛴 step의 답을 그때까지의 기록으로 정하고 바로 확정한다. 그대로 다시 쓰든 추세로 내다보든 한 번 쓴 답은 고치지 않는다. 논문은 이걸 forecasting이라 부르고, 나중의 증거로 앞의 짐작을 고치는 쪽으로 바꾼다. 아래는 step마다 쓴 v의 가로 성분이다. 둘째 단계를 눌러보자.",
+        "새로 부를 때마다 계단 끝과 새 값 사이의 틈이 화살표로 나타나고, 그 틈이 지나간 step에 나눠 돌아간다. 두 계산 a와 b 사이의 k step에는 틈의 (k − a)/(b − a)만큼, 그러니까 1 step에는 3분의 1, 2 step에는 3분의 2를 더한다. 계단이 두 계산을 잇는 비탈로 바뀌고, 주황 선이 회색 진짜 답에 훨씬 가깝게 붙는다. 이 틈을 논문은 anchor innovation이라 부른다."
       ]
     }
   },
@@ -43,5 +179,42 @@
     "paragraphs": [
       "MoE는 지금 입력에서 누구를 계산할지 고른다. 캐시는 전에 계산한 결과를 지금 다시 쓸 만한지 따진다."
     ]
+  },
+  "lead": "전문가 여덟 명 중 둘만 부르면 오늘 주문에 필요한 일은 줄어든다. 그래도 모든 전문가의 레시피를 보관해야 하고 한 사람 앞으로만 줄이 설 수도 있다. 계산을 건너뛴 곳과 그 대가가 생긴 곳을 같은 주문에서 찾아보자.",
+  "timeline": [
+    {
+      "year": "1991",
+      "text": "Jacobs 등, 작은 신경망 여럿과 누구에게 맡길지 정하는 신경망"
+    },
+    {
+      "year": "2017",
+      "text": "Shazeer 등, 토큰마다 expert 몇 개만 계산하는 layer"
+    },
+    {
+      "year": "2021",
+      "text": "Switch Transformer, 토큰마다 expert 하나와 load balancing loss"
+    },
+    {
+      "year": "2023",
+      "text": "DeepCache, 이웃한 step의 깊은 feature를 다시 씀"
+    },
+    {
+      "year": "2024",
+      "text": "Mixtral 8x7B, MaskMoE, CartesianMoE"
+    },
+    {
+      "year": "2025",
+      "text": "DSMoE, 학습된 dense 모델의 FFN을 잘라 expert로"
+    },
+    {
+      "year": "2026",
+      "text": "PoSTCache와 RA-CFGCache"
+    }
+  ],
+  "related": {
+    "title": "이 챕터와 내 연구",
+    "text": "caching과 memory bank는 같은 방식으로 계산을 아낀다. 한 번 계산한 것을 저장해 두고, 다시 계산하는 대신 꺼내 쓴다. caching은 이웃한 step의 답이 거의 같다는 데 기대고, memory bank는 검사할 patch가 저장한 정상 patch 가운데 하나와 거의 같다는 데 기댄다. 둘 다 그 \"거의 같다\"가 깨지는 자리에서 오차가 난다. caching에서 그 자리는 답이 크게 바뀌는 step이었다. 이상 탐지에서는 그 자리가 바로 찾으려는 결함이다.",
+    "link": "/anomaly/",
+    "linkText": "Anomaly detection, visually →"
   }
 }

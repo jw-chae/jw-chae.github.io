@@ -5,42 +5,239 @@
       "question": "카메라 해상도를 두 배로 올리면?",
       "paragraphs": [
         "패치 크기를 고정하고 가로세로를 두 배씩 늘리면 조각은 네 배다. 서로 비교하는 칸은 열여섯 배가 된다. 이 표를 통째로 만들면 계산량과 저장량이 함께 불어난다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "한 변의 patch 16개",
+            "calculation": "256 tokens → 65,536쌍"
+          },
+          {
+            "label": "한 변을 32개로",
+            "calculation": "1,024 tokens → 1,048,576쌍"
+          }
+        ],
+        "explanation": "두 축이 각각 두 배면 토큰은 네 배고 비교 쌍은 열여섯 배다. score를 실제로 메모리에 모두 적는지는 구현에 따라 다르다."
+      },
+      "topic": "시간과 공간",
+      "figures": [
+        "wall:memory"
+      ],
+      "formula": "\\text{one table} = N^2 \\times 2 \\text{ bytes, per head and layer}"
     },
     "online": {
       "question": "가중평균을 내려면 모든 표를 보관해야 할까?",
       "paragraphs": [
-        "먼저 온 두 주문의 가중치 합이 3, 가중합이 12라면 평균은 4다. 뒤에 무게 1인 값 8이 오면 (12+8)/(3+1)=5다. 온라인 소프트맥스도 합을 갱신한다. 더 큰 점수가 오면 이전 합의 기준도 함께 바꾼다."
+        "먼저 온 두 주문의 가중치 합이 3, 가중합이 12라면 평균은 4다. 뒤에 무게 1인 값 8이 오면 (12+8)/(3+1)=5다. 온라인 softmax도 합을 갱신한다. 더 큰 점수가 오면 이전 합의 기준도 함께 바꾼다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "첫 묶음의 지수 가중치 [1,1], V=[2,4]",
+            "calculation": "분자 6, 분모 2"
+          },
+          {
+            "label": "다음 묶음의 가중치 2, V=6",
+            "calculation": "(6+12)/(2+2)=4.5"
+          }
+        ],
+        "explanation": "묶음 평균 둘을 반반 더하면 틀릴 수 있다. 큰 점수에서 overflow가 나지 않게 실제 online softmax는 running maximum까지 갱신해 이전 합을 재조정한다."
+      },
+      "topic": "online softmax",
+      "formula": "m' = \\max(m,\\ \\max_j s_j), \\qquad \\ell' = e^{\\,m - m'}\\,\\ell + \\sum_j e^{\\,s_j - m'}",
+      "questions": [
+        {
+          "q": "컴퓨터의 소수 계산은 순서를 바꾸면 끝자리가 달라지지 않나?",
+          "a": [
+            "달라진다. 부동소수점 덧셈은 순서에 따라 반올림이 달라서 끝자리가 조금씩 다를 수 있다. 이 절에서 \"정확히 같다\"는 건 수식이 같다는 뜻이다. 근사처럼 버리는 항이 없다.",
+            "반올림 차이는 어떤 구현에서나 생기는 크기라, tile로 나눈다고 따로 오차가 커지지는 않는다."
+          ]
+        }
       ]
     },
     "flash": {
       "question": "작은 도마에서 그때그때 처리하면?",
       "paragraphs": [
-        "FlashAttention은 Q, K, V를 작은 덩어리로 가져와 점수와 가중합을 계산하고 중간 점수표 전체를 큰 메모리에 쓰지 않는다. 같은 쌍을 비교해도 왕복 횟수가 줄어든다. 수학적으로 같은 어텐션을 계산한다."
+        "FlashAttention은 Q, K, V를 작은 덩어리로 가져와 점수와 가중합을 계산하고 중간 점수표 전체를 큰 메모리에 쓰지 않는다. 같은 쌍을 비교해도 왕복 횟수가 줄어든다. 수학적으로 같은 attention을 계산한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "Q,K,V를 큰 메모리에서 반복 왕복",
+            "calculation": "중간 N×N 점수도 기록"
+          },
+          {
+            "label": "작은 tile을 칩 안에서 처리",
+            "calculation": "누적 분자·분모를 갱신한 뒤 출력 기록"
+          }
+        ],
+        "explanation": "같은 softmax attention을 계산한다. 비교해야 할 쌍을 빼지 않고 중간 값을 어디서 읽고 쓰는지를 바꾼다."
+      },
+      "topic": "FlashAttention",
+      "figures": [
+        "flash:where"
+      ],
+      "formula": "\\text{standard: } \\underbrace{4N^2}_{S,\\,P\\ \\text{written and read}} + 4Nd \\quad\\text{numbers moved}",
+      "questions": [
+        {
+          "q": "K와 V를 32번이나 다시 읽는데 어떻게 표준보다 적게 옮기나?",
+          "a": [
+            "한 번에 옮기는 크기가 다르다. head 하나의 K와 V는 둘을 합쳐 1MB라 32번 읽어도 32MB다. 표는 한 장이 32MB인데 HBM을 네 번 오간다.",
+            "식으로 보면 표의 왕복은 4N²이고 K, V 다시 읽기는 2Nd × N/B_r이라 둘의 비가 2B_r/d다. Q tile 128행에 head 길이 64면 4다. Q tile이 head 길이보다 충분히 크면 다시 읽는 쪽이 싸다."
+          ]
+        },
+        {
+          "q": "실제 GPU에서도 이 숫자대로 나오나?",
+          "a": [
+            "아니다. 이 절의 시간은 A100의 사양으로 잡은 하한이다. 실제 GPU는 K, V 재읽기의 상당 부분을 L2 cache가 받아 주고, 여러 tile을 동시에 돌리며, softmax의 지수 계산도 시간을 쓴다. 이 셈은 무엇이 시간을 정하는지 보려는 것이다.",
+            "실제 값은 논문이 잰 걸 봐야 한다. GPT-2 medium의 attention을 A100에서 잰 값으로, HBM을 오간 바이트가 40.3GB에서 4.4GB로, 시간이 41.7ms에서 7.3ms로 줄었다."
+          ]
+        }
       ]
     },
     "window": {
       "question": "옆 테이블 네 곳만 본다면?",
       "paragraphs": [
-        "각 주문이 네 줄만 읽으면 백 줄에 400번이면 된다. 대신 반대편 테이블은 한 번에 안 보인다. 다음 층에서 묶음 경계를 옮기면 멀리 있는 소식도 여러 단계를 거쳐 들어온다."
+        "각 주문이 네 줄만 읽으면 백 줄에 400번이면 된다. 대신 반대편 테이블은 한 번에 안 보인다. 다음 layer에서 묶음 경계를 옮기면 멀리 있는 소식도 여러 단계를 거쳐 들어온다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "손님 8명 모두가 서로 확인",
+            "calculation": "자기 포함 64쌍"
+          },
+          {
+            "label": "4명씩 두 칸막이",
+            "calculation": "2×4²=32쌍"
+          }
+        ],
+        "explanation": "같은 칸막이 안에서는 모두 닿지만 건너편 정보는 한 번에 오지 않는다. 다음 layer에서 창을 옮기면 연결되는 길 자체가 달라진다."
+      },
+      "topic": "window attention",
+      "formula": "\\Omega(\\text{MSA}) = 4hwC^2 + 2(hw)^2C, \\qquad \\Omega(\\text{W-MSA}) = 4hwC^2 + 2M^2hwC",
+      "questions": [
+        {
+          "q": "window 경계에 걸린 이웃은 손해를 보지 않나?",
+          "a": [
+            "밀지 않은 window에서는 본다. 눈은 다섯째 줄이라 다섯째부터 여덟째 줄까지의 window에 들어 있다. 눈 바로 위, 넷째 줄의 갈색 털은 위쪽 window에 속해서 아무리 layer를 쌓아도 눈과 만나지 못한다. 바로 붙어 있는데도 그렇다.",
+            "Swin이 window를 미는 게 이 때문이다. 다음 layer에서는 경계가 옮겨 가서 그 둘이 같은 window에 들어간다. sliding window에는 경계 자체가 없다."
+          ]
+        },
+        {
+          "q": "sparse 패턴은 GPU에서 정말 빠른가?",
+          "a": [
+            "토큰을 하나씩 골라 계산하면 오히려 느릴 수 있다. GPU는 큰 block을 한꺼번에 곱할 때 빠르다. 그래서 sparse 패턴도 block 단위로 정하는 경우가 많다.",
+            "FlashAttention 논문은 block 단위로 sparse한 표를 다루는 block-sparse FlashAttention을 함께 냈다. 0이 아닌 block만 계산하고, sequence 길이 4K에서 sparse한 정도에 비례해 빨라졌다고 보고했다."
+          ]
+        }
       ]
     },
     "linear": {
       "question": "질문마다 장부를 다시 뒤지지 말고 미리 합칠까?",
       "paragraphs": [
-        "단순 행렬 곱이면 (QKᵀ)V를 Q(KᵀV)로 계산한다. 먼저 K와 V의 요약을 만들면 큰 쌍별 표가 필요 없다. 중간에 소프트맥스가 있으면 괄호만 옮길 수 없어서 선형 어텐션은 닮음을 계산하는 규칙을 바꾼다."
+        "단순 행렬 곱이면 (QKᵀ)V를 Q(KᵀV)로 계산한다. 먼저 K와 V의 요약을 만들면 큰 쌍별 표가 필요 없다. 중간에 softmax가 있으면 괄호만 옮길 수 없어서 선형 attention은 닮음을 계산하는 규칙을 바꾼다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "일반 attention의 점수",
+            "calculation": "softmax(QKᵀ)V"
+          },
+          {
+            "label": "분해 가능한 kernel 선택",
+            "calculation": "φ(Q)[φ(K)ᵀV]와 정규화 분모"
+          }
+        ],
+        "explanation": "먼저 K와 V를 누적하면 뒤의 query들이 작은 상태를 재사용할 수 있다. 보통 softmax를 그대로 괄호만 바꿔 쓸 수는 없다."
+      },
+      "topic": "곱하는 순서",
+      "figures": [
+        "linear:order"
+      ],
+      "formula": "(QK^{\\top})V:\\ 2N^2 d \\qquad\\qquad Q(K^{\\top}V):\\ 2Nd^2",
+      "questions": [
+        {
+          "q": "Performer는 softmax를 근사한다는데, 그러면 날카로움도 살아 있나?",
+          "a": [
+            "평균적으로는 그렇다. Performer의 φ는 양수만 내는 random features이고, φ(q)·φ(k)의 기댓값이 e^(q·k)가 되도록 만들었다. 논문은 이 추정이 편향이 없고 분산이 작다는 보장을 보였다.",
+            "다만 특징 수가 유한하니 한 번의 계산에는 오차가 있다. 특징을 늘릴수록 정확해지는 대신 계산이 는다. 이 절의 elu + 1은 근사가 아니라 아예 다른 비교 방식이라는 점에서 Performer와 다르다."
+          ]
+        },
+        {
+          "q": "토큰 수가 head 길이 d보다 적으면 어떻게 되나?",
+          "a": [
+            "그땐 표를 먼저 만드는 쪽이 싸다. 두 순서의 비가 N/d이기 때문이다. 224픽셀 사진은 토큰 196개에 head 길이 64라 뒤의 순서가 3배쯤 싸지만, layer 전체에서 attention의 몫이 4%라 얻을 게 거의 없다.",
+            "linear attention이 값을 하는 건 N이 d보다 훨씬 클 때다. 1024픽셀 head 하나에서 64배, 2048픽셀에서 256배다."
+          ]
+        }
       ]
     },
     "decode": {
       "question": "답을 한 글자씩 쓸 때도 매번 정사각형일까?",
       "paragraphs": [
         "캐시가 있으면 새 질문 한 줄이 과거 기록을 읽는다. 이때 긴 K와 V를 가져오는 비용이 커진다. MQA는 모든 헤드가 한 벌을, GQA는 헤드 몇 개씩 묶어서 한 벌을 공유한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "Q head 8, KV head 8",
+            "calculation": "토큰·layer당 K,V 각 8벌"
+          },
+          {
+            "label": "Q head 8, KV head 2",
+            "calculation": "같은 head 폭이면 cache 1/4"
+          }
+        ],
+        "explanation": "Q head 수는 그대로다. 한 그룹의 query들이 같은 K,V 표현을 읽도록 학습하는 GQA 구조에서 메모리가 줄어든다."
+      },
+      "topic": "생성: MQA와 GQA",
+      "figures": [
+        "decode:heads",
+        "decode:ctx"
+      ],
+      "formula": "\\text{cache bytes}=2BLT H_{\\mathrm{kv}} d_{\\rm head}\\,b",
+      "questions": [
+        {
+          "q": "K, V head를 줄이면 Q head들이 다 같은 걸 보지 않나?",
+          "a": [
+            "아니다. Q는 head마다 여전히 다르다. 같은 K들을 서로 다른 Q로 읽으니 attention weight도 head마다 다르다. 같은 책장을 여러 사람이 각자 다른 쪽지로 뒤지는 것이다.",
+            "잃는 건 K와 V가 head마다 다를 자유다. MQA는 그걸 다 잃고 GQA는 group마다 남긴다. 논문들이 보고한 작은 점수 차이가 그 값이다."
+          ]
+        }
+      ],
+      "notes": [
+        "2019년 Google의 Shazeer는 여기서 질문을 바꿨다. Q head는 head마다 따로 두되 K, V head는 하나만 두면 어떨까. 도서관으로 치면 쪽지(Q)는 32장 그대로인데 책장(K, V)을 하나로 줄여, 모두가 같은 책장을 각자 다른 쪽지로 뒤지게 하는 것이다. Llama 2 7B의 모양(layer 32개, Q head 32개, head 길이 128)에서 K, V head 수를 줄여보자.",
+        "대가는 품질이다. Shazeer의 논문은 WMT14 영어-독일어 번역에서 decoder의 토큰당 시간이 46µs에서 3.8µs로 주는 대신 BLEU가 26.7에서 26.5로 조금 떨어졌다고 보고했다. 2023년 Google의 Ainslie 등은 그 사이를 골랐다. Q head를 group으로 나눠 group마다 K, V head를 하나씩 두는 grouped-query attention(GQA)이다. T5-XXL에서 group 8개짜리 GQA는 시간이 multi-head의 1.51에서 0.28로 MQA의 0.24에 가까웠고, 평균 점수는 47.1로 multi-head의 47.2에 거의 붙었다(MQA는 46.6). 이미 학습된 모델의 K, V head를 group마다 평균 내고 원래 사전학습의 5%만큼 더 학습시키는 방법(uptraining)도 함께 냈다."
       ]
     },
     "choose": {
       "question": "어느 계산이 느린지부터 볼까?",
       "paragraphs": [
         "전체 주문을 읽을 때 메모리 왕복이 문제면 FlashAttention을 보자. 비교 쌍 자체가 많으면 창을 줄였을 때 품질을 재고, 답을 쓰는 동안 기록이 너무 크면 K와 V 공유를 살펴보자."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "짧은 입력의 첫 처리",
+            "calculation": "여러 query가 함께 진행되는 prefill"
+          },
+          {
+            "label": "긴 입력 뒤 한 토큰 생성",
+            "calculation": "새 query 한 자리에서 긴 cache 참조"
+          }
+        ],
+        "explanation": "첫 토큰까지 걸린 시간과 다음 토큰 사이 시간을 구분해 재자. 어떤 계산이나 메모리 이동을 줄일지가 두 단계에서 달라진다."
+      },
+      "topic": "고르기",
+      "formula": "\\text{exact, tiled: } 4N^2 d \\text{ FLOPs},\\ O(N) \\text{ memory}",
+      "questions": [
+        {
+          "q": "여러 방법을 같이 쓸 수 있나?",
+          "a": [
+            "쓸 수 있고 실제로 같이 쓴다. Mistral 7B는 GQA와 sliding window를 함께 쓰고, sequence 길이 16K에서 window에 맞춰 고친 FlashAttention과 xFormers로 보통의 attention보다 2배 빨랐다고 썼다. FlashAttention은 계산 순서만 바꾸니 대부분의 다른 방법 위에 얹을 수 있다.",
+            "같이 쓰면 잃는 것도 더해진다. window와 GQA를 함께 쓰면 먼 쌍과 head마다의 K, V를 둘 다 내준다."
+          ]
+        }
       ]
     }
   },
@@ -49,5 +246,46 @@
     "paragraphs": [
       "이 예시에서 마스크 없는 전체 비교는 여전히 만 번이다. 중간 결과를 큰 메모리에 쓰고 읽는 횟수가 줄어든다."
     ]
+  },
+  "lead": "작은 상차림에서는 모든 조각끼리 닮음을 재도 금방 끝난다. 가로세로를 두 배로 키우면 어떤 표부터 메모리에 안 들어갈까? 결과를 그대로 유지하며 덜 옮기는 방법과, 대조할 상대를 줄여 계산을 바꾸는 방법을 차례로 시험한다.",
+  "timeline": [
+    {
+      "year": "2017",
+      "text": "Transformer. 토큰마다 모든 토큰을 읽는 N × N score table"
+    },
+    {
+      "year": "2018",
+      "text": "online softmax. 최댓값과 합을 들고 가며 softmax를 한 번 훑어 계산"
+    },
+    {
+      "year": "2019",
+      "text": "MQA, K와 V의 head를 하나로. Sparse Transformer, 정해 둔 토큰만 읽는 sparse 패턴"
+    },
+    {
+      "year": "2020",
+      "text": "linear attention, 곱하는 순서를 바꿔 표를 없앰. Longformer, BigBird, Linformer"
+    },
+    {
+      "year": "2021",
+      "text": "Swin Transformer, layer마다 밀리는 window"
+    },
+    {
+      "year": "2022",
+      "text": "FlashAttention, 표를 GPU 메모리에 쓰지 않는 정확한 attention"
+    },
+    {
+      "year": "2023",
+      "text": "GQA, FlashAttention-2, Mistral의 sliding window, Mamba"
+    },
+    {
+      "year": "2024",
+      "text": "FlashAttention-3. Llama 3이 GQA를 씀"
+    }
+  ],
+  "related": {
+    "title": "이 챕터와 내 연구",
+    "text": "뚝배기 사진에서 patch 하나의 정상 여부를 검사할 때는 저장해 둔 정상 patch M개와 거리를 잰다. 현재까지 가장 가까운 거리만 기억하면, bank를 여러 묶음으로 나눠 읽어도 답은 같다. softmax의 중간 합을 관리하던 것과 닮았다. 후보 자체를 줄이면 읽는 양은 줄지만 진짜 최근접 이웃을 놓칠 수도 있다.",
+    "link": "/anomaly/",
+    "linkText": "Anomaly detection, visually →"
   }
 }

@@ -5,54 +5,269 @@
       "question": "답안지 순서가 중요할까?",
       "paragraphs": [
         "‘국밥, 수육, 빈칸’과 ‘수육, 빈칸, 국밥’은 같은 상을 설명한다. DETR은 일정 수의 답 자리를 두고 남는 자리는 ‘물체 없음’으로 가르친다. 각 자리를 슬롯이라고 한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "정답 목록",
+            "calculation": "[뚝배기, 밥그릇]"
+          },
+          {
+            "label": "다른 출력 순서",
+            "calculation": "[밥그릇, 뚝배기]"
+          }
+        ],
+        "explanation": "검출 답은 집합이라 순서를 바꿔도 정답이다. 줄 번호를 그대로 맞춰 벌점을 주면 완벽하게 찾고도 틀릴 수 있다."
+      },
+      "topic": "답의 모양",
+      "formula": "\\hat{y} = \\{\\hat{y}_i\\}_{i=1}^{N}, \\qquad \\hat{y}_i = (\\hat{p}_i,\\ \\hat{b}_i)",
+      "questions": [
+        {
+          "q": "슬롯이 5개인데 물체가 6개면 어떻게 하나?",
+          "a": [
+            "못 적는다. 슬롯 하나에 답 하나라서 답은 많아야 슬롯 수만큼이다. 그래서 논문은 슬롯을 100개로, 사진 속 물체 수보다 훨씬 넉넉하게 잡았다. 재밌는 실험이 하나 있는데, 학습 사진에는 기린이 13마리를 넘는 사진이 하나도 없었는데도 기린 24마리가 있는 합성 사진에서 어렵지 않게 다 찾았다고 한다.",
+            "YOLO 챕터의 격자도 cell 수보다 많은 물체는 못 적으니 한계의 종류는 같다. 다른 점은 cell은 사진의 위치에 묶여 있고 슬롯은 묶여 있지 않다는 것이다. 한 구석에 작은 물체가 몰려 있어도 빈 슬롯이 남아 있으면 그 슬롯들이 거기로 갈 수 있다."
+          ]
+        }
       ]
     },
     "tokens": {
       "question": "직원들이 볼 사진은 어떻게 펼칠까?",
       "paragraphs": [
         "신경망이 상 사진을 작은 특징 지도로 바꾼다. 각 칸을 한 줄씩 늘어놓고 자리 정보를 더한다. 이제 그릇의 모양과 어느 위치에서 왔는지를 함께 읽을 수 있다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "2×3 feature map",
+            "calculation": "공간 위치 6개"
+          },
+          {
+            "label": "벡터로 펼치기",
+            "calculation": "6개 토큰 × channel 수"
+          }
+        ],
+        "explanation": "어느 토큰이 원래 (1,2)에 있었는지는 특징만으로 보장되지 않는다. 모델이 상자 위치를 다루도록 위치 단서를 함께 준다."
+      },
+      "topic": "사진을 토큰으로",
+      "formula": "z_0 \\in \\mathbb{R}^{d \\times HW}, \\qquad H = \\tfrac{H_0}{32},\\ W = \\tfrac{W_0}{32}"
     },
     "query": {
       "question": "빈 전표가 어떻게 물체를 찾을까?",
       "paragraphs": [
         "슬롯마다 학습된 벡터인 object query가 있다. 여기서 만든 Q로 사진 토큰의 K를 비교해 V를 모은다. 갱신한 슬롯에서 이름과 상자를 예측한다. 처음부터 1번은 국밥이라고 정해 두지 않는다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "빈 슬롯 A와 B",
+            "calculation": "학습할 query 벡터 두 개"
+          },
+          {
+            "label": "이미지마다",
+            "calculation": "다른 위치의 K,V를 읽어 다른 상자를 출력"
+          }
+        ],
+        "explanation": "query는 사전에 정한 메뉴 이름이 아니다. 어떤 물체를 맡게 되는지는 사진과 학습된 슬롯 간 상호작용에 달렸다."
+      },
+      "topic": "슬롯 하나가 읽는다",
+      "formula": "a_{ij}=\\mathrm{softmax}_j(q_i^\\top k_j/\\sqrt{d_k}),\\qquad o_i=\\sum_j a_{ij}v_j",
+      "questions": [
+        {
+          "q": "object query는 학습된 positional encoding이라는데, 이 예의 Q에는 왜 내용 항이 있나?",
+          "a": [
+            "논문은 object query를 학습된 positional encoding이라 부르고, 디코더의 attention layer마다 입력에 더한다. 첫 layer에서 슬롯의 벡터는 0이니 그 layer의 Q는 object query에서 나온다.",
+            "그래도 점수가 내용과 무관하지는 않다. K는 토큰의 내용에 positional encoding을 더한 것에 행렬을 곱해 만든다. Q가 K의 공간에서 내용이 놓이는 방향과 겹치면 내용이 점수에 들어간다. 이 예는 그 결과를 내용 항과 위치 항으로 갈라 적었을 뿐이고, 실제 object query의 숫자를 이렇게 둘로 나눠 읽을 수 있다는 뜻은 아니다."
+          ]
+        },
+        {
+          "q": "box의 위치는 어떻게 나오나? 이 예의 V에는 위치가 없다.",
+          "a": [
+            "이 예는 box를 계산하지 않았다. 논문의 box head는 디코더가 낸 벡터를 받아 3layer MLP로 숫자 넷을 낸다. 그 벡터에 위치 정보가 어떻게 담기는지는 학습이 정하고, 이 예로는 보일 수 없다.",
+            "논문은 학습된 디코더의 attention이 물체의 끝, 머리나 다리 같은 곳에 모인다고 썼다. box의 경계를 정하려면 물체의 끝을 봐야 한다는 생각과 맞는다. 이 예의 슬롯 1은 몸통이 꽉 찬 17번에 가장 많이 모여 있어서, 이 weight만으로는 귀 끝에서 꼬리까지의 box를 정할 수 없다."
+          ]
+        }
       ]
     },
     "match": {
       "question": "각자 제일 싼 것만 고르면 될까?",
       "paragraphs": [
         "A가 국밥과 수육을 맡는 비용이 각각 1과 2, B는 2와 100이다. A가 먼저 국밥을 잡으면 합이 101이지만 A가 수육, B가 국밥이면 4다. 헝가리안 매칭은 전체 비용이 최소인 일대일 짝을 찾는다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "비용 A=[1,2], B=[1,9]",
+            "calculation": "각자 고르면 둘 다 첫 그릇"
+          },
+          {
+            "label": "일대일로 매칭",
+            "calculation": "A→둘째 2, B→첫째 1, 합 3"
+          }
+        ],
+        "explanation": "반대 배정은 1+9=10이다. 가장 싼 줄부터 보는 탐욕적 선택과 전체 비용이 가장 작은 assignment가 달라진다."
+      },
+      "topic": "Hungarian matching",
+      "formula": "\\mathcal{L}_{\\text{match}}(y_j, \\hat{y}_i) = -\\hat{p}_i(c_j) + \\lambda_{L1}\\,\\lVert b_j - \\hat{b}_i \\rVert_1 + \\lambda_{\\text{iou}}\\,\\big(1 - \\mathrm{GIoU}(b_j, \\hat{b}_i)\\big)",
+      "questions": [
+        {
+          "q": "GIoU를 빼고 L1 거리만 써도 되지 않나?",
+          "a": [
+            "논문의 loss 실험이 있다. 클래스, L1, GIoU를 다 쓰면 40.6 AP이고, GIoU를 빼면 35.8, L1을 빼면 39.9다. GIoU를 뺄 때 가장 많이 떨어진다.",
+            "L1 거리는 사진 크기로 나눈 좌표의 차이라서, 같은 크기의 어긋남이 큰 box에는 작은 실수이고 작은 box에는 큰 실수다. GIoU는 넓이의 비율로 재니 box의 크기에 덜 휘둘린다."
+          ]
+        }
       ]
     },
     "dedup": {
       "question": "둘이 같은 물체를 적었다면?",
       "paragraphs": [
-        "정답 하나와 짝이 되는 슬롯은 하나다. 남은 슬롯은 다른 정답을 맡거나 빈칸을 배운다. 슬롯끼리도 어텐션으로 서로의 정보를 읽을 수 있어서 다른 슬롯과 역할을 조율할 단서가 생긴다."
-      ]
+        "정답 하나와 짝이 되는 슬롯은 하나다. 남은 슬롯은 다른 정답을 맡거나 빈칸을 배운다. 슬롯끼리도 attention으로 서로의 정보를 읽을 수 있어서 다른 슬롯과 역할을 조율할 단서가 생긴다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "실제 그릇 2, 슬롯 3",
+            "calculation": "2개 슬롯만 정답과 짝지음"
+          },
+          {
+            "label": "남은 1개",
+            "calculation": "no-object를 예측하도록 학습"
+          }
+        ],
+        "explanation": "같은 그릇을 두 번 적어도 둘 다 보상하지 않는다. 학습 후에도 중복이 절대 불가능하다는 뜻은 아니다."
+      },
+      "topic": "슬롯끼리 읽기",
+      "formula": "\\mathrm{SelfAttn}(s_i) = \\sum_{k=1}^{5} \\mathrm{softmax}_k\\Big(\\tfrac{s_i \\cdot s_k}{\\sqrt{6}}\\Big)\\, s_k, \\qquad s_k = \\big[\\,4\\, o_k,\\ \\mathrm{PE}(u_k, v_k)\\,\\big]"
     },
     "cost": {
       "question": "처음부터 잘 나눠 맡을까?",
       "paragraphs": [
         "초반에는 슬롯들이 사진 전체를 두루 본다. 자기 물체를 찾아 모이기까지 연습이 오래 걸린다. 작은 새우젓 접시는 굵은 지도에 잘 안 남고 지도를 촘촘하게 하면 계산이 비싸진다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "처음 attention이 100칸에 균일",
+            "calculation": "각 칸 0.01"
+          },
+          {
+            "label": "작은 반찬이 한 칸",
+            "calculation": "그 반찬에서 가져올 비중 1%"
+          }
+        ],
+        "explanation": "초기에는 작은 물체 신호가 희석될 수 있다. 어느 부분부터 볼지 배우는 데 드는 시간과 추론 때 비교할 위치 수를 나눠 보자."
+      },
+      "topic": "치른 값",
+      "formula": "\\text{encoder self-attention: } \\mathcal{O}\\big(d^2 HW + d\\,(HW)^2\\big)"
     },
     "deform": {
       "question": "상 전체 대신 몇 군데만 자세히 볼까?",
       "paragraphs": [
         "Deformable DETR은 기준점 근처에서 읽을 위치와 각 위치의 비중을 학습한다. 해상도가 다른 지도를 참고해도 슬롯이 실제로 읽는 지점 수를 작게 유지할 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "query마다 위치 100개 비교",
+            "calculation": "10 queries → 1,000곳"
+          },
+          {
+            "label": "네 위치만 sample",
+            "calculation": "10×4=40곳"
+          }
+        ],
+        "explanation": "설명용 단일 head·scale이다. 기준점 주변 어디를 읽을지는 offset을 학습하므로 네 위치가 항상 같은 격자 칸일 필요는 없다."
+      },
+      "topic": "Deformable DETR",
+      "figures": [
+        "deform:count"
+      ],
+      "formula": "\\mathrm{DeformAttn}(z_q, p_q, x) = \\sum_{m=1}^{M} W_m \\Big[\\sum_{k=1}^{K} A_{mqk} \\cdot W'_m\\, x(p_q + \\Delta p_{mqk})\\Big]",
+      "questions": [
+        {
+          "q": "점 네 개만 읽으면 멀리 있는 건 못 보지 않나?",
+          "a": [
+            "점 넷은 head 하나, feature map 한 장에서 읽는 수다. head 8개와 지도 4장을 곱하면 query 하나가 128점을 읽는다. 이 예의 토큰 25개보다 많다. 그래도 실제 크기의 사진에서는 네 장의 지도에 토큰이 22,223개라 128점은 여전히 아주 적다.",
+            "어느 점을 읽을지는 offset이 정하고, offset은 query 벡터에서 학습으로 나온다. 멀리 있는 점이 필요하면 그쪽으로 offset이 커지도록 학습될 수 있다. 실제로 얼마나 멀리 읽는지는 이 예로 보일 수 없다."
+          ]
+        },
+        {
+          "q": "weight를 Q와 K의 내적으로 내지 않으면, 읽을 점의 내용은 weight에 어떻게 들어가나?",
+          "a": [
+            "들어가지 않는다. weight는 query 벡터에서 선형 변환으로 바로 나온다. encoder에서는 query가 토큰 자신이라 query 벡터 안에 그 위치의 내용이 있고, 디코더에서는 슬롯의 벡터가 앞 layer에서 읽은 것을 담고 있다.",
+            "DETR의 attention은 모든 토큰의 K를 Q와 맞대 보고 weight를 정했다. Deformable DETR은 그 맞대기를 하지 않고 query가 어디를 얼마나 읽을지를 바로 낸다. 읽는 수가 줄어든 게 이 차이에서 온다."
+          ]
+        }
       ]
     },
     "later": {
       "question": "연습 초반과 영업 시간을 각각 줄이자",
       "paragraphs": [
-        "검출 모델 DINO는 정답 상자를 일부러 조금 틀어 놓고 바로잡는 연습을 추가한다. RT-DETR은 작은 특징 지도에 비싼 전체 어텐션을 집중하고 여러 해상도를 효율적으로 섞는다."
+        "검출 모델 DINO는 정답 상자를 일부러 조금 틀어 놓고 바로잡는 연습을 추가한다. RT-DETR은 작은 특징 지도에 비싼 전체 attention을 집중하고 여러 해상도를 효율적으로 섞는다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "훈련 때 정답 상자에 잡음",
+            "calculation": "흔들린 상자를 복원하는 보조 문제"
+          },
+          {
+            "label": "추론 때",
+            "calculation": "정답이 없어도 원래 query로 검출"
+          }
+        ],
+        "explanation": "denoising query는 학습을 돕는다. decoder를 몇 단계 실행할지는 서빙 시간에 영향을 주는 별도 선택이다."
+      },
+      "topic": "DINO와 RT-DETR",
+      "figures": [
+        "later:rt"
+      ],
+      "formula": "\\text{DINO: } \\lVert \\text{noise} \\rVert < \\lambda_1 \\Rightarrow \\text{reconstruct } b,\\qquad \\lambda_1 < \\lVert \\text{noise} \\rVert < \\lambda_2 \\Rightarrow \\varnothing",
+      "questions": [
+        {
+          "q": "증류와 양자화 챕터의 DINO-PCB에 나오는 DINO는 어느 쪽인가?",
+          "a": [
+            "ViT 챕터 쪽이다. DINO-PCB는 회로 기판의 결함을 찾는 검출기로, 라벨 없이 학습한 DINOv3를 teacher로, RT-DETR을 student로 둔다. 이 절의 DINO 검출기와는 이름만 같다.",
+            "그러니 DINO-PCB 안에서는 두 갈래의 이야기가 만나는 셈이다. teacher는 ViT 챕터의 DINO 계열이고, student는 이 장의 DETR 계열이다."
+          ]
+        },
+        {
+          "q": "RT-DETR도 NMS가 없는데 YOLOv10-S가 더 빠른 까닭은?",
+          "a": [
+            "YOLOv10 논문의 표에서 작은 RT-DETR과 YOLOv10-S는 파라미터가 2000만 개 대 720만 개, 계산량이 60.0 GFLOPs 대 21.6 GFLOPs다. 표가 보여 주는 건 이 크기 차이까지다.",
+            "어느 부분이 시간을 더 쓰는지는 이 표만으로 가를 수 없다. 효율 챕터에서 본 대로 계산량과 latency는 같은 비율로 움직이지 않는다. 계산량은 2.8배 차이인데 latency는 4.58ms 대 2.49ms다."
+          ]
+        }
       ]
     },
     "sfod": {
       "question": "새 분점 사진엔 정답 상자가 없다",
       "paragraphs": [
         "FRANCK는 교사 모델이 낸 임시 정답과 학생 슬롯을 짝지어 메뉴별 특징 기록을 쌓는다. 같은 종류는 가깝게 배우도록 활용한다. 교사가 반찬을 국밥으로 잘못 적으면 그 실수도 넘어갈 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "새 지점의 임시 정답 점수 0.8",
+            "calculation": "문턱 0.7 → 학습에 사용"
+          },
+          {
+            "label": "문턱 0.9",
+            "calculation": "같은 상자를 제외"
+          }
+        ],
+        "explanation": "문턱을 올리면 오답을 줄이는 동시에 낯선 그릇의 올바른 후보도 놓칠 수 있다. 라벨 없는 적응에서는 무엇을 믿고 학습할지가 문제다."
+      },
+      "topic": "FRANCK · 정답 없이 옮기기",
+      "formula": "\\tilde{y} = \\{\\hat{y}^{T}_i : \\max_{c \\neq \\varnothing} \\hat{p}^{T}_i(c) > 0.3\\}, \\qquad \\hat{\\sigma} = \\arg\\min_{\\sigma} \\sum_j \\mathcal{L}_{\\text{match}}\\big(\\tilde{y}_j,\\ \\hat{y}^{S}_{\\sigma(j)}\\big)",
+      "questions": [
+        {
+          "q": "bank의 벡터로 검출 점수를 내나?",
+          "a": [
+            "아니다. bank는 contrastive loss의 짝을 대 주는 데만 쓰인다. 검출은 여전히 슬롯의 클래스 확률과 box로 한다. bank는 학습이 슬롯의 벡터를 어느 쪽으로 고칠지를 바꿀 뿐이다."
+          ]
+        }
       ]
     }
   },
@@ -61,5 +276,42 @@
     "paragraphs": [
       "가능한 짝의 열 순서만 달라진다. 모든 일대일 배정 중 가장 싼 합계는 같다."
     ]
+  },
+  "lead": "주방에 주문서 세 장을 줬는데 사진 속 그릇은 둘뿐이다. 남은 한 장에 빈칸이라고 쓰게 하고 다른 두 장에는 겹치지 않는 답을 맡겨 보자. 매칭 비용 네 개만 적어도 각자 가장 싼 답을 고르는 방식이 왜 실패하는지 보인다.",
+  "timeline": [
+    {
+      "year": "2016",
+      "text": "YOLO, 격자의 cell마다 box와 클래스. 겹친 box는 NMS로 지움"
+    },
+    {
+      "year": "2020",
+      "text": "DETR, 슬롯 100개에 답을 집합으로. 정답과 Hungarian matching으로 일대일"
+    },
+    {
+      "year": "2020",
+      "text": "Deformable DETR, reference point 둘레의 몇 점만 읽음. 50 epoch에 DETR을 넘음"
+    },
+    {
+      "year": "2022",
+      "text": "DINO, 잡음 섞은 정답 box로 학습. 12 epoch에 49.4 AP"
+    },
+    {
+      "year": "2023",
+      "text": "RT-DETR, 토큰끼리의 attention을 가장 작은 feature map에만 둔 실시간 DETR"
+    },
+    {
+      "year": "2024",
+      "text": "YOLOv10, 격자를 지키면서 one-to-one head로 NMS를 없앰"
+    },
+    {
+      "year": "2025",
+      "text": "FRANCK, 정답 없는 새 환경에서 matching으로 contrastive learning의 쌍을 고름"
+    }
+  ],
+  "related": {
+    "title": "이 챕터와 내 연구",
+    "text": "그릇을 검출한 자리에 식탁보가 섞인 채 정상 예시로 저장되면 다음 비교에도 영향을 준다. FRANCK는 matching으로 contrastive learning에 쓸 후보를 고른다. 정상 patch를 저장하는 이상 탐지에서는 저장된 벡터까지의 거리 자체가 점수가 되므로 잘못 들어간 표본이 판정을 직접 바꾼다.",
+    "link": "/anomaly/",
+    "linkText": "Anomaly detection, visually →"
   }
 }

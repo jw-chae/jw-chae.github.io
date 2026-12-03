@@ -5,37 +5,169 @@
       "question": "한 장을 뽑는다는 게 무슨 뜻일까?",
       "paragraphs": [
         "왼쪽 구도와 오른쪽 구도가 둘 다 가능하다는 걸 배우고, 이번에는 둘 중 한쪽에 그릇이 있는 장면을 만든다. 가능한 사진의 분포에서 표본 하나를 뽑는다는 뜻이다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "같은 메뉴 한 그릇",
+            "calculation": "파가 놓인 위치 한 가지"
+          },
+          {
+            "label": "여러 가능한 상차림",
+            "calculation": "위치와 색이 조금씩 다른 표본들"
+          }
+        ],
+        "explanation": "다음 한 장을 정확히 복사하는 문제와 그럴듯한 상들의 분포에서 새 한 장을 뽑는 문제는 목표가 다르다."
+      },
+      "topic": "필요한 확률",
+      "figures": [
+        "dist:rain",
+        "dist:add"
+      ],
+      "formula": "x' = x + \\sigma\\,\\epsilon, \\qquad \\epsilon \\sim \\mathcal{N}(0, 1)",
+      "questions": [
+        {
+          "q": "실제 사진의 잡음이 정말 가우시안인가? 카메라 잡음은 그렇지 않을 텐데.",
+          "a": [
+            "상관없다. 여기서 말하는 잡음은 사진에 원래 있던 잡음이 아니라 학습을 위해 일부러 뽑아서 섞는 숫자다. 우리가 만드는 거니 계산하기 편한 모양을 고르면 된다.",
+            "카메라의 진짜 잡음은 그냥 사진의 일부다. 학습 사진에 그런 잡음이 있었다면 모델은 그것까지 포함해서 \"사진다운 것\"으로 배운다."
+          ]
+        }
       ]
     },
     "bayes": {
       "question": "뿌연 원은 모두 뚝배기일까?",
       "paragraphs": [
         "사진에 원래 자주 나오던 물건이 무엇인지, 그 물건에 지금만큼 잡음을 섞으면 이런 모습이 나올 만한지 함께 보자. 흐릴수록 여러 원본이 말이 된다. 깨끗해지면 후보가 좁아진다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "흐린 원이 나올 조건",
+            "calculation": "뚝배기와 접시 모두 가능"
+          },
+          {
+            "label": "이 가게의 원래 비율",
+            "calculation": "뚝배기 9, 접시 1"
+          }
+        ],
+        "explanation": "두 물체가 같은 확률로 그 관측을 만든다면 사후 확률비도 9 대 1이다. 흐린 관측만으로 원본 하나가 확정되지 않는다."
+      },
+      "topic": "거꾸로 짐작하기",
+      "figures": [
+        "bayes:post",
+        "bayes:mse"
+      ],
+      "formula": "P(A \\mid x) = \\frac{P(A)\\,p(x \\mid A)}{P(A)\\,p(x \\mid A) + P(B)\\,p(x \\mid B)}, \\qquad \\mathbb{E}[\\,\\text{source} \\mid x\\,] = \\sum_k P(k \\mid x)\\,\\mu_k"
     },
     "forward": {
       "question": "훈련 사진을 왜 일부러 망가뜨릴까?",
       "paragraphs": [
         "원래 사진 신호를 조금 줄이고 무작위 잡음을 보탠다. 점점 더 흐트러져서 마지막엔 거의 잡음만 남는다. 섞은 양과 실제로 뽑은 잡음을 우리가 아니까 훈련 문제와 답을 직접 만들 수 있다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "원본 밝기 x₀=1, ε=0",
+            "calculation": "√0.64×1+√0.36×0=0.8"
+          },
+          {
+            "label": "같은 원본, ε=−1",
+            "calculation": "0.8−0.6=0.2"
+          }
+        ],
+        "explanation": "앞줄의 계수는 누적 신호 보존율을 0.64로 둔 것이다. 원본을 알고 있으면 시간과 잡음을 뽑아 학습용 중간 상태를 바로 만들 수 있다."
+      },
+      "topic": "망가뜨리기",
+      "figures": [
+        "forward:cloud"
+      ],
+      "formula": "x_t = \\sqrt{1-\\beta_t}\\;x_{t-1} + \\sqrt{\\beta_t}\\;\\epsilon, \\qquad \\epsilon \\sim \\mathcal{N}(0, I)"
     },
     "denoise": {
       "question": "모델한테 무엇을 맞히라고 할까?",
       "paragraphs": [
         "DDPM의 흔한 훈련법은 무작위 시점의 사진과 시점 번호를 주고 더해진 잡음을 맞히게 한다. 예측한 잡음과 실제 잡음의 차이를 잰다. 한 장의 답을 정확히 알기 어려우니 여러 예시에서 단서를 배운다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "뽑아 넣은 잡음 ε=−1",
+            "calculation": "모델 예측 −0.8"
+          },
+          {
+            "label": "잡음 예측 손실",
+            "calculation": "(−0.8+1)²=0.04"
+          }
+        ],
+        "explanation": "무엇을 섞었는지는 훈련 때 우리가 안다. 같은 흐린 픽셀에도 가능한 원본이 여럿이라 모델은 데이터 전체에서 일관된 복원 방향을 배운다."
+      },
+      "topic": "학습",
+      "figures": [
+        "denoise:make",
+        "denoise:why",
+        "denoise:field"
+      ],
+      "formula": "L = \\mathbb{E}_{x_0,\\,t,\\,\\epsilon}\\;\\big\\|\\,\\epsilon - \\epsilon_\\theta(x_t,\\,t)\\,\\big\\|^2, \\qquad \\hat{x}_0 = \\frac{x_t - \\sqrt{1-\\bar\\alpha_t}\\;\\epsilon_\\theta(x_t, t)}{\\sqrt{\\bar\\alpha_t}}"
     },
     "sample": {
       "question": "원본 없이 새 사진을 만들 때는 어디서 시작할까?",
       "paragraphs": [
         "처음엔 난수로 가득한 화면을 하나 뽑는다. 지금 단계에 맞는 잡음을 예측해 조금 더 깨끗한 쪽으로 이동하고 그 자리에서 다시 묻는다. 새 난수로 시작하면 다른 구도의 그릇이 나올 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "훈련 때",
+            "calculation": "원본을 알고 잡음을 보탬"
+          },
+          {
+            "label": "생성 때",
+            "calculation": "무작위 xₜ에서 예측을 따라 xₜ₋₁로"
+          }
+        ],
+        "explanation": "생성 시작에는 완성된 국밥 사진이 한 장도 없다. 시간별로 배운 작은 수정 방향을 이어 가며 사진이 많은 영역에 도달한다."
+      },
+      "topic": "생성",
+      "figures": [
+        "sample:walk",
+        "sample:cloud"
+      ],
+      "formula": "x_T \\sim \\mathcal{N}(0, I)",
+      "questions": [
+        {
+          "q": "새 잡음을 빼면 1번과 4번이 비어 버린다면서, DDIM은 새 잡음 없이도 왜 괜찮나?",
+          "a": [
+            "두 걸음은 식이 다르다. 새 잡음 없이는 DDPM의 걸음에서 회색 화살표만 지운 것이다. 그 걸음은 원래 새 잡음과 짝을 이루도록 만든 식이라, 짝을 빼면 점들이 한 step마다 조금씩 덜 퍼진 채로 내려온다.",
+            "DDIM은 처음부터 잡음 없이 걷도록 따로 만든 식이다. 매 step 원본 추정과 예측한 잡음을 다음 step의 계수로 다시 섞어서, 점들의 흩어진 정도가 그 step의 분포와 맞게 유지된다. 그래서 무작위성이 출발점에만 있어도 도착한 수가 고르게 나온다."
+          ]
+        }
       ]
     },
     "guide": {
       "question": "‘파 듬뿍’이라는 주문은 어떻게 반영할까?",
       "paragraphs": [
         "같은 화면에서 문구를 줬을 때와 비워 뒀을 때의 예측 차이를 보자. 그 차이를 더 강하게 반영하는 게 CFG다. 너무 밀면 초록색이 과장되거나 구도가 단조로워질 수 있다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "조건 없는 잡음 예측 0.4",
+            "calculation": "조건 ‘파 듬뿍’의 예측 0.6"
+          },
+          {
+            "label": "guidance scale 2",
+            "calculation": "0.4+2×(0.6−0.4)=0.8"
+          }
+        ],
+        "explanation": "두 예측의 차이를 키운 값이다. 조건을 더 강하게 따를 수 있지만 보지 못한 정도로 값을 밀면 자연스러운 변이도 줄 수 있다."
+      },
+      "topic": "조종",
+      "figures": [
+        "guide:mix",
+        "guide:bend"
+      ],
+      "formula": "\\hat\\epsilon = \\epsilon_\\theta(x_t, t, \\varnothing) + w\\,\\big[\\,\\epsilon_\\theta(x_t, t, c) - \\epsilon_\\theta(x_t, t, \\varnothing)\\,\\big]"
     }
   },
   "review": {
@@ -43,5 +175,34 @@
     "paragraphs": [
       "깨끗한 사진에 섞으려고 직접 뽑은 난수를 저장해 두면 그게 정답이다."
     ]
+  },
+  "lead": "완성된 국밥 사진에 잡음을 얼마나 섞었는지는 우리가 안다. 그러면 중간 사진 하나와 그때 넣은 잡음으로 연습 문제를 만들 수 있다. 사진을 전혀 주지 않고 새 상을 차려 달라고 할 때도 이 연습이 어떻게 쓰이는지 보자.",
+  "timeline": [
+    {
+      "year": "2014",
+      "text": "GAN, 위조 화가와 감정사. 선명하지만 학습이 불안정"
+    },
+    {
+      "year": "2015",
+      "text": "잉크가 퍼지는 과정을 거꾸로 돌리자는 생각이 처음 나옴"
+    },
+    {
+      "year": "2020",
+      "text": "DDPM, 섞인 잡음 맞히기 하나로 단순화. 같은 해 DDIM"
+    },
+    {
+      "year": "2021",
+      "text": "그림 품질에서 GAN을 넘어섬. classifier-free guidance"
+    },
+    {
+      "year": "2022",
+      "text": "Stable Diffusion 공개. 문장으로 그림을 만드는 시대"
+    }
+  ],
+  "related": {
+    "title": "이 챕터가 쓰이는 곳",
+    "text": "이상 탐지에는 두 갈래가 있다. diffusion이나 autoencoder로 \"정상이었다면 이랬을 모습\"을 그려 내 원본과 비교하는 재구성 방식, 그리고 정상 토큰을 기억해 두고 가장 가까운 것과 비교하는 기억 방식이다. 내 논문 ProCon은 기억 방식 안에서 재구성을 한다. 가까운 정상 토큰 여럿을 가중 평균해 재구성을 만드는데, 04절에서 본 \"가능한 원본들을 사후 확률로 평균한 원본 추정\"과 같은 모양의 계산이다.",
+    "link": "/anomaly/",
+    "linkText": "Anomaly detection, visually →"
   }
 }

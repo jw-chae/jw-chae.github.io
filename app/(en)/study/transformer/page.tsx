@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import lesson from "@/components/study/gukbap/transformer.json";
 import { TransformerPage } from "@/components/study/transformer-page";
 import "../../../anomaly.css";
 import "../../../study.css";
 
 export const metadata: Metadata = {
   title: "Transformer는 어떻게 작동하는가",
-  description: "Transformer study notes with interactive figures: why RNNs fell short, embeddings, one attention step, multiple heads, positional encoding, one block, the causal mask, encoder and decoder, and the output layer.",
+  description: lesson.intro,
   alternates: { canonical: "/study/transformer/" },
 };
 

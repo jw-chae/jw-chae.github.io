@@ -364,7 +364,7 @@ export const rnFig = {
     below: "loss 0.01 아래:", steps: (n: number) => `${n} step`, never: ["약 139만 step", "약 208만 step"],
   },
   conv: {
-    input: "입력: 16 × 16 고양이 (한 채널)", hint: "창을 끌어 보자", kernel: "3×3 kernel", sum: "곱해 더한 값",
+    input: "입력: 16 × 16 상차림 (한 채널)", hint: "창을 끌어 보자", kernel: "3×3 kernel", sum: "곱해 더한 값",
     output: (n: number) => `출력 feature map ${n} × ${n}`, stride: "stride",
   },
   flow: {

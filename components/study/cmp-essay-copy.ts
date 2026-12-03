@@ -322,13 +322,13 @@ export const cmpEssay: Record<string, Partial<StudySection>> = {
 
 /** Every label drawn on the chapter's canvases. */
 export const cmpFig = {
-  classes: ["고양이", "개", "자동차"],
+  classes: ["뚝배기", "개", "자동차"],
   label: {
-    photo: "사진", photoA: "사진 A", photoB: "사진 B", capA: "사진 A: 고양이 전체", capB: "사진 B: 다리와 꼬리만", whole: "고양이 전체", part: "다리와 꼬리만",
+    photo: "사진", photoA: "사진 A", photoB: "사진 B", capA: "사진 A: 뚝배기 전체", capB: "사진 B: 다리와 꼬리만", whole: "뚝배기 전체", part: "다리와 꼬리만",
     from: "잘라 낸 자리", label: "라벨", teacher: "teacher의 확률", logit: "logit", ratioT: "teacher: 개 ÷ 자동차 =", ratioL: "라벨: 개도 자동차도 0", ghost: "점선: 사진 A",
   },
   temp: {
-    t: "temperature T", line: "logit ÷ T", gap: "개와 자동차의 간격", probs: "teacher의 확률", dogCar: "개 ÷ 자동차", catDog: "고양이 ÷ 개",
+    t: "temperature T", line: "logit ÷ T", gap: "개와 자동차의 간격", probs: "teacher의 확률", dogCar: "개 ÷ 자동차", catDog: "뚝배기 ÷ 개",
     ghost: "점선: T = 1", hint: "끌어서 T를 올려 보자", back: "T = 1로",
   },
   spring: {
@@ -336,7 +336,7 @@ export const cmpFig = {
     grad: "q − y", hint: "막대 끝을 끌어 보자", arrow: "빨간 화살표: 학습이 확률을 미는 방향, 길이는 |q − y|", target: "목표", targets: ["라벨", "teacher"], reset: "처음으로",
   },
   train: {
-    student: "student의 확률", step: "training step", pegs: "초록 눈금: 라벨 · 주황 눈금: teacher (T = 1)", curve: "step에 따른 student의 개 확률",
+    student: "student의 확률", step: "training step", pegs: "초록 눈금: 라벨 · 주황 눈금: teacher (T = 1)", curve: "step에 따른 student의 밥그릇 확률",
     teacher: "teacher", label: "라벨", target: "목표", targets: ["라벨만", "teacher만", "섞어서"], temp: "temperature", temps: ["T = 1", "T = 2"],
     tNote: "라벨만일 때 T는 쓰이지 않는다", play: "재생", pause: "멈춤",
   },
@@ -370,11 +370,11 @@ export const cmpFig = {
     params: "파라미터", flops: "GFLOPs", speed: "throughput", orig: "원래", top1: "top-1", note: "ImageNet-1K, RTX 3090 한 장, batch 256. 논문이 보고한 값", model: "모델",
   },
   snap: {
-    row: "고양이 행의 숫자 여섯 개 (파랑: float, 주황: 옮겨 간 눈금)", rowShort: "고양이 행 (파랑: float, 주황: 눈금)", unused: "쓰이지 않는 눈금", zero: "zero point Z", float: "float 값", code: "저장되는 정수", deq: "되돌린 값",
+    row: "뚝배기 행의 숫자 여섯 개 (파랑: float, 주황: 옮겨 간 눈금)", rowShort: "뚝배기 행 (파랑: float, 주황: 눈금)", unused: "쓰이지 않는 눈금", zero: "zero point Z", float: "float 값", code: "저장되는 정수", deq: "되돌린 값",
     maxErr: "가장 큰 오차", half: "scale의 절반", scale: "scale", levels: "눈금", bits: "비트", scheme: "눈금", schemes: ["0을 가운데", "범위에 맞춰"],
   },
   outlier: {
-    outlier: "outlier", drag: "끌어 보자", curve: "고양이·개 행의 평균 오차", units: ["행렬에 s 하나", "행마다 s"], probs: "사진 A의 확률",
+    outlier: "outlier", drag: "끌어 보자", curve: "뚝배기·개 행의 평균 오차", units: ["행렬에 s 하나", "행마다 s"], probs: "사진 A의 확률",
     fromFloat: "float 행렬", fromQuant: "양자화한 행렬", unit: "scale 단위", bitUnit: "비트", bits: "비트", reset: "outlier 되돌리기",
   },
   ste: {
@@ -382,7 +382,7 @@ export const cmpFig = {
     trueSlope: "계단의 진짜 기울기", steSlope: "STE가 쓰는 기울기", note: "scale 0.343: 08절의 per-tensor scale",
   },
   qat: {
-    codes: "저장되는 정수 (주황: PTQ와 달라진 칸)", cell: "고양이 행 0.88 칸의 float 값", code: "정수", boundary: "경계", probs: "사진 A의 개 확률",
+    codes: "저장되는 정수 (주황: PTQ와 달라진 칸)", cell: "뚝배기 행 0.88 칸의 float 값", code: "정수", boundary: "경계", probs: "사진 A의 밥그릇 확률",
     float: "float", ptq: "PTQ", now: "지금", loss: "여덟 장의 어긋남 (KL 평균)", perCh: "per-channel PTQ", step: "training step", ptqStep: "PTQ", play: "재생", pause: "멈춤",
   },
   kmeans: {

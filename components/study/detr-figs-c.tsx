@@ -5,6 +5,7 @@
 
 import { useRef, useState } from "react";
 import { INK, MUTED, chip, clamp, disc, grip, hbar, rgba, seg, tag, text, textWidth, useFig } from "./fig-kit";
+import { useImg } from "./vit-figs-kit";
 import { Figure } from "./fig-frame";
 import {
   COUNT_STOPS, CUP10, CUP5, DN_DIRS, DN_L1, DN_L2, GT_CAT, IMG, K_POINTS, OFFSETS, PSEUDO_THR, QUERIES, REF, SCALES, STUDENT, TEACHER, TOK,
@@ -289,10 +290,11 @@ const SC_COL = ["#7c3aed", "#2a6fd6", "#c27300"];
 
 export function RtFig() {
   const T = detrFig.rt;
+  const image = useImg("/study/gukbap-table.webp");
   const [on, setOn] = useState([true, true, true]);
   const { ref, props } = useFig((ctx, w, h) => {
     const S = split(w, h, { share: 0.38 }), L = S.L, Nn = SCALES.reduce((a, s, i) => a + (on[i] ? s.n : 0), 0), tab = scaleTable(on), tab5 = SCALES[2].n ** 2;
-    pic(ctx, L, { fade: 0.8, loading: T.loading });
+    if (image.current) ctx.drawImage(image.current, L.px, L.py, L.s, L.s);
     SCALES.forEach((s, i) => { if (on[i]) grid(ctx, L, IMG / s.stride, rgba(SC_COL[i], i === 2 ? 0.9 : 0.55)); });
     let y = S.y + 6;
     head(ctx, T.head, S.x, y); y += 30;

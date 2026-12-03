@@ -320,28 +320,28 @@ export const laEssay: Record<string, Partial<StudySection>> = {
 };
 
 /** Every label drawn on the linear-algebra essay canvases. */
-const NAMES: Record<string, string> = { eyeR: "오른쪽 눈", ear: "귀 안쪽", bg: "바탕", mask: "가면", cream: "크림색" };
+const NAMES: Record<string, string> = { eyeR: "다른 깍두기", ear: "대파", bg: "바탕", mask: "뚝배기", cream: "밥" };
 const CH = ["빨강", "초록", "파랑"];
 
 export const laFig = {
   cube: {
-    picture: "고양이 그림, 32×32칸", hint: "그림 위를 끌어 보자", ch: CH, black: "검정", white: "흰색", turn: "정육면체를 끌면 돈다",
-    eye: "눈 칸 (23행 15열)", row: "행", col: "열", count1: "512×512 픽셀 × 3 = 786,432개", count2: "32×32칸 × 3 = 3,072개",
+    picture: "상차림, 32×32칸", hint: "그림 위를 끌어 보자", ch: CH, black: "검정", white: "흰색", turn: "정육면체를 끌면 돈다",
+    eye: "깍두기 칸 (9행 23열)", row: "행", col: "열", count1: "256×256 픽셀 × 3 = 196,608개", count2: "32×32칸 × 3 = 3,072개",
   },
   ops: {
-    ch: CH, line: "같은 방향의 선", orig: "원래 눈 칸", ratio: "파랑 ÷ 빨강", same: "길이만 줄고 방향은 그대로", mixTip: "평균",
-    block: "눈 칸 둘레 네 칸 (눌러서 빼기)", tapHint: "눌러 보자", avgOf: "칸 평균", mode: "계산", modes: ["숫자 곱하기", "더해서 평균"], light: "빛의 세기",
+    ch: CH, line: "같은 방향의 선", orig: "원래 깍두기 칸", ratio: "파랑 ÷ 빨강", same: "길이만 줄고 방향은 그대로", mixTip: "평균",
+    block: "깍두기 칸 둘레 네 칸 (눌러서 빼기)", tapHint: "눌러 보자", avgOf: "칸 평균", mode: "계산", modes: ["숫자 곱하기", "더해서 평균"], light: "빛의 세기",
   },
   polar: {
-    names: NAMES, eyeTip: "눈 칸 a", proj: "projection", hint: "눌러 보자", projOf: "projection", dot: "내적",
+    names: NAMES, eyeTip: "깍두기 칸 a", proj: "projection", hint: "눌러 보자", projOf: "projection", dot: "내적",
     dotCol: "내적 a·b", angCol: "각도 θ (작을수록 같은 방향)",
   },
   shade: {
     names: NAMES, hint: "끌어서 어둡게", light: "빛", byDist: "거리로 1등:", byAngle: "각도로 1등:", unitDist: "길이 1로 맞춘 뒤의 거리",
-    dist: "눈 칸 끝까지의 거리", mode: "거리 재기", raw: "그대로", unit: "길이 1로 맞춤", reset: "빛 되돌리기",
+    dist: "깍두기 칸 끝까지의 거리", mode: "거리 재기", raw: "그대로", unit: "길이 1로 맞춤", reset: "빛 되돌리기",
   },
   rows: {
-    cols: CH, rowNames: ["1행 Y", "2행 Cb", "3행 Cr"], hint: "숫자를 위아래로 끌어 보자", eye: "눈 칸",
+    cols: CH, rowNames: ["1행 Y", "2행 Cb", "3행 Cr"], hint: "숫자를 위아래로 끌어 보자", eye: "깍두기 칸",
     mapNames: ["1행 · 밝기 Y", "2행 · 파란 쪽 Cb", "3행 · 빨간 쪽 Cr"], legend: "파랑 +, 빨강 −, 진할수록 큰 값", reset: "행렬 되돌리기",
   },
   grid: {
@@ -355,7 +355,7 @@ export const laFig = {
   },
   abs: {
     mode: "출력", modes: ["행렬 하나: a·Cr", "ReLU(Cr)", "ReLU(Cr) + ReLU(−Cr)"], target: "목표 |Cr|", xAxis: "Cr", yAxis: "출력",
-    cyan: "청록 쪽", red: "빨간 쪽", hint: "끝을 끌어 기울여 보자", eye: "눈 칸", ear: "귀 안쪽", out: "출력",
+    cyan: "청록 쪽", red: "빨간 쪽", hint: "끝을 끌어 기울여 보자", eye: "깍두기 칸", ear: "대파", out: "출력",
     map: "1,024칸을 출력으로 칠한 그림", legend: "파랑 +, 빨강 −", slope: "기울기 a",
     verdict: [
       ["회색에서 반대로 간 두 칸이", "언제나 반대 부호를 받는다"],
@@ -365,11 +365,11 @@ export const laFig = {
   },
   color: {
     maps: ["원래 그림", "W, 두 layer 사이, D를 지난 그림", "차이"], mapsShort: ["원래", "두 layer를 지남", "차이"], changed: "색이 바뀐 칸",
-    path: ["눈 칸 x", "Wx = (Y, Cb, Cr)", "ReLU(Wx)", "사이에 아무것도 없음", "D를 지나 돌아온 색"], between: "두 layer 사이", none: "없음",
+    path: ["깍두기 칸 x", "Wx = (Y, Cb, Cr)", "ReLU(Wx)", "사이에 아무것도 없음", "D를 지나 돌아온 색"], between: "두 layer 사이", none: "없음",
   },
   collapse: {
-    ch: CH, black: "검정", white: "흰색", turn: "정육면체를 끌면 돈다", rank: "rank", nullDim: "null space 차원", eye: "눈 칸 출력",
-    twinY: "크림색 칸 출력", twinCc: "0.3씩 어두운 눈", sum: "넷째 출력 = 첫째 + 둘째", none: "못 보는 방향이 없다",
+    ch: CH, black: "검정", white: "흰색", turn: "정육면체를 끌면 돈다", rank: "rank", nullDim: "null space 차원", eye: "깍두기 칸 출력",
+    twinY: "비교 칸 출력", twinCc: "0.3씩 어두운 깍두기", sum: "넷째 출력 = 첫째 + 둘째", none: "못 보는 방향이 없다",
     picture: "layer의 출력만으로 다시 그린 그림", layerNames: ["밝기 행", "Cb, Cr", "세 행", "네 행"], layer: "layer", apply: "누르기",
   },
   flat: {
@@ -388,12 +388,12 @@ export const laFig = {
     reset: "처음 그림으로",
   },
   stack: {
-    orig: "원래 그림 (64×64)", origShort: "원래", sum: "센 성분부터", sheets: "장을 더한 그림", kth: "번째 성분 한 장", err: "RMSE, 그림 전체", eyeErr: "RMSE, 눈 둘레",
+    orig: "원래 그림 (64×64)", origShort: "원래", sum: "센 성분부터", sheets: "장을 더한 그림", kth: "번째 성분 한 장", err: "RMSE, 그림 전체", eyeErr: "RMSE, 깍두기 둘레",
     stored: "저장할 숫자", sigma: "singular value σ (로그 눈금). 끌어서 장수 k 고르기", hint: "끌어 보자", k: "더한 장수 k", order: "행 순서", orders: ["그대로", "섞음"],
   },
   cloud: {
     ch: CH, black: "검정", white: "흰색", turn: "정육면체를 끌면 돈다", share: "주성분별 분산 비율", kept: "개 방향만 남겨 다시 그린 그림",
-    eye: "눈 칸", eyeRec: "다시 만든 눈 칸", coords: "눈 칸의 PC1, PC2 좌표", k: "남길 주성분 수", set: "칸 모음", sets: ["전체", "바탕 칸 빼고"],
+    eye: "깍두기 칸", eyeRec: "다시 만든 깍두기 칸", coords: "깍두기 칸의 PC1, PC2 좌표", k: "남길 주성분 수", set: "칸 모음", sets: ["전체", "바탕 칸 빼고"],
   },
   spin: {
     ax1: "PC1", ax2: "PC2", hint: "끝을 돌려 보자", angle: "가로축과의 각도", spread: "projection 좌표의 분산", ofMax: "가장 큰 분산의",

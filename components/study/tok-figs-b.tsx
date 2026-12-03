@@ -354,13 +354,13 @@ export function KvSizeFig() {
     const wide = w >= 620, B = bRef.current, x0 = wide ? 24 : 12, W = w - 2 * x0;
     const wg = weightsGiB(), cg = cacheGiB(n, B), per = cacheGiB(n, 1), X = (g: number) => x0 + (g / MAXG) * W;
     tag(ctx, T.perToken, x0, 20, MUTED, wide ? 12.5 : 11.5, "left", 600);
-    tag(ctx, `${(KV_BYTES_PER_TOKEN / 1024).toFixed(0)}KB`, w - x0, 20, INK, 13, "right", 800);
+    tag(ctx, `${(KV_BYTES_PER_TOKEN / 1024).toFixed(0)} KiB`, w - x0, 20, INK, 13, "right", 800);
     // the memory bar: weights, then one block per sequence
     const by = wide ? 92 : 104, bh = wide ? 46 : 40;
     ctx.fillStyle = "rgba(15,23,42,0.04)"; ctx.fillRect(x0, by, W, bh);
     ctx.fillStyle = rgba(GRAY, 0.7); ctx.fillRect(x0, by, X(wg) - x0, bh);
-    if (X(wg) - x0 <= 70) tag(ctx, `${T.weights} ${wg.toFixed(1)}GB`, x0, by + bh + 13, GRAY, 11.5, "left", 700);
-    if (X(wg) - x0 > 70) text(ctx, `${T.weights} ${wg.toFixed(1)}GB`, x0 + (X(wg) - x0) / 2, by + bh / 2, "#ffffff", wide ? 12.5 : 11, "center", 700);
+    if (X(wg) - x0 <= 70) tag(ctx, `${T.weights} ${wg.toFixed(1)} GiB`, x0, by + bh + 13, GRAY, 11.5, "left", 700);
+    if (X(wg) - x0 > 70) text(ctx, `${T.weights} ${wg.toFixed(1)} GiB`, x0 + (X(wg) - x0) / 2, by + bh / 2, "#ffffff", wide ? 12.5 : 11, "center", 700);
     for (let b = 0; b < B; b++) {
       const xa = X(wg + b * per), xb = X(wg + (b + 1) * per);
       ctx.fillStyle = wg + (b + 1) * per > 24 ? rgba(RED, 0.7) : rgba(BLUE, 0.7);
@@ -368,13 +368,13 @@ export function KvSizeFig() {
     }
     [24, 80].forEach((gb) => {
       seg(ctx, X(gb) - (gb === 80 ? 1 : 0), by - 10, X(gb) - (gb === 80 ? 1 : 0), by + bh + 8, INK, 1.4, [4, 3]);
-      tag(ctx, `${gb}GB`, X(gb), by - 18, INK, 12, gb === 80 ? "right" : "center", 700);
+      tag(ctx, `${gb} GiB`, X(gb), by - 18, INK, 12, gb === 80 ? "right" : "center", 700);
     });
     tag(ctx, T.weightsName, x0, by - 18, MUTED, 11.5, "left", 600);
     // readouts
     const ry = by + bh + (wide ? 32 : 42);
-    tag(ctx, `${T.cache} ${cg.toFixed(cg < 1 ? 2 : 1)}GB`, x0, ry, BLUE, wide ? 18 : 16, "left", 800);
-    tag(ctx, `= ${T.batch} ${B} × ${n}${T.tokens} × 512KB`, x0 + (wide ? 150 : 0), ry + (wide ? 1 : 24), MUTED, 12, "left", 600);
+    tag(ctx, `${T.cache} ${cg.toFixed(cg < 1 ? 2 : 1)} GiB`, x0, ry, BLUE, wide ? 18 : 16, "left", 800);
+    tag(ctx, `= ${T.batch} ${B} × ${n}${T.tokens} × 512 KiB`, x0 + (wide ? 150 : 0), ry + (wide ? 1 : 24), MUTED, 12, "left", 600);
     tag(ctx, `${T.ratio} ${(cg / wg).toFixed(2)}`, w - x0, ry, cg > wg ? RED : INK, 13, "right", 800);
     track(ctx, F, t, {
       id: "b", x: x0 + 6, y: h - 34, w: W - 12, v: B, min: 1, max: 64, step: 1, color: AMBER,

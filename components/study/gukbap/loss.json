@@ -5,48 +5,291 @@
       "question": "오답 표시 하나로는 뭐가 아쉬울까?",
       "paragraphs": [
         "정답에 준 확률이 1%에서 40%로 올랐다. 여전히 오답이다. 어디까지 나아졌는지 알아야 다음에는 어느 쪽으로 더 고칠지 알 수 있다. 예측이 조금 바뀌면 벌점도 따라서 움직이게 만든 게 손실 함수다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "예측 4, 정답 5",
+            "calculation": "오차의 제곱 = (4−5)² = 1"
+          },
+          {
+            "label": "예측 2, 정답 5",
+            "calculation": "(2−5)² = 9"
+          }
+        ],
+        "explanation": "두 예측 모두 틀렸다는 표시 하나로는 어느 쪽을 더 고쳐야 할지 모른다. 제곱오차의 미분은 각각 −2와 −6이라 같은 학습률에서도 이동량이 달라진다."
+      },
+      "topic": "숫자 하나, 한 step",
+      "formula": "L(w) = (w h - y)^2, \\qquad \\frac{dL}{dw} = 2\\,(w h - y)\\,h",
+      "questions": [
+        {
+          "q": "gradient를 손으로 구하지 않으면 컴퓨터는 어떻게 아나?",
+          "a": [
+            "계산을 한 단계씩 기록해 뒀다가 끝에서부터 거꾸로 곱해 간다. 이걸 backpropagation이라 부른다. 이 절의 −84도 사실 두 조각의 곱이다. loss를 차이로 미분한 2 × 차이 = −42와, 차이를 w로 미분한 h = 2를 곱한 것이다.",
+            "실제 모델에서는 이런 곱이 layer의 수만큼 이어지면서 출력 하나에 걸린 gradient가 맨 앞의 가중치까지 전해진다. 이 챕터는 출력에 걸리는 gradient까지만 보고, 그 뒤의 길은 CNN 챕터부터 따라간다."
+          ]
+        },
+        {
+          "q": "learning rate가 0.125면 한 step에 끝나는데, 왜 늘 그렇게 하지 않나?",
+          "a": [
+            "이 loss가 w 하나짜리 이차식이라 곡선의 휘어짐만 알면 바닥까지의 거리를 바로 계산할 수 있었을 뿐이다. 실제 loss는 가중치 수백만 개에 걸쳐 있고 방향마다 휘어짐이 다르다. 한 방향에 딱 맞는 learning rate가 더 가파른 방향에서는 h = 4일 때처럼 터진다.",
+            "그래서 learning rate는 가장 가파른 방향이 터지지 않을 만큼 작게 잡고, 학습하면서 줄여 가는 경우가 많다. 휘어짐이 큰 방향을 덜 가게 하는 최적화 방법들이 따로 있는 것도 같은 이유다."
+          ]
+        }
       ]
     },
     "name": {
       "question": "확신하고 틀리면 얼마나 아플까?",
       "paragraphs": [
         "정답 하나가 정해진 분류 문제에서 교차엔트로피는 정답에 준 확률 p에 −log를 씌운 값이다. 49%면 약 0.71, 1%면 4.61이다. 정답일 가능성을 거의 닫아 버린 둘째 직원이 훨씬 큰 벌점을 받는다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "순대국에 49%",
+            "calculation": "−ln(0.49) ≈ 0.71"
+          },
+          {
+            "label": "순대국에 1%",
+            "calculation": "−ln(0.01) ≈ 4.61"
+          }
+        ],
+        "explanation": "두 메뉴 중 1등만 보면 둘 다 오답이다. 정답에 남겨 둔 확률까지 읽으면 거의 확신하고 틀린 전표에 더 큰 벌점을 줄 수 있다."
+      },
+      "topic": "클래스의 loss",
+      "formula": "p_i = \\frac{e^{z_i}}{\\sum_j e^{z_j}}, \\qquad L = -\\sum_i y_i \\log p_i = -\\log p_{\\text{bowl}}",
+      "questions": [
+        {
+          "q": "로그의 밑은 e인가 2인가?",
+          "a": [
+            "어느 쪽이든 loss가 가장 작은 자리는 같다. 밑을 바꾸면 loss 전체에 같은 수가 곱해질 뿐이고, 그 수는 learning rate에 흡수된다.",
+            "ln을 쓰면 단위가 nat이고 log₂를 쓰면 bit다. 학습에서는 보통 ln을 쓰고, 이 챕터의 숫자도 전부 ln이다."
+          ]
+        }
       ]
     },
     "push": {
       "question": "벌점이 크면 고치는 힘도 클까?",
       "paragraphs": [
         "학습에 쓰는 건 로짓을 조금 움직였을 때 벌점이 얼마나 바뀌느냐다. 정답이 1인 이진 분류에서 시그모이드와 교차엔트로피를 쓰면 로짓에 대한 기울기는 p−1이다. p가 0.01이면 −0.99다. 확률에 제곱오차를 쓰면 기울기에 p(1−p)가 끼어들어 몹시 틀린 자리에서도 고치는 힘이 약해질 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "정답 확률 0.01",
+            "calculation": "cross-entropy의 정답 logit 미분 = 0.01−1"
+          },
+          {
+            "label": "확률에 제곱오차",
+            "calculation": "½(p−1)²의 logit 미분 = (p−1)p(1−p)"
+          }
+        ],
+        "explanation": "두 메뉴를 sigmoid 하나로 표현했다. 둘째 식에는 p(1−p)≈0.0099가 한 번 더 곱해져 자신 있게 틀린 주문을 뒤집는 힘이 작아진다."
+      },
+      "topic": "기울기 비교",
+      "formula": "\\frac{d L_{\\rm CE}}{dz}=p-1,\\qquad \\frac{d\\,\\tfrac12(p-1)^2}{dz}=(p-1)p(1-p)",
+      "questions": [
+        {
+          "q": "그러면 squared error는 분류에 쓰면 안 되나?",
+          "a": [
+            "그렇게 단정할 수는 없다. 2021년 Hui와 Belkin은 NLP, 음성 인식, 비전의 여러 과제에서 squared error로 학습한 모델이 cross-entropy와 비슷하거나 더 나았다고 보고했다. 비전에서는 cross-entropy가 조금 앞섰다고 썼다.",
+            "다만 그들은 squared error를 softmax의 확률이 아니라 망의 출력에 바로 걸었다. squared error로 학습할 때는 softmax layer가 최적화를 방해하는 것으로 보여 뺐다고 썼는데, 이 절에서 본 게 바로 그 방해다. softmax 뒤의 확률에 제곱을 걸면 자신 있게 틀린 자리에서 gradient가 사라진다."
+          ]
+        }
       ]
     },
     "robust": {
       "question": "배달 시간을 30분이나 틀렸다",
       "paragraphs": [
         "1분과 30분 오차를 제곱하면 1과 900이다. 절댓값은 1과 30이다. 폭설이 온 하루가 평소 배달 시간 예측을 너무 끌고 간다면 작은 오차는 제곱으로, 큰 오차는 직선으로 다루는 Huber loss를 써 볼 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "배달 2분 오차",
+            "calculation": "제곱 4, 절댓값 2"
+          },
+          {
+            "label": "배달 30분 오차",
+            "calculation": "제곱 900, 절댓값 30"
+          }
+        ],
+        "explanation": "기록 하나를 30분 잘못 적으면 어느 손실에서 평균을 더 잡아당길까? Huber loss는 작은 오차에서는 제곱처럼, 큰 오차에서는 기울기의 절댓값이 일정해진다."
+      },
+      "topic": "회귀의 loss",
+      "figures": [
+        "robust:pull"
+      ],
+      "formula": "\\ell_{\\text{SE}}(r) = r^2, \\qquad \\ell_{\\text{L1}}(r) = |r|, \\qquad \\ell_{\\delta}(r) = \\begin{cases} \\tfrac12 r^2 & |r| \\le \\delta \\\\ \\delta |r| - \\tfrac12 \\delta^2 & |r| > \\delta \\end{cases}",
+      "questions": [
+        {
+          "q": "그러면 평균보다 중앙값이 늘 낫지 않나?",
+          "a": [
+            "정답의 오차가 정말 정규분포라면 평균이 낫다. 같은 수의 자료로 중앙값보다 덜 흔들린다. outlier가 없는 자료에 L1을 쓰면 그만큼 손해를 본다.",
+            "어느 쪽이 나은지는 오차가 실제로 어떻게 생겼느냐에 달려 있다. Huber가 다룬 것도 대부분은 정규분포인데 가끔 크게 틀린 값이 섞인 경우였다. 그래서 가까이서는 평균처럼, 멀리서는 중앙값처럼 구는 loss가 나왔다."
+          ]
+        },
+        {
+          "q": "틀린 정답이 여럿이면 Huber도 소용없지 않나?",
+          "a": [
+            "정답이 60, 61, 61, 16, 16이면 평균은 42.8이고 Huber의 너비는 57.33으로 더 끌린다. 중앙값은 60이다. 중앙값도 절반 넘게 틀리면 무너진다.",
+            "loss로 막을 수 있는 건 드물게 섞인 outlier까지다. 정답이 체계적으로 틀렸다면 loss보다 자료를 고쳐야 한다."
+          ]
+        }
       ]
     },
     "focal": {
       "question": "멀쩡한 그릇 999개와 금 간 그릇 하나",
       "paragraphs": [
         "이미 잘 맞히는 그릇도 999번 더하면 전체 벌점에서 큰 몫을 차지할 수 있다. Focal loss는 정답 확률이 높은 사례의 몫을 더 줄인다. 지수를 2로 두면 정답 확률 0.99인 그릇의 벌점은 (1−0.99)², 곧 원래의 만분의 일만 남는다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "쉬운 정상 그릇",
+            "calculation": "pₜ=0.99 → (1−pₜ)²=0.0001"
+          },
+          {
+            "label": "어려운 그릇",
+            "calculation": "pₜ=0.5 → (1−pₜ)²=0.25"
+          }
+        ],
+        "explanation": "이 수를 각 표본의 cross-entropy에 곱한다. 정상이라도 구별하기 어려운 그릇은 여전히 학습에 기여한다."
+      },
+      "topic": "불균형",
+      "figures": [
+        "focal:curve"
+      ],
+      "formula": "p_t = \\begin{cases} p & y = 1 \\\\ 1 - p & y = 0 \\end{cases}, \\qquad \\mathrm{CE} = -\\alpha_t \\log p_t, \\qquad \\mathrm{FL} = -\\alpha_t\\, (1 - p_t)^{\\gamma} \\log p_t",
+      "questions": [
+        {
+          "q": "어려운 anchor만 골라서 학습하면 되지 않나?",
+          "a": [
+            "그렇게 하는 방법이 있다. loss가 큰 anchor만 골라 학습하는 OHEM(online hard example mining)이다. 논문은 같은 설정에서 둘을 견줬는데, ResNet-101 backbone에서 OHEM의 가장 좋은 설정이 32.8 AP, focal loss가 36.0 AP였다.",
+            "고르기에는 문턱이 있다. 고르지 않은 anchor는 아무것도 보태지 못한다. focal loss는 모든 anchor를 쓰되 잘 맞힌 정도에 따라 매끄럽게 줄인다."
+          ]
+        },
+        {
+          "q": "합을 positive의 수로 나누는 건 왜인가?",
+          "a": [
+            "anchor 12만 개로 나누면 거의 0에 가까운 easy negative가 평균을 끌어내린다. 논문은 focal loss에서는 대부분의 anchor가 easy negative라 loss가 거의 없으니, 전체 anchor가 아니라 positive의 수로 나눈다고 썼다.",
+            "나누는 수는 세 무리의 몫을 바꾸지 않는다. gradient 전체의 크기만 바꾸니, learning rate를 그만큼 바꾼 것과 같다."
+          ]
+        }
       ]
     },
     "smooth": {
       "question": "헷갈리는 메뉴에도 확률 1을 요구할까?",
       "paragraphs": [
         "사진으로 구분하기 어려운 두 탕에 매번 1과 0을 요구하면 점수 차이를 계속 벌릴 이유가 생긴다. 라벨 스무딩은 목표를 이를테면 0.95와 0.05로 둔다. 너무 많이 섞으면 꼭 구별해야 할 차이마저 약해진다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "메뉴 둘, 단단한 정답",
+            "calculation": "목표 확률 [1,0]"
+          },
+          {
+            "label": "균일분포 10% 섞기",
+            "calculation": "0.9[1,0]+0.1[0.5,0.5]=[0.95,0.05]"
+          }
+        ],
+        "explanation": "정답과 오답의 logit 차이가 ln(19) 정도여도 이 목표에 맞는다. 끝없이 차이를 벌리도록 주문하는 효과가 약해진다."
+      },
+      "topic": "지나친 확신",
+      "formula": "q_i = (1 - \\varepsilon)\\, y_i + \\frac{\\varepsilon}{K}, \\qquad \\frac{\\partial L}{\\partial z_i} = p_i - q_i",
+      "questions": [
+        {
+          "q": "ε을 크게 할수록 좋은가?",
+          "a": [
+            "ε을 키울수록 logit 차이가 멈추는 자리가 낮아진다. ε = 0.2면 2.56이다. 너무 크면 정답의 목표가 다른 클래스와 별로 다르지 않게 된다. ε = 1이면 목표가 세 칸 모두 1/3이라 아무것도 가르치지 않는다.",
+            "Szegedy 등은 ImageNet에서 0.1을 썼다. 얼마가 알맞은지는 클래스의 수와 자료에 따라 실험으로 정한다."
+          ]
+        },
+        {
+          "q": "클래스가 1000개면 목표는 얼마이고, logit은 어디서 멈추나?",
+          "a": [
+            "ε = 0.1을 1000개에 나누면 클래스마다 0.0001이고 정답은 0.9001이다. logit 차이는 ln(0.9001 ÷ 0.0001) = 9.11에서 멈춘다.",
+            "클래스가 많을수록 멈추는 자리가 높다. 그래도 끝없이 벌어지는 ε = 0과는 달리 멈추는 자리가 있다."
+          ]
+        }
       ]
     },
     "pair": {
       "question": "이름을 몰라도 짝은 안다",
       "paragraphs": [
         "낮과 밤에 찍은 같은 국밥 사진을 짝지어 두자. 다른 메뉴 사진들 사이에서 제 짝과의 유사도가 높아지게 훈련하면 조명이 달라도 남는 공통점을 배울 이유가 생긴다. 대조학습이 이용하는 단서다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "같은 메뉴 사진",
+            "calculation": "거리²=1"
+          },
+          {
+            "label": "다른 메뉴 사진",
+            "calculation": "거리²=4"
+          }
+        ],
+        "explanation": "margin 2인 triplet loss에 넣으면 max(0,1−4+2)=0이다. 다른 메뉴가 거리² 2로 가까워지면 같은 짝을 더 가깝게 당길 이유가 생긴다."
+      },
+      "topic": "비교로 배우기",
+      "formula": "L_{\\text{tri}} = \\big[\\, \\lVert a - p \\rVert^2 - \\lVert a - n \\rVert^2 + \\alpha \\,\\big]_+, \\qquad \\frac{\\partial L}{\\partial p} = 2\\,(p - a), \\quad \\frac{\\partial L}{\\partial n} = 2\\,(a - n)",
+      "questions": [
+        {
+          "q": "거리 제곱 대신 cosine similarity를 쓰면 무엇이 다른가?",
+          "a": [
+            "길이를 1로 묶으면 두 벡터의 거리 제곱은 2 − 2 × cosine이다. 그러면 거리로 재든 cosine으로 재든 가깝고 먼 순서가 같다. CLIP은 길이를 1로 맞춘 내적을 점수로 썼다.",
+            "길이를 묶는 순간 \"두 배로\" 같은 꼼수가 막힌다. 벡터를 아무리 늘려도 길이가 1로 돌아오기 때문이다."
+          ]
+        },
+        {
+          "q": "negative 없이 배우는 방법도 있다는데?",
+          "a": [
+            "있다. ViT 챕터의 DINO 절이 그 예다. 같은 사진을 서로 다르게 자른 두 조각에 student와 teacher 두 모델이 같은 답을 내도록 배운다. negative를 밀어내지 않는 대신, teacher의 답을 손봐서 모든 게 한 점으로 모이는 것을 막는다.",
+            "이 절의 결론은 짝만 당기는 loss를 그대로 쓰면 collapse한다는 것이다. 다른 것과의 거리를 재는 항은 그걸 막는 한 가지 방법이고, 유일한 방법은 아니다."
+          ]
+        }
       ]
     },
     "sum": {
       "question": "그릇의 이름과 위치를 함께 맞히려면?",
       "paragraphs": [
         "이름 벌점과 위치 벌점에 각각 가중치를 곱해 더한다. 위치 단위를 m에서 cm로 바꾸기만 해도 같은 실수가 훨씬 큰 숫자로 적힌다. 합이 얼마인지와 함께 두 벌점이 각각 가중치를 얼마나 움직이는지도 봐야 한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "메뉴만 맞힘",
+            "calculation": "분류 손실 0.1, 위치 손실 2"
+          },
+          {
+            "label": "위치까지 맞힘",
+            "calculation": "분류 손실 0.1, 위치 손실 0.2"
+          }
+        ],
+        "explanation": "위치에 가중치 3을 주면 두 총점은 6.1과 0.7이다. 단위를 바꿀 때 이 계수까지 살피지 않으면 어느 과제를 먼저 잘하게 할지 바뀐다."
+      },
+      "topic": "loss 더하기",
+      "figures": [
+        "sum:giou"
+      ],
+      "formula": "L = -\\log \\hat p(c) + \\lambda_{L1}\\, \\lVert b - \\hat b \\rVert_1 + \\lambda_{\\text{iou}}\\, \\big(1 - \\mathrm{GIoU}(b, \\hat b)\\big), \\qquad \\lambda_{L1} = 5,\\ \\lambda_{\\text{iou}} = 2",
+      "questions": [
+        {
+          "q": "GIoU만 쓰고 L1을 빼면 어떻게 되나?",
+          "a": [
+            "DETR 논문이 그 실험을 했다. ResNet-50 backbone의 DETR을 300 epoch 학습해서, 클래스와 L1만 쓰면 35.8 AP, 클래스와 GIoU만 쓰면 39.9 AP, 셋을 다 쓰면 40.6 AP였다.",
+            "GIoU 하나만으로도 대부분을 얻었고 L1을 더하면 조금 더 나았다. 둘이 다른 걸 보기 때문이다. L1은 네 숫자를 따로 맞추고, GIoU는 겹친 모양 전체를 본다."
+          ]
+        },
+        {
+          "q": "클래스가 틀렸는데 box가 맞으면 학습은 무엇을 고치나?",
+          "a": [
+            "세 항의 gradient는 따로 계산되어 같은 가중치에서 더해진다. 클래스 항의 gradient는 classification head를 거쳐, box 항의 gradient는 box를 내는 head를 거쳐 그 앞의 공유된 layer에서 만난다.",
+            "box가 이미 맞으면 box 항의 gradient는 작고, 공유된 layer는 주로 클래스를 고치는 쪽으로 움직인다. 무게는 그 만나는 자리에서 두 gradient의 비를 정한다."
+          ]
+        }
       ]
     }
   },
@@ -55,5 +298,46 @@
     "paragraphs": [
       "두 후보 중 정답에 준 확률이 1%에서 49%까지 올라도 아직 2등이다. 벌점은 4.61에서 0.71로 줄었다."
     ]
+  },
+  "lead": "순대국을 주문한 손님 앞에 메뉴 후보 두 개를 놓아 보자. 둘 다 틀렸어도 한 직원은 순대국일 가능성을 49% 남겼고 다른 직원은 1%만 남겼다. 다음 주문을 더 잘 받게 하려면 이 둘에게 같은 신호를 보내도 될까?",
+  "timeline": [
+    {
+      "year": "1805",
+      "text": "Legendre, 최소제곱법 출판. 1809년 Gauss가 정규분포의 오차로 정당화"
+    },
+    {
+      "year": "1964",
+      "text": "Huber, 평균과 중앙값 사이에 놓이는 강건한 추정"
+    },
+    {
+      "year": "2006",
+      "text": "Hadsell 등, 다른 짝은 margin까지만 밀어내는 contrastive loss"
+    },
+    {
+      "year": "2015",
+      "text": "Fast R-CNN의 smooth L1, FaceNet의 triplet loss"
+    },
+    {
+      "year": "2016",
+      "text": "Szegedy 등, 정답에 100%를 요구하지 않는 label smoothing"
+    },
+    {
+      "year": "2017",
+      "text": "Lin 등의 focal loss, 잘 맞힌 배경 anchor의 몫을 줄임"
+    },
+    {
+      "year": "2018",
+      "text": "InfoNCE, 후보 가운데 짝 고르기를 cross-entropy로"
+    },
+    {
+      "year": "2019",
+      "text": "GIoU, 겹치지 않는 box에도 gradient. 이듬해 DETR이 클래스, L1, GIoU를 함께 더함"
+    }
+  ],
+  "related": {
+    "title": "이 챕터와 내 연구",
+    "text": "이 챕터의 loss는 전부 학습할 때 쓰인다. 내 memory-bank 이상 탐지는 loss를 하나도 학습하지 않는다. DINOv2는 다른 사람들이 다른 loss로 이미 학습시켜 두었고, 나는 그 가중치를 고치지 않는다. 결함의 점수는 검사할 patch의 벡터와 저장해 둔 정상 patch 벡터들 사이의 가장 가까운 거리다. 07절의 loss들은 같은 것이 가까워지도록 공간을 만든다. 내 방법은 그렇게 만들어진 공간을 고치지 않고 거리만 잰다. 그래서 질문이 loss를 어떻게 고르느냐가 아니라, 어떤 정상 patch를 남기고 그 거리를 얼마나 믿느냐가 된다.",
+    "link": "/anomaly/",
+    "linkText": "Anomaly detection, visually →"
   }
 }

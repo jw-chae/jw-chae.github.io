@@ -5,49 +5,225 @@
       "question": "기존 분류기는 왜 이름을 추가하기 어려울까?",
       "paragraphs": [
         "마지막 표에 두 메뉴를 위한 가중치 두 줄이 있다. ‘들깨순대국’이라는 글자를 출력 목록에 적어도 어느 모양을 봐야 하는지 알려 주는 숫자 한 줄은 비어 있다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "분류 head에 이름 3개",
+            "calculation": "출력 점수도 3개"
+          },
+          {
+            "label": "메뉴 이름 하나 추가",
+            "calculation": "고정 head에는 네 번째 점수가 없음"
+          }
+        ],
+        "explanation": "기존 세 이름 중 가장 높은 것을 골라도 새 메뉴가 되는 것은 아니다. 이름을 입력으로 받을 수 있는 구조가 필요하다."
+      },
+      "topic": "닫힌 head",
+      "formula": "\\text{score}_c(\\text{cell}) = \\sigma\\big(\\mathbf{w}_c \\cdot \\mathbf{I}_{\\text{cell}} + b\\big), \\qquad c \\in \\{\\text{bowl}, \\text{rice}\\}"
     },
     "clip": {
       "question": "사진과 이름을 어떻게 같은 공간으로 옮길까?",
       "paragraphs": [
         "사진과 설명을 한 쌍씩 모은다. 사진 인코더와 글 인코더가 벡터를 만들고, 각 사진이 다른 설명보다 자기 설명과 더 높은 코사인 점수를 얻도록 양쪽에서 훈련한다. 이게 CLIP의 기본 연습이다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "상차림 사진 2장, 설명 2개",
+            "calculation": "닮음 표 2×2=4칸"
+          },
+          {
+            "label": "올바른 짝 2개",
+            "calculation": "각 사진·문장에서 자기 짝의 상대점수를 높임"
+          }
+        ],
+        "explanation": "모든 임베딩을 같은 점에 두면 네 점수가 전부 같아져 짝을 구별할 수 없다. 같은 배치의 다른 설명이 비교 대상이 된다."
+      },
+      "topic": "CLIP · contrastive learning",
+      "formula": "z_{ij} = s \\cdot \\mathbf{u}_i \\cdot \\mathbf{v}_j, \\qquad \\mathcal{L} = -\\frac{1}{2N} \\sum_{i=1}^{N} \\left[ \\log \\frac{e^{z_{ii}}}{\\sum_{j} e^{z_{ij}}} + \\log \\frac{e^{z_{ii}}}{\\sum_{j} e^{z_{ji}}} \\right]"
     },
     "zeroshot": {
       "question": "메뉴 이름을 글로만 넣어 보면?",
       "paragraphs": [
         "‘들깨 가루가 뿌려진 순대국 사진’ 같은 설명도 글 인코더로 벡터를 만들 수 있다. 사진 벡터와 비교해 가장 가까운 후보를 고른다. 새 후보도 바로 비교할 수 있지만 들깨와 후추를 잘 구분하는지는 시험해 봐야 한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "사진 벡터 [1,0]",
+            "calculation": "들깨순대국 이름 벡터 [0.8,0.6] → 0.8"
+          },
+          {
+            "label": "다른 이름 [0,1]",
+            "calculation": "cosine=0"
+          }
+        ],
+        "explanation": "모두 길이 1로 놓은 예다. 이름을 바꾸면 재학습 없이 후보가 바뀌지만 그 단어와 국밥 사진을 잘 연결하는지는 따로 평가해야 한다."
+      },
+      "topic": "CLIP · zero-shot 분류",
+      "formula": "p(c \\mid \\text{image}) = \\frac{\\exp(s \\cdot \\mathbf{u} \\cdot \\mathbf{t}_c)}{\\sum_{c' \\in \\text{list}} \\exp(s \\cdot \\mathbf{u} \\cdot \\mathbf{t}_{c'})}, \\qquad \\mathbf{t}_c = \\text{TextEncoder}(\\text{\"A photo of a } c\\text{.\"})",
+      "questions": [
+        {
+          "q": "ImageNet 76.2%는 공짜인가?",
+          "a": [
+            "라벨이 붙은 ImageNet 학습 사진을 쓰지 않았다는 뜻이다. 대신 4억 쌍을 큰 batch로 묶어 학습하느라 계산을 엄청나게 썼다. 논문은 가장 큰 ViT를 V100 256장으로 12일 학습했다고 쓴다.",
+            "그리고 76.2%는 가장 좋은 모델 ViT-L/14@336px의 값이고, 이름 목록과 prompt를 그 분류 문제에 맞게 고른 결과이기도 하다."
+          ]
+        }
       ]
     },
     "region": {
       "question": "한 상에 있는 수육과 국밥을 둘 다 찾으려면?",
       "paragraphs": [
-        "사진 전체에 매긴 점수만 보면 수육이 어느 쪽에 있는지 모른다. 위치마다 특징 벡터를 내고 각 이름과 비교한 뒤 상자와 연결한다. 그러면 왼쪽은 수육, 오른쪽은 국밥이라고 따로 표시할 수 있다."
-      ]
+        "사진 전체에 매긴 점수만 보면 수육이 어느 쪽에 있는지 모른다. 위치마다 feature 벡터를 내고 각 이름과 비교한 뒤 상자와 연결한다. 그러면 왼쪽은 수육, 오른쪽은 국밥이라고 따로 표시할 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "사진 전체 벡터 한 개",
+            "calculation": "국밥과 수육이 한 표현에 섞임"
+          },
+          {
+            "label": "영역 벡터 2개, 이름 3개",
+            "calculation": "지역별 닮음 점수 2×3=6개"
+          }
+        ],
+        "explanation": "어떤 이름이 어느 접시에 붙는지 묻기 위해 공간 주소를 보존한다. 전체 점수에서 곧바로 수육 상자 좌표가 나오진 않는다."
+      },
+      "topic": "cell마다 견주기",
+      "formula": "O = I \\circledast K \\in \\mathbb{R}^{N \\times D}, \\qquad \\text{Label} = O \\cdot P^{\\top} : \\mathbb{R}^{N \\times D} \\times \\mathbb{R}^{D \\times C} \\rightarrow \\mathbb{R}^{N \\times C}"
     },
     "fold": {
       "question": "매 주문마다 메뉴판을 다시 읽어야 할까?",
       "paragraphs": [
         "오늘 메뉴가 정해지면 이름 쪽 계산은 한 번만 해 둔다. YOLOE처럼 정해진 이름 벡터와 선형 변환을 미리 합치면 마지막에 1×1 필터처럼 적용할 수 있다. 메뉴가 바뀌면 그 부분을 다시 준비한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "메뉴 문구를 영업 전 고정",
+            "calculation": "텍스트 벡터를 한 번 계산"
+          },
+          {
+            "label": "다른 손님 100명",
+            "calculation": "같은 벡터를 100회 재사용"
+          }
+        ],
+        "explanation": "이미지에 따라 달라지는 부분은 여전히 사진마다 계산한다. 메뉴판을 고친 뒤에는 캐시한 이름 표현도 다시 만들어야 한다."
+      },
+      "topic": "YOLOE · 접어 넣기",
+      "figures": [
+        "fold:fig"
+      ],
+      "formula": "\\text{train: } \\text{Label} = (I \\circledast K) \\cdot f_{\\theta}(P)^{\\top}",
+      "questions": [
+        {
+          "q": "f_θ는 비선형인데 어떻게 접히나?",
+          "a": [
+            "f_θ를 접는 게 아니다. f_θ는 이름 화살표만 받고, 이름 화살표는 사진이 바뀌어도 그대로다. 그러니 f_θ의 출력도 사진마다 같은 숫자다. 같은 숫자를 사진마다 다시 계산할 이유가 없어서 한 번 계산하고 결과만 남긴다.",
+            "접히는 건 그 뒤의 두 곱셈이다. 둘 다 곱해서 더하기뿐이고 사이에 비선형이 없다. f_θ가 사진의 특징까지 받는 장치였다면 사진마다 돌려야 했고 이렇게 접을 수 없었다."
+          ]
+        }
       ]
     },
     "prompts": {
       "question": "이름을 모르는 반찬은 어떻게 찾을까?",
       "paragraphs": [
         "예시 사진에서 반찬을 네모로 표시하면 그 안의 특징으로 찾을 대상을 표현할 수 있다. 이름을 주지 않는 방식은 먼저 물체가 있을 만한 곳을 추린 뒤 큰 어휘 목록과 비교하기도 한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "이름 없이 사진 한 칸을 지목",
+            "calculation": "참조 patch 벡터 추출"
+          },
+          {
+            "label": "새 상차림의 각 위치",
+            "calculation": "참조 벡터와의 유사도 측정"
+          }
+        ],
+        "explanation": "처음 보는 종지도 시각 예시로 물어볼 수 있다. 카메라 각도나 반사광이 바뀌면 같은 그릇의 표현도 달라질 수 있다."
+      },
+      "topic": "YOLOE · visual prompt와 prompt-free",
+      "formula": "\\mathbf{p}_{\\text{visual}} = \\frac{\\sum_{j \\in \\text{box}} w_j\\, \\mathbf{s}_j}{\\lVert \\sum_{j \\in \\text{box}} w_j\\, \\mathbf{s}_j \\rVert}, \\quad \\sum_{j \\in \\text{box}} w_j = 1 \\qquad \\mathcal{O}' = \\{\\, o \\in \\mathcal{O} \\mid o \\cdot P_s^{\\top} > \\delta \\,\\}",
+      "questions": [
+        {
+          "q": "LRPC의 '무언가 있다' 점수는 YOLO 장의 objectness와 같은 것인가?",
+          "a": [
+            "묻는 건 같다. 이름과 상관없이 물체가 있느냐다. 다른 건 만드는 법이다. YOLO 장의 objectness는 cell마다 숫자 하나를 직접 적는 출력이었다. LRPC는 이름 화살표 자리에 들어가는 화살표 P_s 하나를 모든 물체를 한 이름으로 묶어 따로 학습하고, object embedding과의 내적으로 계산한다.",
+            "그래서 모델의 다른 부분은 그대로다. 글 prompt로 학습한 YOLOE 위에 화살표 하나를 더 학습할 뿐이다. 논문은 이 화살표를 1 epoch 학습했다."
+          ]
+        },
+        {
+          "q": "visual prompt는 어디에 쓰나? 이름을 대면 되지 않나?",
+          "a": [
+            "이름으로 말하기 어려운 게 있다. 처음 보는 부품, 특정한 무늬의 흠, 이름은 있지만 text encoder가 잘 모르는 물체. 사진 위에 box를 하나 그려 \"이것과 같은 것\"이라고 가리키는 편이 빠르다.",
+            "YOLOE에서는 그렇게 만든 벡터가 이름 화살표 자리에 그대로 들어가서, 점수를 내는 마지막 계산은 글 prompt와 같다. 논문은 visual prompt용 SAVPE를 글 prompt 학습이 끝난 뒤 2 epoch만 따로 학습했다."
+          ]
+        }
       ]
     },
     "fusion": {
       "question": "‘빨간 그릇 뒤의 작은 종지’처럼 길게 말하면?",
       "paragraphs": [
         "이름을 끝에서만 비교하면 사진 특징을 재사용하기 편하다. YOLO-World나 Grounding DINO는 중간에도 글과 그림 정보를 섞어 문구에 맞춰 볼 곳을 바꾼다. 대신 질문을 바꿀 때 다시 할 계산이 늘 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "‘빨간 그릇’",
+            "calculation": "색과 종류로 후보를 좁힘"
+          },
+          {
+            "label": "‘빨간 그릇 뒤의 작은 종지’",
+            "calculation": "두 물체의 상대 위치도 필요"
+          }
+        ],
+        "explanation": "단일 이름과의 내적만으로 놓치기 쉬운 조건이다. 이미지와 문장이 서로의 표현에 영향을 주는 단계를 두면 복합 조건을 다룰 여지가 생긴다."
+      },
+      "topic": "비교 · YOLO-World와 Grounding DINO",
+      "formula": "\\text{YOLO-World: } X'_l = X_l \\cdot \\delta\\big(\\max_j (X_l W_j^{\\top})\\big)^{\\top}",
+      "questions": [
+        {
+          "q": "YOLO-World도 이름을 가중치로 옮긴다면, YOLOE의 접기와 무엇이 다른가?",
+          "a": [
+            "둘 다 목록이 정해지면 text embedding을 가중치로 옮긴다. 다른 건 옮겨 가는 곳이다. YOLO-World는 이름이 neck의 여러 layer에 들어가 있으니 neck의 가중치로 옮기고, 그 섞는 layer는 사진마다 돈다. YOLOE는 이름이 마지막 내적에만 있으니 head의 마지막 1×1 합성곱 하나로 접히고, 논문은 그 결과가 클래스가 정해진 YOLO와 같은 구조라고 쓴다.",
+            "속도 차이는 YOLOE 논문의 표 5가 같은 L 모델에서 쟀다. 섞는 단계가 있을 때 T4에서 초당 80.0장, 뺐을 때 102.5장이다."
+          ]
+        }
       ]
     }
   },
   "review": {
     "question": "어제 90%였던 ‘순대국’이 후보를 하나 더 넣자 60%가 됐다. 사진 특징이 바뀐 걸까?",
     "paragraphs": [
-      "같은 특징과 같은 원점수라도 소프트맥스 분모에 새 후보가 들어오면 확률은 달라진다."
+      "같은 특징과 같은 원점수라도 softmax 분모에 새 후보가 들어오면 확률은 달라진다."
     ]
+  },
+  "lead": "메뉴를 새로 등록할 때마다 카메라를 처음부터 훈련해야 한다면 분점 운영이 어렵다. 오늘 붙인 이름을 벡터로 읽어 어제 찍은 접시와 같은 좌표에서 직접 비교할 수 있을까?",
+  "timeline": [
+    {
+      "year": "2021",
+      "text": "CLIP, 사진과 설명글 4억 쌍으로 두 encoder를 함께 학습. 이름을 벡터로 바꿔 분류"
+    },
+    {
+      "year": "2023",
+      "text": "Grounding DINO, DETR 계열 검출기 안에서 글과 사진을 섞고 글로 query의 출발점을 고름"
+    },
+    {
+      "year": "2024",
+      "text": "YOLO-World, text embedding을 YOLO의 neck에 넣어 실시간 open-vocabulary 검출"
+    },
+    {
+      "year": "2025",
+      "text": "YOLOE, 쓸 때는 섞지 않고 text embedding을 head에 접어 넣음. visual prompt와 prompt-free까지 한 모델로"
+    }
+  ],
+  "related": {
+    "title": "이 챕터와 내 연구",
+    "text": "YOLOE의 점수는 cell의 벡터와 text embedding의 내적이고, 이름이 정해지면 그 내적 전체가 1×1 합성곱 하나로 접힌다. memory bank 이상 탐지에서 patch 특징과 저장된 정상 특징 M개의 거리를 재는 첫 계산도 같은 꼴이다. 두 벡터의 거리를 제곱해 풀면 ‖a − b‖² = ‖a‖² − 2 a · b + ‖b‖²로 내적 항이 나오고, patch 하나와 bank 전체의 내적은 bank를 가중치로 쓰는 출력 M개짜리 1×1 합성곱과 같다. 다른 점은 견주는 상대다. open-vocabulary 검출은 글이 만든 text embedding 몇 개와 견주고, 이상 탐지는 정상 사진에서 모은 patch 벡터 수만 개와 견준다. LRPC가 물체가 있을 법한 위치만 큰 목록과 견준 것도, patch마다 bank 전체와 견주는 계산을 어디서 줄일지와 같은 물음이다. 다만 YOLOE는 버린 위치에서 아무것도 찾지 않으면 되지만, 이상 탐지는 버린 위치에 결함이 있으면 놓친다.",
+    "link": "/anomaly/",
+    "linkText": "Anomaly detection, visually →"
   }
 }

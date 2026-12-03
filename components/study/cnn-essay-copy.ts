@@ -3,12 +3,12 @@ import type { StudySection } from "./chapters";
 /** Every label drawn on the CNN essay canvases (cnn-figs-a/b/c.tsx). */
 export const cnnFig = {
   scan: {
-    pic: "고양이 사진 40×40", map: "출력: 자리마다 숫자 하나", lens: "돋보기 안", hint: "돋보기를 끌어 고양이 위를 훑어보자",
+    pic: "상차림 사진 40×40", map: "출력: 자리마다 숫자 하나", lens: "돋보기 안", hint: "돋보기를 끌어 상차림 위를 훑어보자",
     sweep: "끝까지 훑기", clear: "지우기", cols: ["−1", "0", "+1"], plus: "파랑: 오른쪽이 더 밝다", minus: "빨강: 왼쪽이 더 밝다",
   },
   cell: {
-    pic: "같은 고양이를 9×9로", rows: ["윗줄", "가운뎃줄", "아랫줄"], axis: "밝기", left: "왼쪽 열 × −1", right: "오른쪽 열 × +1", mid: "가운데 × 0",
-    sum: "세 화살표를 이어 붙이면", out: "출력", spot: "창의 자리", spots: ["얼굴 오른쪽 끝", "가면 한가운데", "얼굴 왼쪽 끝", "이마"],
+    pic: "같은 사진을 9×9로", rows: ["윗줄", "가운뎃줄", "아랫줄"], axis: "밝기", left: "왼쪽 열 × −1", right: "오른쪽 열 × +1", mid: "가운데 × 0",
+    sum: "세 화살표를 이어 붙이면", out: "출력", spot: "창의 자리", spots: ["뚝배기 오른쪽", "뚝배기 안쪽", "깍두기 접시", "공깃밥"],
     light: "조명", lights: ["원래", "전체 −0.1"], hint: "창을 끌어 옮겨보자",
   },
   kernel: {
@@ -19,7 +19,7 @@ export const cnnFig = {
     step: "학습 step", play: "재생", seed: "시작 숫자", seeds: ["A", "B"], kernel: "kernel", loss: "loss (16장 평균)",
     vert: "정답: 세로", hori: "정답: 가로", p: "막대 아래 띠: 세로일 확률", hint: "끌어서 학습을 진행해보자", window: "주황 테두리: 가장 큰 값을 낸 창",
   },
-  learned: { pick: "kernel", picks: ["손으로 정한 것", "막대로 배운 A", "막대로 배운 B"], kernel: "kernel", pic: "고양이 (학습에 안 씀)", map: "feature map" },
+  learned: { pick: "kernel", picks: ["손으로 정한 것", "막대로 배운 A", "막대로 배운 B"], kernel: "kernel", pic: "상차림 (학습에 안 씀)", map: "feature map" },
   shift: {
     pic: "입력 8×8", trained: "학습 사진의 세로 막대가 있던 열", dense: "fully connected 뉴런: 자리마다 가중치 64개", conv: "합성곱: kernel 9개를 모든 자리에",
     map: "feature map", p: "세로일 확률", hint: "막대를 옆으로 끌어보자", fc: "fully connected", cv: "합성곱",

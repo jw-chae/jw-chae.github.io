@@ -403,7 +403,7 @@ export const loraFig = {
   },
   layers: {
     original: "원래 행렬", sum: "겹친 것:", unit: "장", layer: "방금 더한 성분:", nth: "번째", none: "아직 겹친 게 없다", left: "남는 오차", numbers: "적어야 할 숫자",
-    sigma: "성분마다의 세기 (특이값)", hint: "막대를 따라 끌어보자", matrix: "행렬", names: { times: "구구단표", cat: "고양이 그림", noise: "잡음" }, layers: "겹친 성분 수",
+    sigma: "성분마다의 세기 (특이값)", hint: "막대를 따라 끌어보자", matrix: "행렬", names: { times: "구구단표", cat: "상차림 사진", noise: "잡음" }, layers: "겹친 성분 수",
   },
   shapes: {
     w: "W: d × d", frozen: "얼림", ba: "B · A", notBuilt: "만들지 않는다", thick: "두께", frozenN: "W의 숫자 (고치지 않는다)", trainN: "A와 B의 숫자 (학습한다)",

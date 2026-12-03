@@ -5,42 +5,188 @@
       "question": "모든 픽셀을 매번 고쳐야 할까?",
       "paragraphs": [
         "사진을 더 작은 특징 지도로 줄이고 그 위에서 잡음을 걷어 낸 다음 마지막에 한 번 크게 풀어 그린다. 그 작은 표현을 latent라고 한다. 처음 줄이면서 잃은 작은 간판 글씨는 나중에 살리기 어려울 수 있다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "상차림 256×256",
+            "calculation": "65,536개 픽셀 위치"
+          },
+          {
+            "label": "가로세로 8배 압축",
+            "calculation": "32×32=1,024개 latent 위치"
+          }
+        ],
+        "explanation": "위치 수만 비교하면 64분의 1이다. 실제 숫자 수는 latent channel 수도 곱해야 하며 깍두기 경계를 복원했는지는 decoder 출력에서 확인한다."
+      },
+      "topic": "그리는 장소",
+      "figures": [
+        "latent:budget"
+      ],
+      "formula": "z=E(x),\\qquad \\hat x=D(z),\\qquad N_{\\rm sites}=(H/f)(W/f)"
     },
     "dit": {
       "question": "왼쪽 손잡이와 오른쪽 손잡이는 어떻게 맞출까?",
       "paragraphs": [
         "작은 지도를 다시 조각내 토큰으로 만들고 서로 읽게 한다. 왼쪽의 무늬를 보고 오른쪽도 어울리게 고칠 수 있다. 디퓨전의 예측을 Transformer 블록으로 하는 게 DiT다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "latent 32×32, patch 2×2",
+            "calculation": "16²=256 tokens"
+          },
+          {
+            "label": "patch 4×4",
+            "calculation": "8²=64 tokens"
+          }
+        ],
+        "explanation": "멀리 떨어진 뚝배기와 숟가락 조각도 한 attention에서 비교할 수 있다. patch를 키우면 쌍은 65,536에서 4,096으로 줄지만 각 위치의 세부 제어도 바뀐다."
+      },
+      "topic": "그리는 신경망",
+      "figures": [
+        "dit:cost"
+      ],
+      "formula": "N = \\left(\\frac{H}{f \\cdot p}\\right)^{2}, \\qquad \\text{attention cost} \\propto N^{2}"
     },
     "flow": {
       "question": "사진으로 가는 방향을 직접 가르치면?",
       "paragraphs": [
         "잡음과 실제 사진 사이에 선을 긋고 어느 시점에서 어느 방향으로 움직여야 하는지 훈련한다. 여러 선이 비슷한 자리를 지나니 모델은 그곳의 평균적인 속도를 배운다. 생성할 때는 그 속도를 따라 조금씩 이동한다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "잡음 x₀=−1, 목표 x₁=3",
+            "calculation": "직선 보간 t=0.25 → 0"
+          },
+          {
+            "label": "그 경로의 속도",
+            "calculation": "x₁−x₀=4"
+          }
+        ],
+        "explanation": "학습 때 두 끝을 알고 있어서 중간 위치와 속도를 함께 만들 수 있다. 생성 때는 도착 사진을 주지 않고 모델이 그 자리에서 예측한 속도를 따른다."
+      },
+      "topic": "걷는 길",
+      "figures": [
+        "flow:steps",
+        "flow:schedule",
+        "flow:pairs"
+      ],
+      "formula": "x_t=(1-t)x_{\\rm noise}+t x_{\\rm data},\\qquad v=x_{\\rm data}-x_{\\rm noise}"
     },
     "text": {
       "question": "“빨간 그릇에 흰 떡”이 왜 흰 그릇에 빨간 떡으로 바뀔까?",
       "paragraphs": [
         "빨강, 하양, 그릇, 떡이 다 들어가도 짝이 틀릴 수 있다. 문장 인코더가 꾸밈말과 대상을 연결해 표현하고 그림 쪽에서 그 정보를 알맞은 위치에 써야 한다. 정확한 설명이 달린 훈련 사진도 중요하다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "‘빨간 그릇, 흰 떡’",
+            "calculation": "빨강 ↔ 그릇, 흰색 ↔ 떡"
+          },
+          {
+            "label": "색만 서로 바꾸면",
+            "calculation": "같은 단어 집합, 다른 사진"
+          }
+        ],
+        "explanation": "모든 단어가 반영돼도 속성이 엉뚱한 물체에 붙을 수 있다. 평가할 때 물체 존재와 속성 결합을 구별해서 보자."
+      },
+      "topic": "prompt를 읽는 눈",
+      "formula": "\\mathrm{Attn}(q_{\\text{patch}}) = \\sum_i \\mathrm{softmax}_i\\big(q_{\\text{patch}}^{\\top} k_i\\big)\\, v_i, \\qquad v_{\\text{noun}} = \\text{noun} + c \\cdot \\text{adjective}",
+      "questions": [
+        {
+          "q": "\"공\"을 87%나 읽는데 4.3%씩 새어 든 색이 결과를 정한다. 그럼 \"공\"을 100% 읽게 하면 되지 않나?",
+          "a": [
+            "attention weight가 크다고 내용이 많이 오는 건 아니다. 오는 양은 attention weight에 V를 곱한 것이다. 문맥을 읽지 않는 encoder에서는 \"공\"의 V에 색이 없으니 87%를 곱해도 0이다. 남는 건 4.3%씩 들어온 두 색뿐이다.",
+            "100%로 만들어도 해결이 안 된다. 그러면 색이 아예 어디서도 오지 않는다. 애초에 softmax로는 정확히 100%를 만들 수도 없다. 고칠 곳은 attention weight가 아니라 \"공\"의 V였다."
+          ]
+        }
       ]
     },
     "native": {
       "question": "메뉴판 글과 사진을 같은 방식으로 쓸 수 있을까?",
       "paragraphs": [
         "그림 조각을 자주 쓰는 무늬 목록의 번호로 바꾸는 방법이 있다. 글 토큰 뒤에 그림 번호를 하나씩 예측한 다음 번호들을 그림으로 풀어낸다. 이미지를 언어 모델에서 직접 생성하는 여러 방법 중 하나다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "텍스트 한 토큰",
+            "calculation": "어휘표에서 다음 ID 선택"
+          },
+          {
+            "label": "이미지 코드 한 토큰",
+            "calculation": "학습한 시각 코드표에서 ID 선택"
+          }
+        ],
+        "explanation": "같은 순차 예측 방식으로 다루려면 사진을 어떤 기호열로 표현할지가 중요하다. 연속 latent를 유지하는 모델에는 다른 출력 목적함수가 필요하다."
+      },
+      "topic": "LLM이 직접",
+      "formula": "x \\;\\longrightarrow\\; (k_1, k_2, \\dots, k_N), \\quad k_i = \\arg\\min_k \\lVert \\text{patch}_i - e_k \\rVert",
+      "questions": [
+        {
+          "q": "왼쪽 위부터 쓴다면, 첫 patch를 쓸 때 전체 구도는 어떻게 아나?",
+          "a": [
+            "LLM이 글을 쓸 때와 같다. 첫 문장을 쓸 때 결말은 아직 적혀 있지 않지만, 모델 안에서는 어디로 갈지가 어느 정도 잡혀 있고 그에 맞춰 첫 문장을 쓴다.",
+            "약점도 같다. 한 번 쓴 토큰은 고칠 수 없어서, 위쪽을 그리다 정한 게 아래쪽에서 어긋날 수 있다. GPT Image 2에 그리기 전에 먼저 추론하는 thinking 모드가 붙은 게 이 약점과 통한다. 무엇을 어디에 둘지를 글로 먼저 정해 놓고 그리기 시작하면 어긋날 일이 줄어든다. 물론 그 내부가 정말 그런 식인지는 공개되지 않았다."
+          ]
+        }
       ]
     },
     "video": {
       "question": "초당 24장을 그리려면 계산이 얼마나 늘어날까?",
       "paragraphs": [
         "화면 가로세로에 시간이 더 붙는다. 이웃 프레임의 비슷한 부분까지 함께 줄이고, 짧은 시간 동안의 작은 영역을 토큰 하나로 묶는다. 한 토큰에 김이 움직인 흔적도 담길 수 있다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "한 프레임 256 tokens",
+            "calculation": "24프레임 → 6,144 tokens"
+          },
+          {
+            "label": "전체 시공간 attention",
+            "calculation": "6,144²=37,748,736쌍"
+          }
+        ],
+        "explanation": "프레임마다 별도로 보면 24×256²쌍이다. 두 계산의 차이에 서로 다른 시각의 조각을 대조하는 비용이 들어 있다."
+      },
+      "topic": "시간이라는 축",
+      "figures": [
+        "video:tail"
+      ],
+      "formula": "N = \\frac{W}{f_s\\, p} \\times \\frac{H}{f_s\\, p} \\times \\frac{T}{f_t}, \\qquad f_s = 8,\\ f_t = 4,\\ p = 2"
     },
     "clip": {
       "question": "그릇은 고정하고 김만 움직이려면?",
       "paragraphs": [
         "각 프레임이 앞뒤 장면을 같이 참고하게 한다. 손잡이는 같은 자리에 계속 있고 김은 조금씩 위로 가는 관계를 배울 단서가 생긴다. 오래 가려졌던 숟가락이 다시 같은 모양으로 나오는지는 따로 시험해 봐야 한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "첫 프레임과 둘째 프레임의 그릇",
+            "calculation": "같은 위치가 자연스러움"
+          },
+          {
+            "label": "그 위의 김",
+            "calculation": "모양과 위치가 조금씩 달라져야 함"
+          }
+        ],
+        "explanation": "모든 픽셀을 같게 고정하면 김까지 멈춘다. 내용 유지와 움직임을 나눠 제어할 표현이 있어야 짧은 정지 화면 복사를 피할 수 있다."
+      },
+      "topic": "일관성",
+      "formula": "p(x^{1}, \\dots, x^{T}) \\ne \\prod_{f} p(x^{f}), \\qquad w_k \\propto \\prod_{f=1}^{T} p\\big(x_t^{f} \\mid \\text{look } k\\big)",
+      "questions": [
+        {
+          "q": "공이 떨어지고 물이 튄다고 해서 물리를 안다고 할 수 있나?",
+          "a": [
+            "지금도 논쟁 중이다. 자주 본 장면은 놀랄 만큼 그럴듯하지만 드문 상황에서는 틀린다. 유리가 깨지는 순간이나 여러 물체가 부딪치는 장면에서 물체가 서로 통과하거나 개수가 바뀐다.",
+            "법칙을 안다기보다 많이 본 움직임을 잘 이어 붙인다고 보는 게 조심스러운 해석이다. 다만 다음 순간을 잘 맞히려면 세상에 대한 지식이 어느 정도 필요한 것도 사실이고, 모델이 커질수록 틀리는 일이 줄고 있는 것도 사실이다."
+          ]
+        }
       ]
     }
   },
@@ -49,5 +195,38 @@
     "paragraphs": [
       "그릇의 색이 매 프레임 바뀌어도 낱장은 그럴듯하다. 시간에 걸쳐 무엇이 유지되고 무엇이 달라졌는지도 봐야 한다."
     ]
+  },
+  "lead": "원본의 모든 픽셀에서 안개를 걷어 내면 비싸다. 작은 latent 표에서 먼저 작업한 뒤 펼쳐 보자. 반찬 모서리가 돌아오는지, ‘빨간’이라는 말이 그릇과 떡 중 어디에 붙었는지까지 확인해야 압축의 대가가 보인다.",
+  "timeline": [
+    {
+      "year": "2021",
+      "text": "Latent diffusion. 픽셀이 아니라 압축된 공간에서 그리기 시작"
+    },
+    {
+      "year": "2022",
+      "text": "DiT와 flow matching. U-Net이 Transformer로, 굽은 길이 직선으로"
+    },
+    {
+      "year": "2023",
+      "text": "DALL·E 3, 학습 데이터의 caption을 전부 다시 씀. 한두 step에 그리는 distillation"
+    },
+    {
+      "year": "2024",
+      "text": "Sora, 영상을 spacetime patch로 잘라 한꺼번에 그림"
+    },
+    {
+      "year": "2025",
+      "text": "ChatGPT 이미지 생성, 나노바나나, Veo 3. LLM이 직접 그림을 내놓고 영상에 소리가 붙음"
+    },
+    {
+      "year": "2026",
+      "text": "GPT Image 2. 그리기 전에 먼저 생각하는 모드가 붙은 그림 모델"
+    }
+  ],
+  "related": {
+    "title": "이 챕터와 내 연구",
+    "text": "이 챕터의 흐름은 한 방향이다. 따로 만든 전용 모델이 물러나고, 크게 학습된 범용 모델이 그 일을 직접 한다. 이상 탐지도 같은 길에 있다. 결함을 찾으려고 전용 모델을 학습시키던 것이, 크게 학습된 ViT의 토큰을 그대로 가져다 정상의 기억과 비교하는 쪽으로 옮겨 갔다.",
+    "link": "/anomaly/",
+    "linkText": "Anomaly detection, visually →"
   }
 }

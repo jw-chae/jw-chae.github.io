@@ -8,7 +8,9 @@ import { INK, MUTED, clamp, disc, fmt, grip, rgba, seg, tag, text, useFig } from
 import type { Ctx } from "./kit";
 import { Figure } from "./fig-frame";
 import { cnnFig } from "./cnn-essay-copy";
-import { CAT40, CAT40_N } from "./cnn-cat-fine";
+import samples from "./meal-grids.json";
+const CAT40_N = samples.gray40.length;
+const CAT40 = samples.gray40.flat();
 import {
   BAR_TRAIN, CAT_IMG, CAT_SPOTS, KERNELS, KERNEL_SEEDS, KERNEL_STEPS, WALK_KERNEL, WALK_KERNEL_H, conv, mapScale, nextWeight, predictBar, trainKernel,
   type Grid,

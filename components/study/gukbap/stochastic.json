@@ -5,49 +5,289 @@
       "question": "어제 기록을 전부 읽어야 할까?",
       "paragraphs": [
         "지금 500g이다. 어떤 경로로 왔든 다음 값이 499g과 501g으로 반반이라면 지금 숫자 하나로 충분하다. 이게 마르코프 성질이다. 기계가 달아오르면서 확률이 바뀐다면 온도도 상태에 넣어야겠다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "처음 500g",
+            "calculation": "다음 표시 499 또는 501"
+          },
+          {
+            "label": "돌아온 500g",
+            "calculation": "다음 표시도 499 또는 501"
+          }
+        ],
+        "explanation": "두 경로의 다음 분포를 비교해 보자. 온도를 맞췄을 때만 같아진다면 표시값과 온도를 함께 상태로 잡아야 한다."
+      },
+      "topic": "Markov chain · 지금만 보고 정한다",
+      "figures": [
+        "markov:chain",
+        "markov:mix"
+      ],
+      "formula": "\\mu_{n+1} = \\mu_n P, \\qquad \\pi = \\pi P",
+      "questions": [
+        {
+          "q": "진짜 입자나 글자는 과거를 기억하지 않나? 기억이 있으면 Markov chain을 못 쓰나?",
+          "a": [
+            "못 쓰는 게 아니라 상태를 늘린다. 지난 두 자리까지 기억한다면 (지난 자리, 지금 자리)의 쌍을 하나의 상태로 삼으면 다시 Markov chain이 된다. LLM이 앞 토큰을 전부 보는 것도 지금까지의 문장 전체를 상태로 보면 Markov chain이다.",
+            "Markov 자신도 1913년에 푸시킨의 Eugene Onegin 첫 20,000글자에서 모음과 자음이 어떻게 이어지는지 세며 이 생각을 시험했다. Hayes(2013)가 정리한 숫자로 계산하면 모음 뒤에 모음이 올 확률은 13%, 자음 뒤에 모음이 올 확률은 66%다. 앞 글자가 다음 글자를 크게 바꾸니 글자들은 독립이 아니지만, 바로 앞 글자 하나만 보는 사슬로는 꽤 잘 설명된다."
+          ]
+        },
+        {
+          "q": "왜 하필 두 번째 eigenvalue가 속도를 정하나?",
+          "a": [
+            "가장 큰 eigenvalue는 언제나 1이고, 그 eigenvector가 π다. 출발 분포를 eigenvector들의 합으로 나눠 쓰면 P를 한 번 곱할 때마다 각 성분이 자기 eigenvalue만큼 줄어든다. 1짜리 성분인 π는 그대로 남고 나머지는 다 줄어드는데, 그중 가장 느리게 줄어드는 게 λ₂ 성분이다. 그래서 오래 지나면 거리는 λ₂ⁿ을 따라간다.",
+            "1 − λ₂를 spectral gap이라 부른다. gap이 작을수록 느리게 섞인다. ℓ = 0.02에서 gap은 0.015로, 처음 규칙의 0.147보다 열 배 작다."
+          ]
+        }
       ]
     },
     "walk": {
       "question": "백 번 뒤에는 얼마나 벗어나 있을까?",
       "paragraphs": [
         "독립적인 ±1g 오차를 백 번 더하면 평균은 0g이고 표준편차는 10g이다. 한 기계가 딱 0에 있을 이유는 없다. 같은 실험을 여러 기계로 해 보면 끝점들이 대략 종 모양으로 모인다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "한 번",
+            "calculation": "Var=1g²"
+          },
+          {
+            "label": "독립적으로 100번",
+            "calculation": "Var=100g², 표준편차=10g"
+          }
+        ],
+        "explanation": "표준편차에 100을 곱하면 모든 오차가 같은 방향으로 쏠린다고 셈한 것이다. 위아래가 독립인 기계에서는 분산을 더한다."
+      },
+      "topic": "random walk · central limit theorem",
+      "figures": [
+        "walk:fan",
+        "walk:drift"
+      ],
+      "formula": "S_n = \\sum_{k=1}^{n} \\xi_k, \\qquad \\xi_k = \\begin{cases} +1 & p \\\\ -1 & 1-p \\end{cases}",
+      "questions": [
+        {
+          "q": "평균이 0인데 왜 대부분의 입자가 0에 있지 않나?",
+          "a": [
+            "평균 0은 구름의 무게중심이 0이라는 뜻이지, 입자 하나가 0 근처에 있다는 뜻이 아니다. 100걸음 뒤 정확히 0에 있을 확률은 8%쯤이다. 나머지는 양쪽으로 고르게 흩어져서 무게중심만 0으로 맞춘다."
+          ]
+        },
+        {
+          "q": "√n 법칙은 동전이 ±1일 때만 성립하나?",
+          "a": [
+            "걸음 하나의 분산 σ²이 유한하고 걸음끼리 독립이면 언제나 폭은 σ√n이다. 모양도 n이 크면 가우시안에 가까워진다. central limit theorem이다.",
+            "걸음의 분산이 무한한 분포는 예외다. 아주 긴 걸음이 가끔 나오는 분포라면 폭이 √n보다 빨리 커지고, 합의 모양도 가우시안이 아니다."
+          ]
+        }
       ]
     },
     "brown": {
       "question": "시간을 더 잘게 자르면 흔들림은 없어질까?",
       "paragraphs": [
         "1초를 100칸으로 쪼개고 한 칸의 독립적인 흔들림에 표준편차 0.1을 주면 1초 뒤 표준편차는 여전히 1이다. 이런 식으로 시간을 한없이 잘게 만든 극한이 브라운 운동이다. 매번 움직인 양을 제곱해 더한 값도 시간만큼 남는다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "1초를 한 칸으로",
+            "calculation": "분산 1"
+          },
+          {
+            "label": "1초를 100칸으로",
+            "calculation": "100×0.1²=1"
+          }
+        ],
+        "explanation": "칸마다 표준편차를 0.01로 주면 총분산은 0.01로 줄어 버린다. 관찰 간격을 바꿔도 같은 배식기를 묘사하려면 √Δt가 필요하다."
+      },
+      "topic": "Brownian motion · quadratic variation",
+      "figures": [
+        "brown:limit",
+        "brown:qv"
+      ],
+      "formula": "W_t - W_s \\sim \\mathcal{N}(0,\\, t-s) \\quad (s < t)",
+      "questions": [
+        {
+          "q": "Brownian 길은 정말 어디서도 미분이 안 되나?",
+          "a": [
+            "확률 1로 그렇다. 길 하나를 뽑으면 거의 확실하게, 모든 점에서 기울기가 정의되지 않는다. 그런데 끊어진 곳은 없다. 매끈한 곳이 한 점도 없는 연속 곡선이 특별한 예외가 아니라 이렇게 흔하게 나온다는 게 이 대상의 묘한 점이다."
+          ]
+        }
       ]
     },
     "sde": {
       "question": "표시가 멀어질수록 세게 당겨 보자",
       "paragraphs": [
         "목표에서 벗어난 만큼 중심으로 당기고 거기에 매번 무작위 흔들림을 보탠다. 짧은 시간 Δt 동안 되돌림은 Δt에, 잡음의 표준편차는 √Δt에 비례한다. 둘을 함께 적은 식이 확률미분방정식(SDE)이다. 되돌림이 오차에 비례하고 잡음 세기가 일정한 예가 OU 과정이다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "중심에서 2g 초과",
+            "calculation": "되돌림 −2×0.1=−0.2g"
+          },
+          {
+            "label": "중심에서 4g 초과",
+            "calculation": "되돌림 −4×0.1=−0.4g"
+          }
+        ],
+        "explanation": "복원 계수를 1로 둔 0.1초의 평균 변화다. 실제 한 번의 변화에는 독립인 잡음도 얹혀 중심에서 더 멀어질 수 있다."
+      },
+      "topic": "SDE · Euler–Maruyama · Ornstein–Uhlenbeck",
+      "figures": [
+        "sde:ou",
+        "sde:forward"
+      ],
+      "formula": "dX_t = f(X_t)\\,dt + g\\,dW_t",
+      "questions": [
+        {
+          "q": "떨림 세기 g가 위치에 따라 바뀌면?",
+          "a": [
+            "dX = f(X)dt + g(X)dW라고 쓰고 Euler–Maruyama도 그대로 g(X_k)√Δt z를 더한다. 다만 g가 위치에 달리면 Itô 해석과 Stratonovich 해석이 서로 다른 drift를 주고, Fokker–Planck 식에서도 g²이 미분 안으로 들어간다.",
+            "이 장의 예는 모두 g가 상수라 이 차이가 생기지 않는다."
+          ]
+        }
       ]
     },
     "ito": {
       "question": "오차의 평균은 0인데 벌점은 왜 늘까?",
       "paragraphs": [
         "0에서 출발해 +1과 −1을 반반 더하면 평균은 0이다. 그런데 제곱하면 어느 쪽이든 1이다. 흔들리는 값을 제곱 같은 곡선에 넣으면 곡률 때문에 평균이 움직인다. 이토 공식은 시간을 잘게 쪼개도 남는 이 효과를 챙긴다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "오차 +1",
+            "calculation": "(+1)²=1"
+          },
+          {
+            "label": "오차 −1",
+            "calculation": "(−1)²=1"
+          }
+        ],
+        "explanation": "오차의 평균을 먼저 내고 제곱하면 0이다. 벌점을 먼저 매기고 평균 내면 1이다. 비선형 함수를 통과하는 잡음에서는 두 순서가 다르다."
+      },
+      "topic": "Itô's lemma · 곡률이 남기는 항",
+      "figures": [
+        "ito:taylor",
+        "ito:mean"
+      ],
+      "formula": "dX_t = f(X_t)\\,dt + g\\,dW_t \\;\\Longrightarrow\\; d\\varphi(X_t) = \\Big(\\varphi'(X_t)\\,f(X_t) + \\tfrac{1}{2}g^2\\,\\varphi''(X_t)\\Big)dt + g\\,\\varphi'(X_t)\\,dW_t",
+      "questions": [
+        {
+          "q": "Itô 공식을 쉽게 기억하는 법이 있나?",
+          "a": [
+            "Taylor 전개를 2차까지 쓰고 dW² = dt, dt·dW = 0, dt² = 0을 대입하면 된다. dφ = φ'dX + ½φ''(dX)²이고, (dX)² = (f dt + g dW)²에서 살아남는 건 g²dt뿐이라 바로 Itô 공식이 나온다."
+          ]
+        },
+        {
+          "q": "왜 평균을 내면 dW 항은 사라지나?",
+          "a": [
+            "Itô 적분은 각 구간 왼쪽 끝의 값 φ'(X)에 그다음 증가분 ΔW를 곱해 더한다. 왼쪽 끝의 값은 아직 오지 않은 증가분과 독립이라 곱의 평균이 0이다.",
+            "구간 가운데 값을 쓰면 그 값이 이미 증가분의 절반을 알고 있어서 독립이 깨지고, 평균이 0이 아니게 된다. Stratonovich 적분이 그렇다."
+          ]
+        }
       ]
     },
     "fp": {
       "question": "기계 한 대에서 만 대로 시선을 옮기면?",
       "paragraphs": [
         "한 대의 기록은 들쭉날쭉하다. 만 대의 표시값을 모아 히스토그램을 그리면 되돌림은 가운데로 모으고 잡음은 양옆으로 퍼뜨린다. 이 분포가 시간에 따라 바뀌는 법을 적은 게 Fokker–Planck 방정식이다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "한 기계",
+            "calculation": "500 → 501 → 500g"
+          },
+          {
+            "label": "같은 확률의 두 걸음 경로 네 개",
+            "calculation": "498, 500, 500, 502g"
+          }
+        ],
+        "explanation": "가운데로 오는 경로는 두 개다. 어느 기계가 어떤 경로를 택할지는 몰라도 여러 번 반복하면 가운데에 쌓일 비율은 계산할 수 있다."
+      },
+      "topic": "Fokker–Planck · 밀도의 방정식",
+      "figures": [
+        "fp:flow",
+        "fp:stat"
+      ],
+      "formula": "\\frac{\\partial p}{\\partial t} = -\\frac{\\partial}{\\partial x}\\big(f\\,p\\big) + \\frac{g^2}{2}\\,\\frac{\\partial^2 p}{\\partial x^2}",
+      "questions": [
+        {
+          "q": "drift가 score가 아니면 멈추는 밀도가 없나?",
+          "a": [
+            "1차원에서는 어떤 drift든 그 적분 ∫f를 퍼텐셜처럼 써서 p∞ ∝ exp((2/g²)∫f)로 적을 수 있다. 정규화만 되면 된다.",
+            "2차원 이상에서는 drift가 어떤 함수의 기울기가 아닐 수 있다. 그러면 밀도가 멈춘 상태에서도 흐름 J가 0이 아니고 소용돌이처럼 돈다. 그래도 stationary 밀도 자체는 있을 수 있다."
+          ]
+        },
+        {
+          "q": "g = √2에 무슨 특별한 의미가 있나?",
+          "a": [
+            "없다. drift를 c·∂log p/∂x로 쓰면 g = √(2c)일 때 p가 멈추는 밀도가 된다. c를 1로 정했으니 √2가 나왔을 뿐이다. c를 바꾸는 건 시간의 단위를 바꾸는 것과 같다."
+          ]
+        }
       ]
     },
     "langevin": {
       "question": "괜찮은 레시피를 여러 개 찾으려면?",
       "paragraphs": [
         "벌점이 낮아지는 쪽으로 가면서 크기를 조절한 잡음도 넣는다. 낮은 곳에 오래 머물되 다른 맛도 탐색할 수 있게 된다. 이게 Langevin 방식이다. 데이터 일부로 기울기를 추정하는 버전이 SGLD다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "잡음 없이",
+            "calculation": "x ← x−η∇U"
+          },
+          {
+            "label": "표준 온도에서 잡음 추가",
+            "calculation": "x ← x−η∇U+√(2η)ε"
+          }
+        ],
+        "explanation": "작은 보폭에 표준정규 잡음을 넣는 식이다. 벌점이 높은 고개도 가끔 넘을 수 있어서 여러 레시피 봉우리의 분포를 탐색한다."
+      },
+      "topic": "Langevin dynamics · SGLD",
+      "figures": [
+        "langevin:sample",
+        "langevin:sep",
+        "langevin:sgld"
+      ],
+      "formula": "x_{k+1} = x_k + \\varepsilon\\,\\nabla_x \\log p(x_k) + \\sqrt{2\\varepsilon}\\;z_k, \\qquad z_k \\sim \\mathcal{N}(0, 1)",
+      "questions": [
+        {
+          "q": "score만 알면 된다는 게 왜 그렇게 중요한가?",
+          "a": [
+            "확률 모형은 흔히 p(x) = e^{−E(x)}/Z 꼴인데, Z를 구하려면 모든 x에 대해 적분해야 해서 고차원에서는 사실상 불가능하다. log p를 미분하면 Z가 사라지고 −∇E만 남는다.",
+            "energy-based model과 Bayesian posterior에서 Langevin을 쓰는 이유가 이것이다. posterior도 정규화 상수를 모르는 채로 prior와 likelihood의 곱만 아는 경우가 대부분이다."
+          ]
+        }
       ]
     },
     "reverse": {
       "question": "흩어진 기록을 거꾸로 돌릴 수 있을까?",
       "paragraphs": [
         "지금 값 주변에서 기록의 밀도가 가장 가파르게 늘어나는 쪽을 가리키는 게 score다. 시간마다 이 벡터를 배우면 퍼진 분포에서 원래 분포 쪽으로 새 표본을 만들 수 있다. 기계 한 대가 겪은 흔들림을 일일이 알아낼 필요는 없다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "500g 근처 기록이 빽빽",
+            "calculation": "score = ∂ log pₜ(x)/∂x"
+          },
+          {
+            "label": "오른쪽으로 갈수록 드묾",
+            "calculation": "score < 0"
+          }
+        ],
+        "explanation": "지금 시각의 배식 기록을 기준으로 어디가 더 빽빽한지 배운다. 역과정은 이 정보로 분포를 되돌리므로 같은 손님의 원래 그릇을 보장하지 않는다."
+      },
+      "topic": "reverse-time SDE · score-based model",
+      "figures": [
+        "reverse:paths",
+        "reverse:field"
+      ],
+      "formula": "\\text{forward:}\\quad dX = f(X, t)\\,dt + g(t)\\,dW_t"
     }
   },
   "review": {
@@ -55,5 +295,46 @@
     "paragraphs": [
       "+10g과 −10g을 번갈아 내도 평균은 0이다. 한 그릇씩 담기는 양이 얼마나 일정한지는 따로 재야 한다."
     ]
+  },
+  "lead": "기계 한 대의 표시를 보면 우연히 열 번 내리 올라갈 수도 있다. 같은 기계 만 대를 같은 시각에 멈춰 사진을 찍으면 다른 질문을 할 수 있다. ‘다음 그릇이 몇 g일까’에서 ‘어느 무게 근처에 몇 그릇이 모일까’로 시선을 옮겨 보자.",
+  "timeline": [
+    {
+      "year": "1827",
+      "text": "Brown, 꽃가루에서 나온 알갱이가 물속에서 쉬지 않고 떠는 것을 관찰 (1828 출판)"
+    },
+    {
+      "year": "1900 · 1905",
+      "text": "Bachelier가 주가의 오르내림을, Einstein이 그 떨림을 무작위 걷기로 설명. 움직인 거리의 제곱 평균이 시간에 비례"
+    },
+    {
+      "year": "1906 · 1908",
+      "text": "Markov, 다음 상태가 지금 상태에만 달린 사슬. Langevin, 마찰과 무작위 힘으로 쓴 운동 방정식"
+    },
+    {
+      "year": "1914 · 1931",
+      "text": "Fokker(1914)와 Planck(1917), 밀도가 따르는 방정식. Kolmogorov(1931)가 일반화"
+    },
+    {
+      "year": "1923",
+      "text": "Wiener, Brownian motion을 수학적으로 세움"
+    },
+    {
+      "year": "1944 · 1951",
+      "text": "Itô, 확률 적분과 그 위의 미분 규칙(Itô 공식)"
+    },
+    {
+      "year": "1982",
+      "text": "Anderson, 시간을 거꾸로 돌린 SDE에는 score 하나가 더 필요하다"
+    },
+    {
+      "year": "2011 · 2021",
+      "text": "Welling과 Teh의 SGLD. Song 등, score와 SDE로 다시 쓴 diffusion (ICLR 2021)"
+    }
+  ],
+  "related": {
+    "title": "이어서 읽기",
+    "text": "이 장의 08절에서 식으로 계산한 score를 신경망이 배우는 과정은 diffusion 챕터에서 점 하나로 따라간다. 잡음을 섞는 길, 섞인 잡음을 맞히는 학습, 그 답으로 거꾸로 걷는 법이 이 장의 forward SDE, score, reverse SDE와 그대로 이어진다.",
+    "link": "/study/diffusion/",
+    "linkText": "Diffusion 모델은 어떻게 그림을 만드나"
   }
 }

@@ -5,36 +5,220 @@
       "question": "어느 행동이 칭찬받은 걸까?",
       "paragraphs": [
         "요리사가 에이전트, 손님과 주방이 환경이다. 한 그릇을 끝낼 때까지가 한 판(episode)이다. 마지막 별점은 전체 결과만 알려 준다. 앞의 여러 선택에 공을 어떻게 나눌지가 어렵다. 게다가 늘 파를 넣으면 뺐을 때의 반응은 한 번도 못 배운다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "간을 보고 고추 추가",
+            "calculation": "즉시 보상 0"
+          },
+          {
+            "label": "결제 뒤 별점",
+            "calculation": "마지막 보상 +4"
+          }
+        ],
+        "explanation": "어느 숟갈이 좋았는지는 별점 하나에 쓰여 있지 않다. 행동을 여러 번 시도하며 그 뒤에 온 보상을 앞선 결정에 연결해야 한다."
+      },
+      "topic": "agent · environment · reward",
+      "questions": [
+        {
+          "q": "그냥 사람이 칸마다 정답 방향을 적어 주면 지도학습으로 풀리지 않나?",
+          "a": [
+            "이 바닥에서는 풀린다. 사람의 시범을 그대로 따라 하게 하는 behavior cloning이고, VLA 챕터에서 다룬다. 문제는 정답을 적어 줄 사람이 있어야 한다는 것, 그리고 적어 준 길을 조금만 벗어나도 거기서는 아무것도 모른다는 것이다.",
+            "바둑처럼 사람보다 잘해야 하는 일이나, LLM의 대답처럼 '정답 한 줄'을 쓸 수 없는 일에서는 점수밖에 줄 수가 없다. 강화학습은 그 점수만으로 배우는 방법이다."
+          ]
+        },
+        {
+          "q": "충전기에 가까워질 때마다 점수를 조금씩 주면 훨씬 쉽지 않나?",
+          "a": [
+            "쉬워진다. 이렇게 중간 점수를 보태는 걸 reward shaping이라고 부른다. 근데 잘못 보태면 agent가 원래 목표 대신 점수의 빈틈을 판다. 가까워질 때 +를 주고 멀어질 때 벌점이 없으면, 충전기에 닿지 않고 근처를 오가며 점수를 쌓는 길이 생길 수 있다.",
+            "점수는 원하는 결과를 정확히 적어야 한다. 같은 문제가 LLM에서는 reward model의 빈틈을 파고드는 모양으로 다시 나온다."
+          ]
+        }
       ]
     },
     "mdp": {
       "question": "지금 무엇을 알아야 다음 결정을 내릴까?",
       "paragraphs": [
         "국물 양, 간, 남은 시간을 상태로 두고 물 붓기 같은 행동과 그 뒤 일어날 변화의 확률, 보상을 적는다. 미래 보상을 얼마나 할인할지까지 정하면 MDP가 된다. 상태에서 행동을 고르는 규칙이 정책이다. 목표는 여러 판에서 기대하는 할인 누적 보상(return)을 키우는 것이다. 할인율 γ가 0.9면 지금 받을 1점은 1점, 한 번 뒤의 1점은 지금 기준 0.9점이다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "지금 국물만 기록",
+            "calculation": "같은 염도인데 다음 반응이 다름"
+          },
+          {
+            "label": "손님 매운맛 선호도 추가",
+            "calculation": "상태=(염도, 선호도)"
+          }
+        ],
+        "explanation": "같은 상태와 행동에서 다음 상태의 분포가 일정해야 기록을 재사용할 수 있다. 숨은 취향이 중요하다면 관측만으로 Markov 가정이 깨질 수 있다."
+      },
+      "topic": "MDP · return · discount γ",
+      "formula": "G_t = r_{t+1} + \\gamma\\, r_{t+2} + \\gamma^2 r_{t+3} + \\cdots = \\sum_{k=0}^{\\infty} \\gamma^k\\, r_{t+k+1}, \\qquad J(\\pi) = \\mathbb{E}_\\pi\\big[\\,G_0\\,\\big]",
+      "questions": [
+        {
+          "q": "Markov property는 너무 강한 가정 아닌가? 실제 세상에서는 과거가 중요할 때가 많다.",
+          "a": [
+            "중요한 과거를 state에 넣으면 된다. 공의 위치만 보면 속도를 모르지만, 최근 장면 몇 장을 묶어 state로 쓰면 다시 Markov가 된다. DQN이 Atari 화면 4장을 겹쳐 넣은 것도 그래서다.",
+            "LLM은 사정이 더 쉽다. state가 지금까지 쓴 글 전체라서 과거가 이미 다 들어 있다."
+          ]
+        },
+        {
+          "q": "γ는 어떻게 고르나? 정답이 있나?",
+          "a": [
+            "정답은 없고, γ도 문제를 적는 일의 일부다. γ를 바꾸면 최적 policy가 바뀔 수 있다. 미끄러질 확률이 0.1인 이 바닥에서 γ = 0.8이면 지름길, 0.9면 우회로가 최적이다.",
+            "대략 1 / (1 − γ)를 내다보는 step 수로 읽으면 편하다. 0.9면 10 step, 0.99면 100 step쯤이다. PPO 논문의 MuJoCo 실험은 0.99를 썼다."
+          ]
+        }
       ]
     },
     "value": {
       "question": "아직 주문도 안 나갔는데 좋은 상태를 어떻게 알까?",
       "paragraphs": [
         "여기선 평소대로 끝내면 평균 3점이다. 그게 V다. 여기서 물을 넣고 이후 평소대로 하면 4점이다. 그게 그 행동의 Q다. 지금 받는 점수에 다음 상태의 할인된 기대 가치를 더해 앞 단계로 옮기는 게 벨만 식이다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "지금 보상 1",
+            "calculation": "즉시 몫 1"
+          },
+          {
+            "label": "다음 상태 가치 4, γ=0.9",
+            "calculation": "1+0.9×4=4.6"
+          }
+        ],
+        "explanation": "다음 상태가 여럿이면 이 값을 확률로 평균 낸다. 오늘 만든 국물이 나중 주문에도 쓰이면 지금 별점 하나로 조리 가치를 다 셀 수 없다."
+      },
+      "topic": "value · Bellman equation · value iteration",
+      "formula": "V^*(s) = \\max_a \\underbrace{\\sum_{s'} p(s'\\mid s,a)\\,\\big[\\,r(s') + \\gamma\\, V^*(s')\\,\\big]}_{Q^*(s,a)}",
+      "questions": [
+        {
+          "q": "값이 계속 커지거나 진동하지 않고 왜 반드시 한 점으로 모이나?",
+          "a": [
+            "sweep 한 번을 함수 T라고 보면, 어떤 두 값표 V, U에 대해서도 T를 씌운 뒤의 가장 큰 차이가 원래의 γ배 이하가 된다. reward는 똑같이 더해지고 다음 칸의 값에만 γ가 곱해지기 때문이다. 이런 함수를 contraction이라고 부르고, contraction을 되풀이하면 단 하나의 고정점으로 모인다.",
+            "그래서 V_k와 V*의 거리는 γ^k × (처음 거리) 이하다. 이 바닥에서 15번째 sweep의 상한은 0.9^15 × 0.944 = 0.194인데 실제 오차는 0.0102였다. 상한은 꽤 느슨하다."
+          ]
+        },
+        {
+          "q": "V만 있으면 되지 Q는 왜 따로 필요한가?",
+          "a": [
+            "V만 알면 어느 방향이 좋은지 고를 때 다시 p(s′|s, a)를 써서 한 step 내다봐야 한다. Q를 알면 그냥 네 값 중 가장 큰 쪽을 고르면 된다.",
+            "전이 확률을 모르는 agent가 V가 아니라 Q를 배우는 이유가 이것이다."
+          ]
+        }
       ]
     },
     "q": {
       "question": "손님 취향을 몰라도 표를 채울 수 있을까?",
       "paragraphs": [
         "직접 물을 넣고 다음 상태를 보자. 받은 보상과 다음 칸에서 가장 높은 Q를 할인한 값의 합 쪽으로 방금 칸의 Q를 조금 옮긴다. 이게 Q-learning이다. 대개 최고점 행동을 고르되 ε의 확률로 무작위 행동을 시도하는 게 ε-greedy다. 표가 너무 커지면 DQN처럼 신경망으로 Q를 예측한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "기존 Q=2, 목표=5",
+            "calculation": "TD 오차 5−2=3"
+          },
+          {
+            "label": "학습률 0.2",
+            "calculation": "새 Q=2+0.2×3=2.6"
+          }
+        ],
+        "explanation": "한 주문의 우연한 반응을 표 전체에 그대로 덮어쓰지 않는다. 같은 상태와 행동이 다시 나오면 갱신한 2.6에서 출발한다."
+      },
+      "topic": "Q-learning · ε-greedy · DQN",
+      "formula": "Q(s,a) \\leftarrow Q(s,a) + \\alpha\\,\\Big[\\underbrace{r + \\gamma \\max_{a'} Q(s',a')}_{\\text{target}} - Q(s,a)\\Big]",
+      "questions": [
+        {
+          "q": "목표값에 max가 들어가면 값이 부풀려지지 않나?",
+          "a": [
+            "부풀려진다. Q에 잡음이 있으면 max는 잡음이 위로 튄 쪽을 고르기 쉬워서 평균적으로 실제보다 커진다.",
+            "그래서 action을 고르는 Q와 값을 매기는 Q를 따로 두는 Double Q-learning 같은 변형이 나왔다."
+          ]
+        },
+        {
+          "q": "ε는 끝까지 0.3으로 두나?",
+          "a": [
+            "보통은 처음에 크게 두고 점점 줄인다. 다 배운 뒤에도 30%씩 딴짓하면 실제 성적이 그만큼 나쁘다. DQN은 처음 100만 frame 동안 ε를 1에서 0.1까지 줄였다.",
+            "Q-learning이 off-policy라서 가능한 일이다. 딴짓을 하는 동안에도 표에는 '앞으로는 최선만 한다'의 값이 쌓인다."
+          ]
+        }
       ]
     },
     "pg": {
       "question": "그냥 행동 확률을 바꾸면 안 될까?",
       "paragraphs": [
-        "싱거울 때 소금을 넣을 확률이 30%였다. 그 선택 뒤 결과가 좋았으면 다음에 같은 상태에서 그 선택이 더 잘 나오도록 고친다. 이렇게 정책 자체를 점수가 오르는 방향으로 조절하는 게 정책 경사법이다. REINFORCE는 뽑은 행동의 로그 확률에 이후 누적 점수를 곱해 학습 방향을 정한다."
+        "싱거울 때 소금을 넣을 확률이 30%였다. 그 선택 뒤 결과가 좋았으면 다음에 같은 상태에서 그 선택이 더 잘 나오도록 고친다. 이렇게 정책 자체를 점수가 오르는 방향으로 조절하는 게 policy gradient이다. REINFORCE는 뽑은 행동의 로그 확률에 이후 누적 점수를 곱해 학습 방향을 정한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "고추 추가, 예상보다 +2",
+            "calculation": "+2 ∇log π(추가)"
+          },
+          {
+            "label": "고추 추가, 예상보다 −2",
+            "calculation": "−2 ∇log π(추가)"
+          }
+        ],
+        "explanation": "같은 행동도 결과가 예상보다 좋았을 때와 나빴을 때 확률을 반대 방향으로 바꾼다. 선택하지 않은 행동의 보상은 이 주문에서 볼 수 없다."
+      },
+      "topic": "policy gradient · REINFORCE",
+      "formula": "\\pi_\\theta(a\\mid s) = \\frac{e^{\\theta_{s,a}}}{\\sum_b e^{\\theta_{s,b}}}, \\qquad \\nabla_\\theta J(\\theta) = \\mathbb{E}_{\\pi_\\theta}\\Big[\\sum_t \\gamma^t\\, G_t\\, \\nabla_\\theta \\log \\pi_\\theta(a_t\\mid s_t)\\Big]",
+      "questions": [
+        {
+          "q": "Q-learning이 잘 되는데 굳이 policy gradient를 쓰는 이유는?",
+          "a": [
+            "세 가지다. action이 연속이거나 엄청 많으면 Q가 가장 큰 action을 찾는 것부터 어렵다. 확률적으로 행동해야 유리한 문제가 있다. 그리고 LLM은 애초에 다음 토큰의 확률을 내는 policy다. 그 확률을 바로 고치는 쪽이 자연스럽다."
+          ]
+        },
+        {
+          "q": "log는 왜 쓰나? 고른 action의 확률을 그냥 올리면 안 되나?",
+          "a": [
+            "기댓값의 미분을 샘플로 바꾸려면 ∇π를 π × ∇log π로 써야 한다. 이미 자주 고르는 action은 샘플에 자주 나오니, 그만큼 덜 밀어 줘야 공평하다. ∇log π = ∇π / π가 바로 그 보정이다.",
+            "그냥 확률을 올리면 자주 고르는 action이 자주 뽑혔다는 이유만으로 더 밀린다."
+          ]
+        }
       ]
     },
     "ac": {
       "question": "같은 4점이 왜 누구에겐 칭찬이고 누구에겐 아쉬움일까?",
       "paragraphs": [
         "2점을 기대했다면 +2, 5점을 기대했다면 −1이다. 한 판의 이 차이로 평소 대비 이득인 advantage를 추정한다. Actor가 행동을 고르고 critic이 기준점을 배운다. GAE는 한 단계 뒤의 예상과 더 멀리 실제로 겪은 결과를 섞어 추정한다. 예상에 기대면 들쭉날쭉함은 줄지만 잘못 배운 기준의 영향이 커진다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "보상 합 4, 예상 3",
+            "calculation": "advantage=+1"
+          },
+          {
+            "label": "보상 합 4, 예상 5",
+            "calculation": "advantage=−1"
+          }
+        ],
+        "explanation": "critic의 예상값이 손님 난이도를 반영한다. actor는 같은 별 넷이라도 그 손님에게 더 나은 선택이었는지를 학습한다."
+      },
+      "topic": "baseline · advantage · actor-critic · GAE",
+      "formula": "\\nabla_\\theta J = \\mathbb{E}\\Big[\\sum_t \\gamma^t \\big(G_t - V(s_t)\\big)\\nabla_\\theta \\log\\pi_\\theta(a_t\\mid s_t)\\Big], \\qquad A(s,a) = Q(s,a) - V(s)",
+      "questions": [
+        {
+          "q": "baseline을 빼도 기댓값이 안 바뀐다는 건 공짜 점심 아닌가?",
+          "a": [
+            "b가 action에 따라 달라지지만 않으면 공짜다. 칸 s에서 네 방향에 대해 평균 내면 Σ π(a|s) b ∇log π(a|s) = b Σ ∇π(a|s) = b ∇1 = 0이다.",
+            "b가 action마다 다르면 이 상쇄가 깨져서 기울기가 치우친다. 그래서 baseline은 칸만의 함수 V(s)다."
+          ]
+        },
+        {
+          "q": "critic이 틀리면 actor도 같이 틀리지 않나?",
+          "a": [
+            "그렇다. TD error로 표를 던지면 critic의 오차가 그대로 기울기의 치우침이 된다. actor-critic이 처음에 느렸던 것도 이 때문이다.",
+            "그래서 critic의 학습률, GAE의 λ, critic을 actor보다 더 자주 고치기 같은 손잡이가 실전에서 중요하다."
+          ]
+        }
       ]
     },
     "ppo": {
@@ -42,6 +226,40 @@
       "paragraphs": [
         "TRPO는 어제와 오늘의 행동 확률 분포가 얼마나 달라졌는지 KL로 재서 업데이트 폭을 제한한다. PPO는 한 사례에서 얻을 수 있는 추가 이득을 자른다.",
         "청양고추를 넣을 확률이 10%였다. 평소 기대보다 좋았던 이번 사례에서 PPO의 클립 폭이 20%라면 12%까지 올린 뒤엔 90%로 더 올려도 이 항목의 추가 이득은 없다. 12%가 절대 상한은 아니다. 같은 경험을 여러 번 볼 때 과하게 밀 유인을 줄이는 장치다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "기존 확률 0.10 → 0.11",
+            "calculation": "비율 1.1"
+          },
+          {
+            "label": "0.10 → 0.15, 양의 advantage",
+            "calculation": "clipped objective에는 1.2배까지만"
+          }
+        ],
+        "explanation": "ε=0.2일 때 좋은 행동의 확률을 더 올려도 이 표본의 보상 증가는 멈춘다. 실제 정책의 확률 자체를 12%에 고정하는 연산은 아니다."
+      },
+      "topic": "trust region · TRPO · PPO",
+      "figures": [
+        "ppo:clip"
+      ],
+      "formula": "\\max_\\theta\\; \\mathbb{E}\\Big[\\tfrac{\\pi_\\theta(a\\mid s)}{\\pi_{\\text{old}}(a\\mid s)}\\, A(s,a)\\Big] \\quad \\text{s.t.}\\quad \\mathbb{E}_s\\big[\\mathrm{KL}\\big(\\pi_{\\text{old}}(\\cdot\\mid s)\\,\\|\\,\\pi_\\theta(\\cdot\\mid s)\\big)\\big] \\le \\delta",
+      "questions": [
+        {
+          "q": "학습률을 작게 잡으면 되지 않나? 왜 굳이 clip인가?",
+          "a": [
+            "작게 잡아도 된다. 문제는 batch마다 안전한 걸음이 아홉 배씩 다르다는 것이다. 가장 위험한 batch에 맞춰 작게 잡으면 나머지 batch에서 얻을 수 있던 개선을 버린다.",
+            "강화학습에서는 data를 모으는 게 비싸서, 모은 batch에서 최대한 짜내고 싶다. clip은 sample마다 따로 안전선을 그어, 같은 batch로 여러 epoch를 돌릴 수 있게 한다."
+          ]
+        },
+        {
+          "q": "ratio는 왜 나오나? 새 policy의 log 확률을 그냥 올리면 안 되나?",
+          "a": [
+            "batch는 옛 policy로 모았다. 새 policy는 같은 action을 다른 확률로 고르니, 옛 data로 새 policy의 기댓값을 재려면 그 비율로 다시 가중해야 한다. importance sampling이다.",
+            "고치기 전에는 r = 1이라, r·A의 기울기는 REINFORCE의 A ∇log π와 정확히 같다. 첫 걸음은 policy gradient이고, 걸음이 쌓일수록 ratio가 그 차이를 바로잡는다."
+          ]
+        }
       ]
     }
   },
@@ -50,5 +268,40 @@
     "paragraphs": [
       "한 번으로는 모른다. 비슷한 상태에서 파를 넣고 뺀 경험이 쌓여야 평소보다 얼마나 나았는지 추정할 수 있다."
     ]
-  }
+  },
+  "lead": "소금 한 숟갈을 더한 뒤 주방을 떠났는데 별점은 수십 번의 조리를 거친 다음 도착했다. 한 주문의 마지막 점수를 앞선 행동에 어떻게 나눠 줄지, 같은 별 넷이 손님마다 다른 신호가 되는 이유를 따라가자.",
+  "timeline": [
+    {
+      "year": "1957",
+      "text": "Bellman, Dynamic Programming과 MDP. 칸의 가치를 이웃 칸의 가치로 적는 식"
+    },
+    {
+      "year": "1983",
+      "text": "Barto, Sutton, Anderson, 막대 세우기를 배우는 actor와 critic"
+    },
+    {
+      "year": "1989",
+      "text": "Watkins, Q-learning. 1992년 Dayan과 함께 수렴을 증명"
+    },
+    {
+      "year": "1992",
+      "text": "Williams, REINFORCE. 굴려 보고 고른 action의 log 확률을 return만큼 올린다"
+    },
+    {
+      "year": "2015",
+      "text": "DQN, Atari 49개 게임을 화면 픽셀로. TRPO, KL 안에서만 policy를 고친다"
+    },
+    {
+      "year": "2016",
+      "text": "GAE, λ 하나로 critic을 얼마나 믿을지 정한다"
+    },
+    {
+      "year": "2017",
+      "text": "PPO, 확률 비율을 잘라 같은 batch를 여러 번 쓴다"
+    },
+    {
+      "year": "2022",
+      "text": "InstructGPT, 사람의 선호로 배운 reward model을 PPO로 키운다"
+    }
+  ]
 }

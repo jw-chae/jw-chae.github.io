@@ -5,60 +5,252 @@
       "question": "초록색이면 다 대파일까?",
       "paragraphs": [
         "테이블 무늬도 초록색이다. 이 점이 국물 위에 있는지 넓게 보고, 파 끝이 정확히 어디인지 가까이서도 봐야 한다. 두 단서가 같은 픽셀의 답에 필요하다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "대파 픽셀",
+            "calculation": "초록색, 국물 위에 있음"
+          },
+          {
+            "label": "초록 인쇄된 접시",
+            "calculation": "초록색, 접시 바깥에 있음"
+          }
+        ],
+        "explanation": "색만 고르면 두 경우가 겹친다. 픽셀별 정답을 맞히려면 주변 그릇과 재료의 배치도 읽을 수 있어야 한다."
+      },
+      "topic": "한 픽셀부터"
     },
     "trace": {
       "question": "작게 본 뒤 다시 확대하면 될까?",
       "paragraphs": [
         "네 칸 중 왼쪽 위만 초록이어도, 오른쪽 아래만 초록이어도 최댓값은 같다. 그 숫자 하나를 네 칸으로 다시 늘려도 원래 어느 쪽이었는지 알 수 없다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "원본 [1,0]",
+            "calculation": "max pooling → 1"
+          },
+          {
+            "label": "원본 [0,1]",
+            "calculation": "max pooling → 1"
+          }
+        ],
+        "explanation": "같은 숫자 1에서 확대를 시작하면 두 경우를 가릴 수 없다. 잎이 왼쪽에 있었는지 기억할 경로가 필요하다."
+      },
+      "topic": "내려갔다 올라오기",
+      "formula": "\\max(1,0)=\\max(0,1)=1"
     },
     "fuse": {
       "question": "그럼 줄이기 전 기록을 남겨 두자",
       "paragraphs": [
         "작은 지도에서 올라온 ‘이 근처에 파가 있다’와 처음의 ‘이 위치에 초록 경계가 있다’를 한 칸에 나란히 붙인다. 다음 필터가 둘을 함께 보고 정확히 칠할 자리를 고른다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "낮은 해상도 추측",
+            "calculation": "대파가 있다 → [1,1]"
+          },
+          {
+            "label": "같은 자리의 고해상도 기록",
+            "calculation": "경계 [0,1]도 decoder에 전달"
+          }
+        ],
+        "explanation": "두 지도를 나란히 받아 쓰면 어느 칸을 칠할지 배울 수 있다. skip으로 건네는 것은 손으로 그린 정답 마스크가 아니라 encoder의 feature다."
+      },
+      "topic": "skip connection",
+      "formula": "h_{\\rm dec}=\\mathrm{Conv}([\\,\\mathrm{Up}(h_{\\rm low}),h_{\\rm skip}\\,])"
     },
     "learn": {
       "question": "정답 사진에는 무엇을 그려 둘까?",
       "paragraphs": [
-        "파에 해당하는 모든 픽셀을 1, 나머지를 0으로 표시한 마스크를 준다. 픽셀별 예측과 비교한 벌점이 여러 층으로 돌아가면서 어떤 경계와 문맥을 함께 봐야 할지 배운다."
-      ]
+        "파에 해당하는 모든 픽셀을 1, 나머지를 0으로 표시한 마스크를 준다. 픽셀별 예측과 비교한 벌점이 여러 layer로 돌아가면서 어떤 경계와 문맥을 함께 봐야 할지 배운다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "정답 대파 4칸",
+            "calculation": "예측 5칸 중 맞은 칸 3"
+          },
+          {
+            "label": "겹침 평가",
+            "calculation": "Dice=2×3/(4+5)=0.667"
+          }
+        ],
+        "explanation": "배경 수백 칸이 맞았다는 이유로 대파가 사라지지 않도록 겹침을 따로 잰다. 학습 때에는 확률 마스크로 미분 가능한 형태를 쓸 수 있다."
+      },
+      "topic": "어떻게 배웠나",
+      "formula": "\\mathrm{Dice}(P,Y)=\\frac{2|P\\cap Y|}{|P|+|Y|}"
     },
     "window": {
       "question": "사진을 한 칸씩 따로 잘라서 분류하면?",
       "paragraphs": [
         "창이 작으면 식탁 무늬에 속고, 크면 옆 픽셀을 판단할 때 거의 같은 계산을 또 한다. 한 번 계산한 특징 지도를 여러 위치가 같이 쓰면 중복을 줄일 수 있다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "가운데 한 칸씩 9번 분류",
+            "calculation": "옆 창끼리 같은 픽셀을 반복 처리"
+          },
+          {
+            "label": "한 번에 지도 예측",
+            "calculation": "중간 feature map을 인접 출력이 공유"
+          }
+        ],
+        "explanation": "어느 픽셀을 분류하는지와 어디까지 읽는지는 다르다. 주변을 넓게 보면서도 중심마다 처음부터 계산하는 일을 줄인다."
+      },
+      "topic": "그 전에는",
+      "formula": "\\hat{y}(i,j) = \\mathbb{1}\\!\\left[\\frac{1}{k^2}\\sum_{|u|,|v|\\le \\frac{k-1}{2}} x(i{+}u,\\,j{+}v) > 0.5\\right], \\qquad \\mathrm{IoU} = \\frac{|\\hat{Y}\\cap Y|}{|\\hat{Y}\\cup Y|}"
     },
     "down": {
       "question": "U자의 왼쪽은 무엇을 챙길까?",
       "paragraphs": [
         "몇 번씩 줄이면서 한 칸이 보는 범위를 넓힌다. 파만 보던 곳에서 그릇과 상까지 보인다. 줄이기 직전에 얻은 지도들은 해상도별로 남겨 둔다. 이 부분을 인코더라고 한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "폭 64에서 두 번 절반",
+            "calculation": "64 → 32 → 16"
+          },
+          {
+            "label": "낮은 지도에서 한 칸 옆",
+            "calculation": "원본에서는 네 칸 간격"
+          }
+        ],
+        "explanation": "작아진 지도에 같은 3칸 창을 쓰면 더 넓은 영역에 닿는다. 반면 가느다란 대파가 어느 쪽에 걸쳤는지는 이 단계에서 흐려질 수 있다."
+      },
+      "topic": "encoder",
+      "formula": "r \\leftarrow r + 2j \\;\\;(\\text{3×3 conv}), \\qquad r \\leftarrow r + j,\\;\\; j \\leftarrow 2j \\;\\;(\\text{2×2 pool})",
+      "questions": [
+        {
+          "q": "줄이지 말고, 원래 크기 그대로 layer를 많이 쌓아서 넓게 보면 되지 않나?",
+          "a": [
+            "되긴 하는데 감당하기 어렵다. 3×3 conv는 한 번에 receptive field를 2픽셀씩밖에 못 넓히니까, 줄이지 않고 140픽셀까지 가려면 conv가 70개쯤 필요하다. 그것도 전부 256×256 크기 그대로다. U-Net의 bottleneck은 16×16이라, 같은 channel 수의 계산을 256×256에서 하면 위치 수만 256배다.",
+            "줄이는 건 넓은 범위를 싸게 보는 방법이다. 줄이지 않고 넓게 보는 다른 방법도 있다. kernel의 칸 사이를 벌려서 3×3 가중치로 넓은 범위를 받는 conv, 곧 dilated convolution이다. 이것도 실제로 쓰이지만 U-Net은 줄였다 키우는 쪽을 골랐다."
+          ]
+        }
       ]
     },
     "up": {
       "question": "오른쪽에서는 크기를 어떻게 되돌릴까?",
       "paragraphs": [
         "작은 지도의 한 값을 학습한 2×2 표에 곱해 큰 지도의 여러 칸에 나눠 적을 수 있다. 전치 합성곱의 간단한 예다. 다른 방식으로는 먼저 확대한 뒤 필터를 적용한다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "작은 지도 폭 16",
+            "calculation": "2배 upsampling → 32"
+          },
+          {
+            "label": "다시 2배",
+            "calculation": "32 → 64"
+          }
+        ],
+        "explanation": "원본과 크기가 같아졌다고 내용이 복원된 것은 아니다. 넓어진 자리마다 무엇을 넣을지는 decoder가 특징과 skip을 읽어 배운다."
+      },
+      "topic": "decoder",
+      "figures": [
+        "up:stamp"
+      ],
+      "formula": "y_{2i+u,\\;2j+v} = x_{i,j}\\; k_{u,v}, \\qquad u,v \\in \\{0,1\\}"
     },
     "skip": {
       "question": "ResNet의 지름길이랑 어디가 다를까?",
       "paragraphs": [
-        "원래 U-Net은 같은 해상도의 두 지도에서 채널을 옆으로 붙인다. 64개와 64개면 128개다. ResNet처럼 같은 자리끼리 더하면 64개다. 붙여 두면 후속 층이 따로 골라 쓸 수 있다."
-      ]
+        "원래 U-Net은 같은 해상도의 두 지도에서 channel을 옆으로 붙인다. 64개와 64개면 128개다. ResNet처럼 같은 자리끼리 더하면 64개다. 붙여 두면 후속 layer가 따로 골라 쓸 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "ResNet 덧셈",
+            "calculation": "64channel + 64channel → 64channel"
+          },
+          {
+            "label": "U-Net concatenation",
+            "calculation": "64channel과 64channel → 128channel"
+          }
+        ],
+        "explanation": "U-Net의 다음 필터는 둘을 따로 읽어 섞는다. 같은 skip이라는 이름이어도 합치는 연산과 연결하는 해상도를 확인하자."
+      },
+      "topic": "실제의 skip connection",
+      "figures": [
+        "skip:fuse"
+      ],
+      "formula": "h_{\\uparrow} = \\mathrm{conv}\\big(\\,[\\;\\mathrm{up}(h_{\\text{below}})\\;;\\; h_{\\text{skip}}\\;]\\,\\big), \\qquad 512 + 512 = 1024 \\ \\text{channels in}"
     },
     "ushape": {
       "question": "왜 하필 U자일까?",
       "paragraphs": [
         "큰 지도에서 작은 지도로 내려갔다가 다시 올라오면서 같은 크기끼리 옆줄을 그어 보자. 자연스럽게 U가 나온다. 가느다란 파 끝과 큰 그릇 윤곽을 서로 다른 높이에서 받아올 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "내려가는 길",
+            "calculation": "64 → 32 → 16"
+          },
+          {
+            "label": "올라오는 길",
+            "calculation": "16 → 32 → 64"
+          }
+        ],
+        "explanation": "32칸 지도를 만나는 두 순간을 연결해 보자. 왼쪽은 자세한 경계가 남아 있고 오른쪽은 전체 메뉴를 본 뒤라 두 정보가 서로 보완된다."
+      },
+      "topic": "전체",
+      "figures": [
+        "ushape:walk"
+      ],
+      "formula": "\\text{down: } (H, C) \\to (\\tfrac{H}{2},\\, 2C) \\qquad \\text{up: } (H, C) \\to (2H,\\, \\tfrac{C}{2}) \\;\\xrightarrow{\\ \\text{concat}\\ }\\; (2H,\\, C) \\;\\xrightarrow{\\ \\text{conv}\\ }\\; (2H,\\, \\tfrac{C}{2})",
+      "questions": [
+        {
+          "q": "꼭 네 번 내려가야 하나? 두 번이나 여섯 번이면 안 되나?",
+          "a": [
+            "정해진 건 아니다. 내려가는 횟수는 \"bottleneck의 한 칸이 원본에서 얼마나 넓은 범위를 봐야 하는가\"가 정한다. 네 번이면 receptive field가 140픽셀이고, 한 번 더 내려가면 284픽셀이 된다. 찾으려는 게 크면 더 내려가고, 사진이 작으면 덜 내려간다.",
+            "요즘 의료 영상에서는 데이터의 사진 크기와 해상도에 맞춰 깊이를 자동으로 정하는 U-Net 변형(nnU-Net)이 표준처럼 쓰인다."
+          ]
+        },
+        {
+          "q": "bottleneck이 16×16에 1024channel이면 숫자가 26만 개다. 256×256 컬러 사진보다 많은데, 그럼 줄어든 게 아니지 않나?",
+          "a": [
+            "숫자 개수로는 맞다. bottleneck은 262,144개, 256×256 RGB 사진은 196,608개다. 다만 bottleneck의 숫자는 입력을 그대로 보관하도록 학습된 게 아니라, 넓게 보고 판단하는 데 쓰이도록 학습된 값이다.",
+            "16×16픽셀 한 칸 안에서 경계가 어디로 지나는지 같은 세부를 거기에 적어 둘 수는 있어도, 그렇게 하라고 시킨 사람은 없다. skip connection이 그 세부를 따로 건네주니까 bottleneck은 그 일을 맡을 필요가 없는 셈이다."
+          ]
+        }
       ]
     },
     "augment": {
       "question": "사진이 몇 장 없으면?",
       "paragraphs": [
         "사진을 돌리거나 휠 때 정답 마스크도 똑같이 움직인다. 사진만 돌리면 원래 파가 있던 맨국물에 정답이 남아 버린다. 밝기만 조절할 땐 마스크 위치를 바꿀 필요가 없다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "사진을 오른쪽 2칸 이동",
+            "calculation": "대파 위치 7 → 9"
+          },
+          {
+            "label": "정답 마스크에도 같은 이동",
+            "calculation": "정답 위치 7 → 9"
+          }
+        ],
+        "explanation": "사진만 움직이면 원래 있던 자리를 답으로 가르친다. 공간 변환을 짝으로 적용하고 밝기 변화처럼 마스크를 바꾸지 않을 변환은 구별한다."
+      },
+      "topic": "적은 데이터",
+      "formula": "x'(p) = x\\big(p - \\Delta(p)\\big), \\qquad y'(p) = y\\big(p - \\Delta(p)\\big), \\qquad \\Delta = \\text{smooth random displacement}",
+      "questions": [
+        {
+          "q": "일그러뜨린 사진은 결국 같은 30장에서 나온 것이다. 새로운 정보가 있기는 한가?",
+          "a": [
+            "새로운 세포는 하나도 없다. 대신 \"이만큼 일그러져도 같은 것이다\"라는 지식을 준다.",
+            "망이 30장을 외운다는 건 특정 세포의 특정 윤곽에만 맞는 가중치가 된다는 뜻이다. 매번 윤곽이 달라지면 그런 가중치로는 loss가 줄지 않는다. 일그러져도 변하지 않는 것, 그러니까 세포막의 질감과 경계의 생김새에 맞는 가중치만 loss를 줄인다. 한계도 분명하다. 30장에 한 번도 나오지 않은 종류의 세포는 여전히 모른다."
+          ]
+        }
       ]
     }
   },
@@ -67,5 +259,24 @@
     "paragraphs": [
       "서로 다른 원본이 같은 작은 지도가 될 수 있다. 줄이기 전의 고해상도 특징이 어느 쪽이었는지 알려 준다."
     ]
-  }
+  },
+  "lead": "셀 수 없이 많은 배경 픽셀 중 어느 한 칸이 대파인지 칠해 보자. 그릇 전체를 작게 보면 대파가 있다는 사실은 잘 보인다. 다시 원래 크기로 돌렸을 때 그 대파가 칸의 왼쪽에 있었는지까지 찾아야 한다.",
+  "timeline": [
+    {
+      "year": "2012",
+      "text": "픽셀마다 둘레의 patch를 오려 CNN으로 분류 (Cireşan 등)"
+    },
+    {
+      "year": "2015",
+      "text": "FCN, 사진 전체를 한 번에 넣고 줄였다가 키움"
+    },
+    {
+      "year": "2015",
+      "text": "U-Net, 대칭 구조와 모든 높이의 skip connection. 학습 사진 30장"
+    },
+    {
+      "year": "2020~",
+      "text": "diffusion 모델의 잡음 예측 망으로 다시 쓰임"
+    }
+  ]
 }

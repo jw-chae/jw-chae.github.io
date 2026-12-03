@@ -5,55 +5,310 @@
       "question": "정답이 ‘설렁탕’이라는 말 한마디보다 더 줄 수 있는 게 있을까?",
       "paragraphs": [
         "본점은 설렁탕 70%, 곰탕 29%, 비빔밥 1%라고 봤다. 신입은 2등과 3등의 차이까지 보고 두 탕이 얼마나 비슷한지 배울 수 있다. 이런 확률표가 부드러운 정답이다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "정답 이름 하나",
+            "calculation": "설렁탕 [1,0,0]"
+          },
+          {
+            "label": "teacher 분포",
+            "calculation": "[0.70,0.29,0.01]"
+          }
+        ],
+        "explanation": "틀린 메뉴 둘 중 어디가 더 닮았는지에 대한 단서가 두 번째 표에 남는다. 작은 모델은 같은 주문에서 teacher의 분포를 따라갈 수 있다."
+      },
+      "topic": "라벨과 확률",
+      "formula": "p_i = \\frac{e^{z_i}}{\\sum_j e^{z_j}}, \\qquad y = [\\,1,\\ 0,\\ 0\\,]",
+      "questions": [
+        {
+          "q": "라벨에 개의 몫을 조금 직접 적어 주면 teacher 없이도 되지 않나?",
+          "a": [
+            "실제로 그렇게 하는 방법이 있다. label smoothing이다. 정답 칸에서 조금 떼어 나머지 칸에 똑같이 나눠 주는데, 떼는 양을 0.1로 하면 세 이름에 [93.3%, 3.3%, 3.3%]가 된다. CAIT의 학습 설정에도 label smoothing 0.1이 들어 있다.",
+            "근데 개와 자동차가 똑같이 3.3%다. 사진 A든 B든 똑같다. 사람이 손으로 적는 몫은 사진마다 달라질 수 없고, 어느 틀린 이름이 더 가까운지도 모른다. teacher의 확률이 다른 건 딱 그 두 가지다. 사진마다 다르고, 틀린 이름들 사이에 순서가 있다."
+          ]
+        },
+        {
+          "q": "teacher가 틀리는 사진이면 student도 틀린 걸 배우지 않나?",
+          "a": [
+            "배운다. teacher의 확률만 베끼면 teacher의 실수까지 같이 베낀다. 그래서 Hinton 등은 라벨에 대한 loss를 작게 섞었다. student는 보통 teacher를 완벽히 따라 하지 못하는데, 그럴 때 정답 쪽으로 살짝 기우는 편이 도움이 됐다고 썼다.",
+            "그렇다고 student가 늘 teacher보다 못한 건 아니다. FitNets는 CIFAR-10에서 파라미터가 약 10.4배 적은 깊고 얇은 student가 teacher보다 나았다고 보고했다. teacher의 답은 배울 방향을 알려 줄 뿐, student의 상한을 정하지는 않는다."
+          ]
+        }
       ]
     },
     "temp": {
       "question": "본점이 너무 자신만만하면?",
       "paragraphs": [
-        "1등이 99.99%면 다른 후보들 사이의 차이가 거의 안 보인다. 로짓을 1보다 큰 온도로 나눠 소프트맥스를 취하면 순서는 유지되고 분포가 완만해진다. 덜 유력했던 메뉴들의 차이도 드러난다."
+        "1등이 99.99%면 다른 후보들 사이의 차이가 거의 안 보인다. 로짓을 1보다 큰 온도로 나눠 softmax를 취하면 순서는 유지되고 분포가 완만해진다. 덜 유력했던 메뉴들의 차이도 드러난다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "logit 차이 4, T=1",
+            "calculation": "두 메뉴의 승산비 e⁴≈54.6"
+          },
+          {
+            "label": "T=2",
+            "calculation": "승산비 e²≈7.39"
+          }
+        ],
+        "explanation": "온도를 올리면 2등과 3등의 차이도 읽기 쉬워진다. 확률을 soften한 뒤 두 모델을 같은 온도에서 비교한다."
+      },
+      "topic": "temperature",
+      "formula": "p_i(T) = \\frac{e^{z_i / T}}{\\sum_j e^{z_j / T}}, \\qquad \\frac{p_i(T)}{p_j(T)} = e^{(z_i - z_j)/T}",
+      "questions": [
+        {
+          "q": "T는 얼마로 정하나?",
+          "a": [
+            "정해진 값은 없고 실험으로 고른다. Hinton 등의 MNIST에서는 T = 20을 썼다. student가 충분히 크면 8보다 높은 T는 다 비슷했고, student를 아주 작게 줄이자 2.5에서 4 사이가 뚜렷이 나았다.",
+            "작은 student에게 중간 T가 나은 건 바로 위 의문과 이어진다. student가 teacher의 모든 걸 담을 수 없으면, 아주 작은 확률까지 맞추려다 정작 큰 몫을 놓칠 수 있다."
+          ]
+        },
+        {
+          "q": "student는 쓸 때도 높은 T로 답을 내나?",
+          "a": [
+            "아니다. 학습이 끝나면 T를 1로 되돌린다. 어차피 T는 순서를 바꾸지 않으니 1등 이름은 어느 T에서나 같고, 달라지는 건 확률의 모양, 곧 얼마나 확신하느냐뿐이다.",
+            "T는 학습할 때 정보를 옮기는 도구일 뿐 모델의 일부가 아니다. 파라미터도 계산도 늘리지 않는다."
+          ]
+        }
       ]
     },
     "loss": {
       "question": "신입은 누구 답에 맞출까?",
       "paragraphs": [
         "정답 메뉴를 맞히는 벌점과 본점 확률표에 가까워지는 벌점을 함께 쓸 수 있다. 섞는 비중에 따라 본점의 미묘한 판단을 얼마나 배울지 달라진다. 본점이 틀린 날에는 두 신호가 충돌할 수도 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "실제 메뉴 정답",
+            "calculation": "hard-label cross-entropy"
+          },
+          {
+            "label": "본점의 응답 분포",
+            "calculation": "온도 T의 soft-target 손실"
+          }
+        ],
+        "explanation": "학생이 teacher의 실수까지 복사하지 않도록 두 항의 가중치를 정한다. T² 계수는 온도에 따라 바뀌는 gradient 크기를 보정하는 데 쓰인다."
+      },
+      "topic": "student가 받는 것",
+      "formula": "L = (1-\\alpha)\\, \\mathrm{CE}\\big(y,\\ q(1)\\big) + \\alpha\\, T^2\\, \\mathrm{KL}\\big(p(T)\\ \\|\\ q(T)\\big)",
+      "questions": [
+        {
+          "q": "라벨이 없는 사진으로도 증류할 수 있나?",
+          "a": [
+            "teacher 쪽 loss에는 라벨이 안 들어가니 할 수 있다. Hinton 등도 student를 학습시키는 자료가 라벨 없는 사진으로만 되어 있어도 된다고 썼다. teacher는 아무 사진에나 확률을 내 주니까.",
+            "다만 원래 학습 자료를 쓰고 라벨 쪽 loss를 작게 더하는 편이 특히 잘 됐다고 보고했다. 라벨이 있으면 쓰고, 없으면 teacher만으로도 굴러간다."
+          ]
+        }
       ]
     },
     "feature": {
       "question": "마지막 답 말고 중간에 본 것도 가르칠까?",
       "paragraphs": [
-        "본점이 고기 단면과 국물 색을 어떤 숫자로 기록했는지 보여 준다. 신입 기록의 길이가 다르면 작은 변환층으로 맞춘 뒤 비교한다. 코사인은 방향을, L2 거리는 크기 차이까지 반영한다."
+        "본점이 고기 단면과 국물 색을 어떤 숫자로 기록했는지 보여 준다. 신입 기록의 길이가 다르면 작은 변환layer로 맞춘 뒤 비교한다. 코사인은 방향을, L2 거리는 크기 차이까지 반영한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "본점 중간 벡터 폭 4",
+            "calculation": "학생의 폭 2"
+          },
+          {
+            "label": "작은 projection 추가",
+            "calculation": "2차원 학생 표현을 4차원으로 사상"
+          }
+        ],
+        "explanation": "폭만 맞춘 뒤 같은 사진에서 중간 표현 차이를 줄인다. 서로 다른 모델의 각 좌표가 처음부터 같은 의미라는 가정은 필요하지 않다."
+      },
+      "topic": "중간 feature",
+      "formula": "L_{2} = \\| P s - t \\|^2, \\qquad \\cos(P s,\\ t) = \\frac{(P s) \\cdot t}{\\|P s\\|\\; \\|t\\|}",
+      "questions": [
+        {
+          "q": "출력만 맞추면 되지 왜 중간까지 맞추나?",
+          "a": [
+            "출력은 사진 한 장에 숫자 셋이지만 중간 feature는 수백에서 수천 개다. 같은 사진 한 장으로 student에게 줄 수 있는 게 그만큼 많다.",
+            "FitNets가 이걸 쓴 이유는 학습의 어려움이었다. teacher보다 깊고 얇은 student를 원했는데, 깊은 망은 gradient descent로 학습시키기가 어렵다. 그래서 먼저 student의 중간 layer까지만 teacher의 중간 layer를 따라 하게 학습시키고, 그다음 student 전체를 출력 증류로 학습시키는 두 단계를 썼다. 중간 feature가 student의 앞쪽 layer들에 길잡이(hint)가 되는 것이다."
+          ]
+        },
+        {
+          "q": "teacher와 student의 어느 layer끼리 짝지어야 하나?",
+          "a": [
+            "사람이 정한다. FitNets는 teacher의 한 layer를 hint로, student의 한 layer를 guided layer로 골라 짝지었다. 다음 절의 DINO-PCB는 student의 backbone과 encoder 여러 layer의 feature를 teacher의 patch 토큰에 맞췄다.",
+            "어느 layer가 좋은지에 대한 일반 규칙은 이 챕터로는 말할 수 없다. 짝이 바뀌면 student에게 요구하는 게 바뀐다는 것까지만 확실하다."
+          ]
+        }
       ]
     },
     "dinopcb": {
       "question": "선생님은 매장에 계속 있어야 할까?",
       "paragraphs": [
         "기판 결함을 다루는 DINO-PCB를 그릇 검사에 빗대자. 큰 교사가 유심히 본 국소 특징을 작은 검출기의 중간 지도와 물체를 찾는 슬롯에도 가르치는 식이다. 영업 중엔 학생 검출기만 돌린다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "훈련 시",
+            "calculation": "큰 teacher의 patch 표현을 목표로 사용"
+          },
+          {
+            "label": "영업 시",
+            "calculation": "학습한 작은 student만 실행 가능"
+          }
+        ],
+        "explanation": "비싼 특징 추출기를 따라 배우는 비용과 배포 이후의 비용을 구별한다. 정상 조각과 작은 결함을 가르는 표현이 실제로 남았는지 시험한다."
+      },
+      "topic": "DINO-PCB",
+      "questions": [
+        {
+          "q": "큰 모델을 작은 모델로 줄이지 말고 둘을 같이 쓰는 길은 없나?",
+          "a": [
+            "있다. Ding 교수가 공저자로 참여한 LScAD는 IEEE TIM 2025에 실린 산업 이상 탐지 논문인데, 방향이 정반대다. 작은 모델이 먼저 이상에 대한 초기 안내를 만들고, 그게 이미지와 글 두 가지 prompt가 되어 큰 분할 모델 SAM을 이끈다. SAM에는 색 영역과 주파수 영역 두 갈래의 adapter를 달아 산업 결함에 대한 지식을 더한다. 초록은 MVTec AD에서 image AUROC 99.6%, pixel AUROC 98.4%를 보고한다.",
+            "이건 압축이 아니다. 쓸 때 작은 모델과 SAM이 둘 다 돈다. 증류는 큰 모델을 학습 때만 쓰고, 이쪽은 작은 모델이 큰 모델을 돕는다. 초기 안내가 정확히 어떤 꼴인지는 초록에 없어서 여기서는 더 말하지 않는다."
+          ]
+        },
+        {
+          "q": "teacher를 학습 때만 쓴다면 학습은 얼마나 더 비싸지나?",
+          "a": [
+            "두 군데서 는다. 1단계에서 DINO의 마지막 블록들과 분류 head를 학습해야 하고, 2단계에서는 학습 사진을 넣을 때마다 teacher도 돌려야 한다. patch 토큰과 RoI embedding이 사진마다 다르니까. 학습 장비와 시간의 숫자는 논문 본문을 직접 확인하지 못해 여기 옮기지 않는다.",
+            "그래도 따져 보면 남는 장사다. 학습은 한 번이고 검사는 기판이 나오는 내내 계속된다. 학습을 더 무겁게 하고 쓸 때의 계산은 그대로 두는 것, 그게 증류가 하는 거래다."
+          ]
+        }
+      ],
+      "notes": [
+        "회로 기판은 AI용 GPU 수요를 따라 대량으로 만들어지고, 기판마다 끊김, 합선, 마우스바이트, 돌기, 바늘구멍 같은 결함을 찾아내야 한다. 2026년 Pattern Recognition에 실린 DINO-PCB 논문은 어려움을 이렇게 적었다. 기판 사진은 해상도가 높은데 결함은 그 안의 아주 작은 점인 경우가 많다. 사진을 줄이면 빨라지지만 결함도 같이 작아져 놓치고, 해상도를 그대로 두면 느려진다.",
+        "DINO 같은 vision foundation model의 feature는 환경과 도메인이 바뀌어도 일관되게 나온다는 장점이 있다. 다만 논문은 그 feature가 의미와 전체 구조 쪽에 치우쳐 있어서, 작고 질감이 주인 데다 종류끼리 서로 닮은 기판 결함을 가르기엔 그대로는 부족하다고 봤다. 그래서 DINOv3를 teacher로, 실시간 검출기 RT-DETR을 student로 놓고 두 단계로 학습한다. RT-DETR은 DETR 계열이라 decoder의 object query 하나가 물체 하나를 맡는다. 단계를 차례로 눌러보자."
       ]
     },
     "cait": {
       "question": "일부 기능을 덜어 낸 신입도 다시 가르칠까?",
       "paragraphs": [
         "CAIT에서는 서로 내적할 Q와 K의 대응 차원을 함께 줄이고 각 헤드의 폭도 맞춘다. 줄인 뒤에는 원래 모델의 1등 답으로 다시 연습한다. 무엇을 덜어 낼지와 덜어 낸 뒤 어떤 답을 배울지는 별개다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "일부 channel·토큰을 제거",
+            "calculation": "학생이 볼 수 있는 경로가 줄어듦"
+          },
+          {
+            "label": "같은 예시로 증류",
+            "calculation": "남은 경로가 teacher의 정보를 근사"
+          }
+        ],
+        "explanation": "빠진 재료를 새로 보관하는 과정은 아니다. 축소한 구조 안에서 손실을 줄인 뒤 정확도와 실제 지연을 함께 측정한다."
+      },
+      "topic": "CAIT",
+      "formula": "s_c = \\| M_{:,c} \\|_2, \\qquad \\mathrm{score}_c = \\tfrac{1}{2}\\big(s^{Q}_c + s^{K}_c\\big), \\qquad \\bar W = W \\bar M",
+      "questions": [
+        {
+          "q": "Q와 K는 짝으로 자르는데 V는 왜 같이 안 자르나?",
+          "a": [
+            "V의 channel은 K와 곱해지지 않는다. attention weight가 정해진 뒤 V는 그 weight로 섞여 head의 출력이 되고, 그 출력은 뒤의 W_O로 간다. V의 channel 하나와 짝을 이루는 건 W_O가 받는 칸이지 K의 channel이 아니다.",
+            "그래서 논문은 V에는 head마다 같은 수를 자르는 조건만 뒀다. Q와 K의 짝 조건은 내적 때문에 생긴 거라 V에는 필요가 없다."
+          ]
+        }
+      ],
+      "notes": [
+        "2023년 arXiv에 처음 올라온 CAIT는 ViT 하나를 두 방향에서 줄인다. 토큰과 channel이다. 토큰 쪽은 이웃한 토큰 둘을 이어 붙여 하나로 합치되, 가로로 묶는 layer와 세로로 묶는 layer를 번갈아 둬서 격자 모양을 유지한다. 논문은 이를 ATME라 부른다. 여기서는 channel 쪽, 논문이 CDCP라 부르는 부분을 보자.",
+        "점수만으로 고르면 가장 낮은 0.2와 0.35가 둘 다 head 1에서 잘린다. head 1은 폭 1, head 2는 폭 3이 되고, 폭이 다른 head들은 한 번에 나란히 계산할 수가 없다. 논문이 빠른 추론의 조건으로 든 게 이 점이다. 그래서 CAIT는 먼저 전체에서 가장 낮은 자리를 고르고, 다른 head마다 그 head 안에서 가장 낮은 자리를 하나씩 함께 자른다. head 2의 0.5가 잘리고 head 1의 0.35는 살아남는다. 점수가 더 낮은데도 말이다."
       ]
     },
     "quant": {
       "question": "계량기가 0.5g 단위만 읽는다면?",
       "paragraphs": [
         "1.2g은 가까운 눈금 1.0g으로 간다. 정수 2와 눈금 간격 0.5를 알면 1.0을 복원할 수 있다. 이게 단순한 양자화다. 표현 범위 밖에 있는 값은 끝에서 잘려 오차가 더 커진다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "눈금 0.5g, 입력 1.2g",
+            "calculation": "round(1.2/0.5)×0.5=1.0g"
+          },
+          {
+            "label": "입력 1.4g",
+            "calculation": "1.5g으로 복원"
+          }
+        ],
+        "explanation": "정수 코드 2와 3은 스케일 0.5를 알아야 실제 값을 복원할 수 있다. 범위를 벗어나면 반올림과 별도로 clipping 오차가 생긴다."
+      },
+      "topic": "숫자 하나",
+      "figures": [
+        "quant:snap"
+      ],
+      "formula": "\\text{symmetric: } \\ q = \\mathrm{round}(w / s), \\quad \\hat w = s\\, q, \\quad s = \\frac{\\max |w|}{2^{b-1} - 1}",
+      "questions": [
+        {
+          "q": "4비트는 16가지인데 왜 15가지만 쓰나?",
+          "a": [
+            "부호 있는 4비트 정수는 −8부터 7까지다. −8까지 쓰면 음수 쪽이 한 칸 더 길어져서 0을 가운데 둔 눈금이 좌우 대칭이 아니게 된다. 그래서 −7부터 7까지만 쓴다. Jacob 등도 8비트 가중치가 −128을 쓰지 않도록 범위를 살짝 고쳤다.",
+            "범위에 맞춘 asymmetric 방식은 이런 손해가 없어서 0부터 15까지 16가지를 다 쓴다. 대신 zero point Z를 따로 저장하고, 되돌릴 때마다 Z를 빼야 한다."
+          ]
+        },
+        {
+          "q": "정수끼리 곱해서 더하면 8비트를 넘지 않나?",
+          "a": [
+            "넘는다. 8비트 정수 둘의 곱은 16비트까지 가고, 그걸 수백 개 더하면 더 커진다. 그래서 더한 값은 32비트 정수로 모은다. 이걸 accumulator라 부른다. Jacob 등이 bias를 32비트 정수로 둔 것도 이 합에 바로 더하기 위해서다.",
+            "다 더한 뒤에는 두 쪽의 scale과 다음 layer의 scale로 정해지는 곱 하나를 곱해서, 다음 layer가 받을 8비트 눈금으로 다시 맞춘다. 이 단계를 requantization이라 부른다. Jacob 등은 이 곱마저 정수 곱셈과 비트 밀기로 했다. 곱셈과 덧셈은 정수로, 눈금 맞추기는 출력 칸마다 한 번이다."
+          ]
+        }
       ]
     },
     "channel": {
       "question": "육수와 후추를 같은 눈금으로 잴 수 있을까?",
       "paragraphs": [
-        "육수 2,000g까지 담는 눈금에 후추 0.3g이 묻힌다. 채널별로 눈금을 따로 잡으면 큰 수가 있는 한 채널 때문에 다른 작은 값이 통째로 0이 되는 일을 줄일 수 있다."
+        "육수 2,000g까지 담는 눈금에 후추 0.3g이 묻힌다. channel별로 눈금을 따로 잡으면 큰 수가 있는 한 channel 때문에 다른 작은 값이 통째로 0이 되는 일을 줄일 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "육수 범위 ±100",
+            "calculation": "대칭 int8 scale=100/127≈0.79"
+          },
+          {
+            "label": "후추 범위 ±1",
+            "calculation": "따로 재면 scale=1/127≈0.0079"
+          }
+        ],
+        "explanation": "공통 눈금을 쓰면 후추의 작은 변화가 같은 정수 코드에 묶인다. channel별 스케일에는 저장할 부가 정보가 더 든다."
+      },
+      "topic": "per-channel scale",
+      "formula": "\\text{per-tensor: } \\ s = \\frac{\\max_{i,j} |W_{ij}|}{2^{b-1}-1}, \\qquad \\text{per-channel: } \\ s_i = \\frac{\\max_{j} |W_{ij}|}{2^{b-1}-1}",
+      "questions": [
+        {
+          "q": "행마다가 낫다면 숫자마다 scale을 두면 더 낫지 않나?",
+          "a": [
+            "오차는 0이 된다. 근데 scale이 32비트 float이라 숫자마다 scale을 두면 저장할 게 오히려 늘어난다. 줄이려던 걸 도로 늘리는 꼴이다.",
+            "계산의 이득도 사라진다. 행마다 scale일 때는 정수끼리 다 더한 뒤 scale을 한 번 곱하면 됐는데, 숫자마다 scale이 다르면 더하기 전에 숫자마다 scale을 곱해야 하니 정수 곱셈의 장점이 없다. 그래서 그 사이로, 한 행을 몇 토막으로 나눠 토막마다 scale을 두는 group-wise quantization도 많이 쓴다. 토막이 짧을수록 정밀하고 scale이 많아진다."
+          ]
+        }
       ]
     },
     "qat": {
       "question": "영업 전날 반올림할까, 연습 때부터 반올림할까?",
       "paragraphs": [
         "PTQ는 훈련이 끝난 뒤 눈금을 정해 변환한다. QAT는 훈련 중부터 반올림의 영향을 흉내 내서 주변 숫자들이 오차에 적응할 기회를 준다. 실제 속도는 그 눈금을 빠르게 계산하는 장치가 있는지에도 달렸다."
-      ]
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "학습 뒤 반올림",
+            "calculation": "배운 값 0.49를 배포 때 처음 0으로"
+          },
+          {
+            "label": "훈련 중 fake quantization",
+            "calculation": "forward에서 같은 반올림 효과를 경험"
+          }
+        ],
+        "explanation": "반올림의 실제 미분은 거의 모든 곳에서 0이라 흔히 backward에 STE를 쓴다. 어떤 양자화 규칙을 실제 하드웨어가 쓰는지도 맞춰야 한다."
+      },
+      "topic": "PTQ와 QAT",
+      "figures": [
+        "qat:ste"
+      ],
+      "formula": "\\text{PTQ: } \\ \\hat W = s\\,\\mathrm{round}(W^{*}/s) \\quad \\text{once, after training}"
     }
   },
   "review": {
@@ -61,5 +316,42 @@
     "paragraphs": [
       "그렇다. 작은 모델이 누구의 출력을 배울지와 그 모델의 숫자를 몇 비트로 적을지는 따로 고를 수 있다."
     ]
+  },
+  "lead": "본점 맛을 따라 배우는 일, 분점의 조리 단계를 줄이는 일, 저울 눈금을 굵게 만드는 일은 각각 무엇을 바꿀까? 같은 한 그릇의 답과 중간 숫자를 기준으로 세 방법이 잃는 정보를 따져 보자.",
+  "timeline": [
+    {
+      "year": "2006",
+      "text": "Buciluǎ와 Caruana 등, 앙상블의 답을 작은 신경망 하나로 옮김"
+    },
+    {
+      "year": "2015",
+      "text": "Hinton 등의 증류, temperature로 부드럽게 한 확률을 따라 하게 함. FitNets는 중간 feature를"
+    },
+    {
+      "year": "2017",
+      "text": "Jacob 등, 8비트 정수만으로 계산하는 추론"
+    },
+    {
+      "year": "2020",
+      "text": "DeiT, teacher가 1등으로 고른 이름만 베끼는 hard distillation"
+    },
+    {
+      "year": "2023",
+      "text": "CAIT, ViT의 토큰과 channel을 함께 줄이고 원래 모델에게 다시 배움"
+    },
+    {
+      "year": "2024",
+      "text": "Quantized Prompt, 1비트로 적은 prompt가 처음 보는 이름에 더 강함"
+    },
+    {
+      "year": "2026",
+      "text": "DINO-PCB, DINO를 실시간 검출기에 증류해 기판 결함 검출"
+    }
+  ],
+  "related": {
+    "title": "이 챕터와 내 연구",
+    "text": "memory-bank 이상 탐지에는 이 챕터의 두 연산이 모두 들어갈 자리가 있다. 정상 patch 벡터 수십만 개를 그대로 쌓아 둔 memory bank는 08절의 가중치 행렬과 같은 모양이다. 벡터를 8비트로 적으면 크기가 4분의 1이 되지만 kNN 거리가 rounding error만큼 흔들린다. 결함 점수와 정상 점수가 근소하게 갈리는 patch라면 그 차이가 rounding error보다 큰지를 먼저 재야 한다. 또 DINO-PCB가 DINO의 patch 토큰을 RT-DETR의 feature에 cosine으로 맞췄듯, 얼린 DINOv2를 작은 backbone에 증류하면 feature를 뽑는 시간이 준다. 다만 student의 feature가 teacher와 cosine으로 가까워도 memory bank 안에서 이웃의 순서까지 같다는 보장은 없다. 이상 점수를 정하는 것은 그 순서다.",
+    "link": "/anomaly/",
+    "linkText": "Anomaly detection, visually →"
   }
 }

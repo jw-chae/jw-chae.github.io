@@ -284,7 +284,7 @@ export const ovEssay: Record<string, Partial<StudySection>> = {
 
 /** Every label drawn on the canvases. */
 export const ovFig = {
-  names: { cat: "고양이", siam: "샴고양이", cup: "컵", hat: "모자" },
+  names: { cat: "국밥", siam: "들깨순대국", cup: "밥그릇", hat: "종지" },
   closed: {
     paint: "칠할 이름", noRow: "행이 없다", noRowSub: "이 head는 고양이와 컵의 점수만 낸다", rowWord: "행", copied: "샴고양이 행 (베낀 것)",
     plane: "cell의 특징 I", cellA: "cell A", score: "점수", same: "16 cell 모두 고양이와 같은 점수", rows: "head의 행은 고양이와 컵 2개뿐",

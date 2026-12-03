@@ -313,7 +313,7 @@ export const tokFig = {
     next: "다음 step", reset: "처음으로", cache: "캐시", on: "켬", off: "끔",
   },
   kvsize: {
-    perToken: "토큰 하나의 K, V = 2 × layer 32개 × 4096 × 2바이트", weights: "가중치", weightsName: "GPU 메모리", cache: "KV cache", batch: "batch",
+    perToken: "토큰당 K,V · 2 × 32 layers × 폭 4096 × 2 bytes", weights: "가중치", weightsName: "GPU 메모리", cache: "KV cache", batch: "batch",
     tokens: "토큰", ratio: "캐시 / 가중치", track: "batch 크기 B", hint: "끌어서 batch를 늘려 보자", len: "sequence 길이",
     lens: { 576: "시각 토큰 576", 1536: "질문 1024 + 답 512" } as Record<number, string>,
   },

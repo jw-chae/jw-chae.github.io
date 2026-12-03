@@ -5,7 +5,7 @@
 import { useMemo, useRef, useState } from "react";
 import { COL, INK, MUTED, chip, clamp, clipTo, disc, fmt, grip, paper, plane, rgba, seg, tag, text, useFig, vec, type Bounds } from "./fig-kit";
 import { Figure } from "./fig-frame";
-import { CAT_HEAD_GRAY_16, CAT_SRC } from "./cat-grids";
+import samples from "./meal-grids.json";
 import { rnFig } from "./resnet50-essay-copy";
 import { A_IDX, B_IDX, MAP2, STAGES, W1, bottleneck, cellPixels, midMacs, numbersIn, proj } from "./resnet50-essay-math";
 import { grouped, rrect, useImg } from "./resnet50-fig-util";
@@ -31,7 +31,7 @@ function Seg({ label, options, value, set }: { label: string; options: string[];
 /* ------------------------------------------------------------------ */
 
 const KERNEL = [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]];
-const IMG = CAT_HEAD_GRAY_16;
+const IMG = samples.gray16;
 const NOUT = IMG.length - 2;
 const CONV: number[][] = Array.from({ length: NOUT }, (_, i) => Array.from({ length: NOUT }, (_, j) => {
   let s = 0;
@@ -100,7 +100,7 @@ export function FlowFig() {
   const T = rnFig.flow;
   const [sel, setSel] = useState(3);
   const cell = useRef<number[]>([0.62, 0.38]);
-  const img = useImg(CAT_SRC.square);
+  const img = useImg("/study/gukbap-table.webp");
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     const wide = w >= 620, st = STAGES[sel], H = st.H;
     const S = wide ? h - 110 : Math.min(w - 20, 250), ix = wide ? 16 : (w - S) / 2, iy = 14;

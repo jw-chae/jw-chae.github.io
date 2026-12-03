@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { useInView } from "@/components/anomaly/lib";
 import { COL, INK, MUTED, clamp, clipTo, disc, ease, fmt, grip, hbar, paper, plane, rgba, seg, tag, text, useFig, type Bounds } from "./fig-kit";
 import { Figure } from "./fig-frame";
-import { LA_RGB32 } from "./la-cat";
+import samples from "./meal-grids.json";
+const { rgb32: LA_RGB32 } = samples;
 import { useHeadImage } from "./la-draw";
 import { laFig } from "./la-essay-copy";
 import { I2, fromCols, lerpM, mul2, nearest, polar, polarDist, scoreGrid, type M, type Polar, type V } from "./la-essay-math";
@@ -281,7 +282,7 @@ export function ShadeFig() {
     const rx = wide ? w * 0.6 + 18 : 16, ry = wide ? 30 : 176, rw = w - 16 - rx;
     text(ctx, `${T.light} × ${fmt(S.c)}`, rx, ry, INK, 15, "left", 800);
     text(ctx, `${T.byDist} ${T.names[COMPARE[near]]}`, rx, ry + 26, COL.win, 13, "left", 800);
-    text(ctx, `${T.byAngle} ${T.names.eyeR}`, rx, ry + 48, MUTED, 13, "left", 700);
+    text(ctx, `${T.byAngle} ${T.names[COMPARE[nearest(A_LEN, S.c, POL, true)]]}`, rx, ry + 48, MUTED, 13, "left", 700);
     const gy = ry + 76;
     text(ctx, unitOn ? T.unitDist : T.dist, rx, gy, MUTED, 12, "left", 700);
     POL.forEach((p, i) => {

@@ -6,7 +6,8 @@
 import { useRef, useState } from "react";
 import { COL, INK, MUTED, clamp, clipTo, disc, fmt, grip, hbar, paper, plane, rgba, seg, tag, text, useFig, type Bounds } from "./fig-kit";
 import { Figure } from "./fig-frame";
-import { LA_GRAY64, LA_RGB32 } from "./la-cat";
+import samples from "./meal-grids.json";
+const { gray64: LA_GRAY64, rgb32: LA_RGB32 } = samples;
 import { CELLS32, GRAY_SHUFFLED, NO_BG, approx, pcaOf, recon, svdOf, useHeadImage } from "./la-draw";
 import { laFig } from "./la-essay-copy";
 import { mul2, spreadAt, spreadOf, svd2, svdStage, type M, type V } from "./la-essay-math";

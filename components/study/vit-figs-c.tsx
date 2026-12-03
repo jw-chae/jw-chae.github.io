@@ -44,7 +44,7 @@ export function DinoStepFig() {
   const T = vitFig.dino;
   const [k, setK] = useState(0);
   const [tau, setTau] = useState(TAU_T);
-  const img = useImg();
+  const img = useImg("/study/gukbap-table.webp");
   const D0 = studentAfter(0, TAU_T);
   const follow = useFollow([...D0.pt, ...D0.ps]);
   const { ref, props } = useFig((ctx, w, h, t, f) => {
@@ -151,7 +151,7 @@ export function CenterFig() {
   const T = vitFig.center;
   const [center, setCenter] = useState(true);
   const [tau, setTau] = useState(TAU_T);
-  const img = useImg();
+  const img = useImg("/study/gukbap-table.webp");
   const init = teacherRows(true, TAU_T).flat();
   const follow = useFollow(init);
   const { ref, props } = useFig((ctx, w, h, t, f) => {

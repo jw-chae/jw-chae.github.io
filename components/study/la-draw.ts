@@ -3,9 +3,10 @@
 
 import { useEffect, useRef } from "react";
 import { clamp, label, palette } from "@/components/anomaly/lib";
-import { CAT_SRC } from "./cat-grids";
+
 import type { Ctx } from "./kit";
-import { LA_GRAY64, LA_RGB32 } from "./la-cat";
+import samples from "./meal-grids.json";
+const { gray64: LA_GRAY64, rgb32: LA_RGB32 } = samples;
 import { allCells, isBg, keepK, matVec, pca, rowOrder, svd, truncate, YCC, type Mat, type Pca, type Svd, type Vec } from "./la-math";
 
 export const PAD = 18;
@@ -36,7 +37,7 @@ export function useHeadImage() {
   useEffect(() => {
     const img = new window.Image();
     img.onload = () => { ref.current = img; };
-    img.src = CAT_SRC.head;
+    img.src = "/study/gukbap-table.webp";
   }, []);
   return ref;
 }

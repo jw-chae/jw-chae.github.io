@@ -5,55 +5,299 @@
       "question": "지도에서 가까워야 이웃일까?",
       "paragraphs": [
         "공장과 지점을 점으로, 납품 관계를 선으로 그리자. 연결 여부를 표에 적으면 인접행렬이다. 지점 번호를 바꿔도 연결과 지점 정보를 함께 옮기면 같은 관계가 남는다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "본점과 정육점이 거래",
+            "calculation": "A[본점,정육점]=1"
+          },
+          {
+            "label": "바로 옆 카페와 거래 없음",
+            "calculation": "A[본점,카페]=0"
+          }
+        ],
+        "explanation": "지도 위 거리와 그래프에서 한 걸음인지는 별개다. 어떤 관계를 edge로 적느냐가 메시지가 갈 수 있는 길을 정한다."
+      },
+      "topic": "graph · adjacency matrix · permutation",
+      "formula": "A' = PAP^\\top, \\qquad f(PAP^\\top,\\, PX) = P\\, f(A, X)",
+      "questions": [
+        {
+          "q": "번호를 여러 가지로 섞어서 MLP를 학습시키면 되지 않나?",
+          "a": [
+            "이론상으로는 그렇다. 문제는 섞는 방법이 34!, 약 2.95 × 10³⁸가지다. 모델이 \"번호는 상관없다\"를 데이터에서 배우려면 그 엄청난 경우를 충분히 봐야 하고, 그래도 정확히 지켜진다는 보장은 없다.",
+            "게다가 MLP는 입력 크기가 고정이라 회원이 35명이 되면 다시 만들어야 한다. message passing은 같은 규칙을 node마다 되풀이하니 node 수가 몇이든 그대로 쓰고, 번호에 대한 조건은 구조 자체로 보장된다."
+          ]
+        },
+        {
+          "q": "이미지도 픽셀을 node로, 이웃 픽셀을 edge로 보면 그래프 아닌가?",
+          "a": [
+            "맞다. 격자는 아주 규칙적인 그래프다. 다만 픽셀에는 위, 아래, 왼쪽, 오른쪽이라는 방향이 있어서 CNN은 kernel의 칸마다 다른 가중치를 줄 수 있다. 일반 그래프에는 그런 방향이 없으니 이웃을 순서 없는 묶음으로 다룰 수밖에 없다.",
+            "그래서 GNN은 이웃마다 다른 가중치를 줄 수 없는 대신 어떤 모양의 연결에도 쓸 수 있다. 방향 같은 정보가 있으면 edge feature로 따로 넣어 준다."
+          ]
+        }
       ]
     },
     "mp": {
       "question": "한 번 연락하면 어디까지 알 수 있을까?",
       "paragraphs": [
-        "각 지점이 바로 연결된 곳의 보고를 모아 자기 기록을 갱신한다. 한 번 더 하면 같은 공장을 쓰는 다른 지점의 보고도 공장을 거쳐 들어온다. 한 층이 한 번의 전달이다."
+        "각 지점이 바로 연결된 곳의 보고를 모아 자기 기록을 갱신한다. 한 번 더 하면 같은 공장을 쓰는 다른 지점의 보고도 공장을 거쳐 들어온다. 한 layer가 한 번의 전달이다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "정육점 → 본점 → 분점",
+            "calculation": "한 번 전달하면 본점까지"
+          },
+          {
+            "label": "같은 규칙 두 번",
+            "calculation": "두 edge 건너 분점에 도착"
+          }
+        ],
+        "explanation": "각 단계에서 이전 단계의 보고서를 동시에 읽는다고 하자. 한 번 갱신하면서 같은 소식을 무한히 멀리 보내지는 않는다."
+      },
+      "topic": "message passing · aggregation · receptive field",
+      "formula": "m_v = \\mathrm{AGG}\\big(\\{\\, h_u : u \\in \\mathcal{N}(v) \\,\\}\\big), \\qquad h_v' = \\mathrm{UPDATE}(h_v,\\, m_v)",
+      "questions": [
+        {
+          "q": "round를 돌리는 동안 리더의 값도 변하는데, 괜찮나?",
+          "a": [
+            "변한다. Mr. Hi는 round 1에서 (1/17, 0)이 된다. 자기와 친구 16명의 평균이니까. 그래도 문제없는 건 판정이 두 증거의 비율로 정해지기 때문이다.",
+            "고전적인 label propagation은 라벨이 있는 node를 매 round 원래 값으로 되돌려 놓는다. GCN은 아예 다르게, 라벨을 입력이 아니라 loss로만 쓴다."
+          ]
+        }
       ]
     },
     "gcn": {
       "question": "거래처 백 곳인 공장 목소리만 커지면?",
       "paragraphs": [
         "보고를 전부 더하면 연결이 많은 곳의 숫자가 커진다. GCN은 보내고 받는 쪽의 연결 수로 무게를 조절한다. 일부 지점에만 정답이 있어도 연결을 따라 이웃 특징을 참고할 수 있다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "이웃 둘의 보고 2와 4",
+            "calculation": "합 6, 평균 3"
+          },
+          {
+            "label": "같은 보고서를 둘씩 복사",
+            "calculation": "합 12, 평균 3"
+          }
+        ],
+        "explanation": "GCN의 대칭 정규화는 양 끝 지점의 차수를 함께 쓴다. 단순 합에서 거래처 수만으로 값이 커지는 현상을 줄인다."
+      },
+      "topic": "GCN · normalization · semi-supervised",
+      "formula": "H^{(l+1)} = \\sigma\\big(\\hat A\\, H^{(l)} W^{(l)}\\big), \\qquad \\hat A = \\tilde D^{-1/2}\\,(A + I)\\,\\tilde D^{-1/2}",
+      "questions": [
+        {
+          "q": "학습 전에 이미 20명을 맞힌 건 우연 아닌가?",
+          "a": [
+            "숫자 20 자체는 초기값에 달린 우연이다. 하지만 학습 전 출력이 무리를 닮는 건 우연이 아니다. Â를 두 번 곱하면 비슷한 친구를 둔 회원의 값이 비슷해지고, 그 위에 무작위 W를 곱해도 \"비슷한 것끼리 비슷하다\"는 관계는 대체로 남는다.",
+            "그래프를 뺀 경우(Â = I)의 학습 전 결과는 32명 중 15명이다. 같은 무작위 가중치라도 그래프가 있어야 구조가 보인다."
+          ]
+        }
       ]
     },
     "smooth": {
       "question": "열 번, 백 번 돌리면 더 정확해질까?",
       "paragraphs": [
         "이웃과 계속 평균을 내면 처음엔 튀는 잡음이 줄어든다. 너무 오래 돌리면 유독 한 지점만 보인 차이까지 희미해진다. 연결된 점들의 표현이 비슷해지는 과도한 평활화(oversmoothing)다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "두 지점 값 [0,2]",
+            "calculation": "각자 자기와 이웃을 반반 읽음"
+          },
+          {
+            "label": "한 단계 뒤",
+            "calculation": "[1,1] → 이후에도 [1,1]"
+          }
+        ],
+        "explanation": "이 예에선 한 번 만에 지점 차이가 사라진다. 큰 그래프도 평균을 거듭하면 지점끼리 표현이 비슷해져 구별이 어려워질 수 있다."
+      },
+      "topic": "oversmoothing · Laplacian smoothing · eigenvalue",
+      "formula": "H^{(l+1)}=\\hat A H^{(l)},\\qquad \\hat A=\\tfrac12\\begin{bmatrix}1&1\\\\1&1\\end{bmatrix}",
+      "questions": [
+        {
+          "q": "W와 비선형 함수가 있으면 oversmoothing이 안 생기지 않나?",
+          "a": [
+            "W가 값을 늘리거나 돌릴 수는 있지만, Â가 node 사이의 차이를 줄이는 일은 layer마다 계속된다. 차이를 되살리려면 W가 그만큼 키워 줘야 하는데, 그러면 학습이 불안정해지기 쉽다.",
+            "Li 등은 무작위 가중치 GCN에서도 layer를 쌓으면 두 편이 섞이는 걸 보였고, Kipf와 Welling도 layer가 7개를 넘으면 residual connection 없이 학습이 어려웠다고 적었다."
+          ]
+        },
+        {
+          "q": "50.7%라는 한계값은 처음 값에 따라 달라지나?",
+          "a": [
+            "방향은 늘 u₁, 곧 √(자기 포함 친구 수)에 비례하는 꼴로 같다. 각 회원의 값이 u₁의 성분 × 공통 벡터가 되는데, 그 공통 벡터 u₁ᵀX가 처음 값에서 나온다.",
+            "여기서는 처음 값이 두 리더에게만 있어서 공통 벡터가 (u₁의 1번 성분, u₁의 34번 성분)이 됐고, John A.의 몫이 √18 / (√17 + √18)이 됐다. 다른 회원에게 증거를 줬다면 그 회원들의 친구 수로 정해진다."
+          ]
+        }
       ]
     },
     "gat": {
       "question": "모든 납품처의 말을 똑같이 들을까?",
       "paragraphs": [
-        "육수 맛을 볼 때 공장과 냅킨 업체의 보고에 다른 무게를 줄 수 있다. GAT는 나와 연결된 이웃마다 점수를 배우고 그 이웃 안에서만 소프트맥스로 몫을 나눈다."
+        "육수 맛을 볼 때 공장과 냅킨 업체의 보고에 다른 무게를 줄 수 있다. GAT는 나와 연결된 이웃마다 점수를 배우고 그 이웃 안에서만 softmax로 몫을 나눈다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "보고값 [2,8], 같은 비중",
+            "calculation": "0.5×2+0.5×8=5"
+          },
+          {
+            "label": "품질 관련 납품처에 더 높은 비중",
+            "calculation": "0.1×2+0.9×8=7.4"
+          }
+        ],
+        "explanation": "연결 자체는 그대로다. 어느 이웃을 얼마나 읽을지가 현재 지점과 이웃의 특징에서 나온 점수에 따라 달라진다."
+      },
+      "topic": "GAT · attention · masked softmax",
+      "formula": "e_{ij} = \\mathrm{LeakyReLU}\\big(a^\\top [\\, W h_i \\,\\Vert\\, W h_j \\,]\\big), \\qquad \\alpha_{ij} = \\frac{\\exp(e_{ij})}{\\sum_{k \\in \\mathcal{N}(i) \\cup \\{i\\}} \\exp(e_{ik})}, \\qquad h_i' = \\sigma\\Big(\\sum_{j \\in \\mathcal{N}(i) \\cup \\{i\\}} \\alpha_{ij}\\, W h_j\\Big)",
+      "questions": [
+        {
+          "q": "attention이 더 유연하다면서 왜 클럽에서는 결과가 더 흔들리나?",
+          "a": [
+            "배울 게 늘었는데 정답은 두 개뿐이라서다. GCN은 무게가 그래프로 정해져 있어 W만 배우면 되고, GAT는 무게까지 데이터에서 찾아야 한다. 라벨이 적으면 그 무게가 우연한 방향으로 정해지기 쉽다.",
+            "논문이 Cora에서 dropout 0.6을 입력과 attention 무게 양쪽에 건 것도 이런 과적합을 막으려는 것이다. 클럽에서는 일부러 그런 장치를 빼서 attention이 배운 잣대가 그대로 보이게 했다."
+          ]
+        },
+        {
+          "q": "head를 여러 개 두면 static attention 문제가 사라지나?",
+          "a": [
+            "head마다 다른 잣대를 가지니 여러 기준을 섞을 수는 있다. 하지만 head 하나하나는 여전히 듣는 사람과 상관없이 같은 순서로 친구를 줄 세운다.",
+            "GATv2는 이 순서가 듣는 사람에 따라 바뀌도록 LeakyReLU를 a와의 내적 앞으로 옮겼다. 그러면 z_i와 z_j가 비선형 함수 안에서 섞여 두 항으로 나뉘지 않는다."
+          ]
+        }
       ]
     },
     "wl": {
       "question": "평균 보고가 똑같으면 사정도 같을까?",
       "paragraphs": [
         "10그릇 파는 가게 하나와 10그릇씩 파는 가게 셋은 평균이 같다. 합은 10과 30으로 구별한다. GIN은 이웃의 반복 횟수까지 살릴 수 있게 합을 쓴다. 그래도 매번 똑같은 이웃 기록을 받는 구조끼리는 구별이 어렵다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "두 납품처 [1,3]",
+            "calculation": "평균 2"
+          },
+          {
+            "label": "한 납품처 [2]",
+            "calculation": "평균 2"
+          }
+        ],
+        "explanation": "평균 하나만 받으면 몇 곳이 공급했는지 사라진다. WL 비교는 이웃 색의 중복 수까지 구별한다. 모든 GNN이 그만큼 구별하는 것은 아니다."
+      },
+      "topic": "WL test · GIN · expressivity",
+      "figures": [
+        "wl:multiset"
+      ],
+      "formula": "c_v^{(t+1)} = \\mathrm{hash}\\big(c_v^{(t)},\\ \\{\\!\\{ c_u^{(t)} : u \\in \\mathcal{N}(v) \\}\\!\\}\\big), \\qquad h_v^{(k)} = \\mathrm{MLP}^{(k)}\\Big((1 + \\epsilon^{(k)})\\, h_v^{(k-1)} + \\sum_{u \\in \\mathcal{N}(v)} h_u^{(k-1)}\\Big)",
+      "questions": [
+        {
+          "q": "WL이 못 가르는 그래프가 실제로 문제가 되나?",
+          "a": [
+            "분자에서는 종종 문제가 된다. decalin과 bicyclopentyl처럼 고리 크기만 다른 분자는 성질이 다른데 message passing만으로는 같은 값을 받는다. 고리 크기처럼 WL이 못 보는 구조가 화학에서는 중요하다.",
+            "그래서 node에 고리 정보나 무작위 ID를 덧붙이거나, node 쌍 단위로 색을 다듬는 더 강한 WL을 흉내 내는 모델들이 나왔다."
+          ]
+        },
+        {
+          "q": "GIN이 WL만큼 가른다면, GIN이 늘 가장 좋은 모델인가?",
+          "a": [
+            "아니다. 정리는 서로 다른 그래프를 다르게 적을 수 있다는 표현력에 대한 것이지, 적은 데이터에서 잘 일반화한다는 보장이 아니다. 차이를 적을 수 있는 것과 그 차이가 답에 중요한지를 배우는 것은 다른 문제다.",
+            "Xu 등도 node feature가 다양한 node 분류에서는 mean이 잘 통할 수 있다고 적었다."
+          ]
+        }
+      ],
+      "notes": [
+        "그래서 Xu 등이 내놓은 GIN(Graph Isomorphism Network)은 sum으로 모으고 그 결과를 MLP에 통과시킨다. 자기 값에는 (1 + ε)을 곱해 이웃과 섞여도 자기를 알아보게 한다. 이론상 WL만큼 가르는 GNN이다. GCN의 정규화된 평균이나 GraphSAGE의 mean, max는 이 기준으로는 한 수 아래다. 그렇다고 늘 sum이 나은 건 아니다. 논문도 node feature가 다양해서 잘 겹치지 않으면 mean이 sum만큼 가를 수 있고, node 분류에서 mean이 잘 통하는 게 그래서일 거라고 적었다."
       ]
     },
     "scale": {
       "question": "전국 거래처를 매번 다 불러야 할까?",
       "paragraphs": [
         "GraphSAGE는 이웃을 일부 뽑아 모으는 규칙을 배운다. 새 분점도 자기 정보와 주변 보고가 있으면 표현을 만들 수 있다. 회사 전체를 평가할 때는 지점별 출력을 다시 합치거나 평균 낸다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "지점당 이웃 5곳, 세 단계",
+            "calculation": "최대 5³=125개 경로 끝"
+          },
+          {
+            "label": "각 단계 두 곳만 뽑기",
+            "calculation": "2³=8개 경로 끝"
+          }
+        ],
+        "explanation": "같은 지점에 도착하는 경로도 있어 고유 지점 수와 경로 수는 다르다. sampling은 비용을 줄이지만 빠진 납품처의 신호도 놓칠 수 있다."
+      },
+      "topic": "GraphSAGE · neighbour sampling · readout",
+      "formula": "h_v^{(k)} = \\sigma\\Big(W^{(k)} \\big[\\, h_v^{(k-1)} \\,\\Vert\\, \\mathrm{AGG}\\{ h_u^{(k-1)} : u \\in \\mathcal{S}_k(v) \\} \\big]\\Big), \\qquad h_G = \\mathrm{READOUT}\\{ h_v^{(K)} : v \\in G \\}",
+      "questions": [
+        {
+          "q": "이웃을 뽑으면 매번 답이 다른데, 학습이 되나?",
+          "a": [
+            "된다. 매번 다른 이웃을 보니 특정 이웃에 기대지 않게 되는, dropout 비슷한 효과도 있다. 평균적으로는 전체 이웃을 쓴 값 쪽으로 학습된다.",
+            "쓸 때는 S를 키우거나 여러 번 뽑아 평균 내서 흔들림을 줄인다. 논문은 이웃을 크게 뽑을수록 성능 향상이 점점 줄어든다고 보고했다."
+          ]
+        }
       ]
     },
     "tf": {
       "question": "모든 지점이 서로 보고서를 읽으면?",
       "paragraphs": [
-        "모든 쌍을 연결하고 관심도를 배운다고 보면 전체 어텐션과 닮았다. 실제 납품 관계가 중요하면 연결 거리나 구조를 따로 알려 줘야 한다. 지점 수가 늘면 읽을 쌍도 빠르게 늘어난다."
-      ]
+        "모든 쌍을 연결하고 관심도를 배운다고 보면 전체 attention과 닮았다. 실제 납품 관계가 중요하면 연결 거리나 구조를 따로 알려 줘야 한다. 지점 수가 늘면 읽을 쌍도 빠르게 늘어난다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "지점 10곳 전체를 연결",
+            "calculation": "자기 포함 10²=100쌍"
+          },
+          {
+            "label": "해당 거래처만 읽음",
+            "calculation": "방향 있는 edge와 자기 연결만 계산"
+          }
+        ],
+        "explanation": "완전 연결은 멀리 있는 정보를 한 번에 전달한다. 원래 거래 구조가 중요하면 위치나 거리 정보를 따로 알려 줄 필요가 있다."
+      },
+      "topic": "Transformer · complete graph · positional encoding",
+      "formula": "h_i' = \\sum_{j=1}^{n} \\mathrm{softmax}_j\\Big(\\frac{q_i^\\top k_j}{\\sqrt d}\\Big)\\, v_j, \\qquad x_i \\leftarrow x_i + p_i"
     }
   },
   "review": {
-    "question": "두 지점이 서로 직접 연결되지 않았어도 두 층 뒤에 영향을 주고받을 수 있나?",
+    "question": "두 지점이 서로 직접 연결되지 않았어도 두 layer 뒤에 영향을 주고받을 수 있나?",
     "paragraphs": [
       "둘 사이에 공통 공장처럼 두 번의 전달로 닿는 길이 있으면 가능하다. 전달 방향도 맞아야 한다."
     ]
-  }
+  },
+  "lead": "정육점에서 문제가 생겼을 때 가장 가까운 식당이 가장 먼저 영향을 받는다는 보장은 없다. 누가 실제로 납품을 받았는지 선으로 잇고, 한 번의 연락이 갈 수 있는 곳부터 표시해 보자.",
+  "timeline": [
+    {
+      "year": "1968",
+      "text": "Weisfeiler와 Lehman, 이웃의 색으로 색을 다듬는 colour refinement (WL test)"
+    },
+    {
+      "year": "1977",
+      "text": "Zachary, 가라테 클럽 34명의 친구 관계와 클럽이 쪼개진 기록"
+    },
+    {
+      "year": "2009",
+      "text": "Scarselli 등, 이웃의 state로 자기 state를 고치는 GNN 모델"
+    },
+    {
+      "year": "2017",
+      "text": "Kipf와 Welling의 GCN. Gilmer 등의 message passing 틀. Hamilton 등의 GraphSAGE"
+    },
+    {
+      "year": "2018",
+      "text": "Veličković 등의 GAT. Li, Han, Wu가 GCN을 Laplacian smoothing으로 읽고 oversmoothing을 짚음"
+    },
+    {
+      "year": "2019",
+      "text": "Xu 등, GNN은 WL보다 더 잘 가를 수 없음을 보이고 GIN을 제안"
+    }
+  ]
 }

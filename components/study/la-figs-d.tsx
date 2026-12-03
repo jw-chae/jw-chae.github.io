@@ -6,7 +6,8 @@
 import { useRef, useState } from "react";
 import { COL, INK, MUTED, clamp, clipTo, disc, fmt, grip, hbar, paper, plane, rgba, seg, tag, text, useFig, type Bounds } from "./fig-kit";
 import { Figure } from "./fig-frame";
-import { LA_RGB32 } from "./la-cat";
+import samples from "./meal-grids.json";
+const { rgb32: LA_RGB32 } = samples;
 import { laFig } from "./la-essay-copy";
 import { EYE_COL, blitMap, liveMap, mapSlot, rgbCss, signedRgb } from "./la-figkit";
 import { CELLS, YCC, dot, svd } from "./la-math";

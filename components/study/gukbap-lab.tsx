@@ -93,10 +93,21 @@ function Slider({ id, experiment }: { id: string; experiment: Experiment }) {
   return (
     <div className="st-lab">
       <h3>{title}</h3>
+      {id === "lab-02-bayes" && <BayesGrid mildRed={value}/>}
       <label htmlFor={id}>{label} <b>{value}</b></label>
       <input type="range" id={id} min={min} max={max} step={step} value={value}
         onChange={(e) => setValue(e.currentTarget.valueAsNumber)} />
       <output htmlFor={id}>{result(value)}</output>
     </div>
   );
+}
+
+function BayesGrid({mildRed}:{mildRed:number}) {
+  return <figure className="meal-bayes"><svg viewBox="0 0 200 85" role="img" aria-label={`매운 국밥 10개 중 8개, 순한 국밥 90개 중 ${mildRed}개가 빨갛다`}>
+    {Array.from({length:100},(_,i)=>{
+      const spicy=i<10, red=spicy?i<8:i-10<mildRed, col=i%20,row=Math.floor(i/20);
+      return <g key={i} transform={`translate(${10*col+1} ${16*row+1})`}><path d="M0 5h8q-1 5-4 5T0 5Z" fill={red?"#a54026":"#f1e9d8"} stroke="#715a46" strokeWidth=".65"/>
+        {spicy&&<circle cx="4" cy="3" r="1.6" fill="#442b1e"/>}</g>;
+    })}
+  </svg><figcaption>한 그릇씩 모두 100개다. 점은 매운맛, 색은 국물이 빨간지를 표시한다. 빨간 그릇만 추려 그중 점이 찍힌 것을 세어 보자.</figcaption></figure>;
 }

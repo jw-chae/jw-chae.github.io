@@ -1,7 +1,7 @@
 /** Every word drawn on the generalization chapter's canvases and controls. */
 export const boundFig = {
-  cat: "고양이",
-  dog: "개",
+  cat: "순한맛",
+  dog: "매운맛",
   gapLine: {
     hint: "끝점을 끌어 선을 옮겨 보자",
     train: "훈련 오차",
@@ -10,7 +10,7 @@ export const boundFig = {
     wrong: "틀린 훈련 점",
     btn: ["처음 선", "ERM", "진짜 최선의 선"],
     show: "선",
-    catSide: "고양이라고 답하는 쪽",
+    catSide: "순한맛이라고 답하는 쪽",
     note: "진짜 오차는 분포를 아는 우리만 계산할 수 있다",
   },
   gapRedraw: {

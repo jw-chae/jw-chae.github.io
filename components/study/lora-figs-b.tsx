@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { INK, MUTED, clamp, fmt, grip, rgba, seg, tag, text, useFig } from "./fig-kit";
 import type { Ctx } from "./kit";
 import { Figure } from "./fig-frame";
-import { CAT_GRAY_32 } from "./cat-grids";
+import meal from "./meal-grids.json";
 import { loraFig } from "./lora-essay-copy";
 import {
   B3_NOISY, TARGET_S, TASK_Y3, TIMES9, W3, X3, bestError, inkOf, layer, loraShare, matVec, noiseLike, outer, residual, stepsBelow, svd, trainLora, trainSide,
@@ -22,7 +22,7 @@ const perc = (v: number) => (v < 0.0005 ? "0%" : `${(v * 100).toFixed(v < 0.1 ? 
 /* ------------------------------------------------------------------ */
 
 type Key = "times" | "cat" | "noise";
-const CAT = inkOf(CAT_GRAY_32);
+const CAT = inkOf(meal.rgb32.map(row => row.map(([r,g,b]) => .299*r + .587*g + .114*b)));
 const MATS: Record<Key, Mat> = { times: TIMES9, cat: CAT, noise: noiseLike(CAT) };
 const SVDS: Record<Key, Svd> = { times: svd(MATS.times), cat: svd(MATS.cat), noise: svd(MATS.noise) };
 const KEYS: Key[] = ["times", "cat", "noise"];

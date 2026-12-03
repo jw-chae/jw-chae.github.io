@@ -5,54 +5,343 @@
       "question": "어느 손님에게 받은 점수일까?",
       "paragraphs": [
         "훈련 오차는 레시피를 고를 때 참고한 손님들의 불만 비율이다. 진짜 알고 싶은 건 같은 시장에서 새로 올 손님들의 평균 불만 비율이다. 둘의 차이가 일반화 격차다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "단골 100명",
+            "calculation": "훈련 2/100=2%"
+          },
+          {
+            "label": "새 손님 100명",
+            "calculation": "시험 12/100=12%"
+          }
+        ],
+        "explanation": "둘의 관측 차이는 10%p다. 독립 시험 손님 100명도 유한 표본이라 다음 백 명의 결과는 달라질 수 있다."
+      },
+      "topic": "훈련 오차 · 진짜 오차",
+      "figures": [
+        "gap:line",
+        "gap:redraw"
+      ],
+      "formula": "R(h) = \\Pr_{(x,y)\\sim \\mathcal{D}}\\big[h(x) \\neq y\\big], \\qquad \\hat R_S(h) = \\frac{1}{n}\\sum_{i=1}^{n} \\mathbb{1}\\big[h(x_i) \\neq y_i\\big]",
+      "questions": [
+        {
+          "q": "훈련 오차가 진짜 오차보다 높게 나오는 경우도 있나?",
+          "a": [
+            "있다. 200번 뽑은 세트 가운데 4개는 대각선 위에 있지 않다. 훈련 세트에 마침 어려운 점, 곧 상대 클래스 쪽 깊숙이 들어간 점이 많이 뽑히면 그렇게 된다.",
+            "다만 ERM으로 고른 직선은 그런 일이 드물다. 훈련 오차가 낮은 쪽으로 골랐으니 평균적으로 낙관적일 수밖에 없다."
+          ]
+        }
       ]
     },
     "hoeffding": {
       "question": "한 레시피를 미리 정하고 시식시키면?",
       "paragraphs": [
         "독립적으로 뽑은 손님에게 좋다, 싫다를 묻는다. Hoeffding 부등식은 표본 평균이 실제 평균에서 크게 벗어날 확률에 상한을 준다. 같은 신뢰도에서 오차 폭을 절반으로 줄이려면 대략 네 배를 불러야 한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "독립 손님 100명",
+            "calculation": "2 exp(−2×100×0.1²)≈0.271"
+          },
+          {
+            "label": "독립 손님 400명",
+            "calculation": "2 exp(−8)≈0.00067"
+          }
+        ],
+        "explanation": "미리 고정한 레시피의 0/1 평가가 진짜 평균에서 0.1 이상 벗어날 양측 확률의 상한이다. 표본을 네 배 모아도 지수 안의 오차 폭은 제곱으로 들어간다."
+      },
+      "topic": "Hoeffding · 미리 정한 직선 하나",
+      "figures": [
+        "hoeffding:draw",
+        "hoeffding:rate"
+      ],
+      "formula": "\\Pr_S\\Big[\\,\\big|\\hat R_S(h) - R(h)\\big| > \\varepsilon\\,\\Big] \\le 2\\exp(-2n\\varepsilon^2)",
+      "questions": [
+        {
+          "q": "δ를 아예 0으로 하면 안 되나?",
+          "a": [
+            "그러면 ε이 무한대가 된다. 점이 유한하면 아주 드물게 엄청나게 운 나쁜 세트가 나올 수 있고, 그 가능성을 0으로 만들 방법은 없다.",
+            "대신 δ는 ln 안에 들어가니 아주 작게 잡아도 점이 별로 더 들지 않는다. δ = 0.001도 0.05에 비해 필요한 점이 두 배 남짓이다."
+          ]
+        },
+        {
+          "q": "점들이 서로 독립이 아니면?",
+          "a": [
+            "Hoeffding은 독립을 가정한다. 같은 사람의 사진 여러 장, 같은 영상의 연속 프레임처럼 묶인 데이터라면 실제 정보량이 n보다 작아서 범위가 좁게, 곧 틀리게 나온다.",
+            "그래서 test set을 나눌 때 같은 출처의 데이터는 한쪽으로 몰아 넣는다."
+          ]
+        }
       ]
     },
     "union": {
       "question": "같은 백 명으로 천 가지 중 1등을 고르면?",
       "paragraphs": [
         "실력이 같아도 우연히 그 손님들 취향에 맞는 레시피가 나온다. 후보마다 크게 빗나갈 확률을 더하면 하나라도 빗나갈 확률의 상한이 된다. 후보를 많이 비교할수록 한 후보만 검증했을 때의 보장을 쓰기 어려워진다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "레시피 한 장",
+            "calculation": "실패확률 ≤0.001"
+          },
+          {
+            "label": "레시피 스무 장",
+            "calculation": "어느 하나라도 실패할 확률 ≤0.020"
+          }
+        ],
+        "explanation": "같은 시식표에서 우승자를 골라도 약속을 지키려면 후보 전체가 동시에 괜찮아야 한다. 합집합 상한에는 후보 사이의 독립이 필요하지 않다."
+      },
+      "topic": "union bound · 고르기의 대가",
+      "figures": [
+        "union:pick",
+        "union:price"
+      ],
+      "formula": "\\Pr_S\\Big[\\,\\exists h\\in\\mathcal H:\\ |\\hat R_S(h)-R(h)|>\\varepsilon\\Big] \\le \\sum_{h\\in\\mathcal H}\\Pr_S\\big[|\\hat R_S(h)-R(h)|>\\varepsilon\\big] \\le 2|\\mathcal H|\\,e^{-2n\\varepsilon^2}",
+      "questions": [
+        {
+          "q": "validation set으로 하이퍼파라미터를 고르는 것도 이 함정인가?",
+          "a": [
+            "그렇다. 후보 k개 가운데 validation에서 가장 좋은 걸 고르면 그 validation 숫자는 낙관적이다.",
+            "다행히 후보 수는 ln으로 들어가니 수십 개 정도면 범위가 별로 넓어지지 않는다. 그래도 마지막에 보고하는 숫자는 고를 때 한 번도 쓰지 않은 test set에서 재야 한다."
+          ]
+        },
+        {
+          "q": "PAC의 'probably'와 'approximately'는 각각 무엇인가?",
+          "a": [
+            "approximately는 오차가 ε 안이라는 것, probably는 그게 확률 1 − δ 이상으로 성립한다는 것이다.",
+            "표본이 유한하면 둘 다 0으로 만들 수 없다. 둘을 정해 두고 필요한 n을 묻는 게 PAC의 틀이다."
+          ]
+        }
       ]
     },
     "vc": {
       "question": "규칙이 얼마나 제멋대로 답할 수 있을까?",
       "paragraphs": [
         "고객 세 명에게 ‘맵게, 순하게’를 붙이는 방법은 여덟 가지다. 어떤 배치의 세 명에 대해 여덟 가지를 모두 표현할 수 있다면 VC 차원은 적어도 3이다. 이렇게 모든 답을 표현할 수 있는 최대 인원으로 규칙의 표현력을 잰다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "세 손님의 이진 취향",
+            "calculation": "2³=8가지 표"
+          },
+          {
+            "label": "네 손님의 이진 취향",
+            "calculation": "2⁴=16가지 표"
+          }
+        ],
+        "explanation": "평면에서 일직선 위에 있지 않은 세 점은 직선 하나로 여덟 표를 모두 맞힐 수 있다. 사각형 꼭짓점에서 대각선끼리 같은 취향인 표를 직접 갈라 보면 넷에서 막힌다."
+      },
+      "topic": "shattering · VC dimension",
+      "figures": [
+        "vc:shatter",
+        "vc:growth"
+      ],
+      "formula": "\\Pi_{\\mathcal H}(n) = \\max_{x_1,\\dots,x_n}\\big|\\{(h(x_1),\\dots,h(x_n)) : h\\in\\mathcal H\\}\\big|, \\qquad \\Pi_{\\mathcal H}(n) \\le \\Big(\\frac{en}{d}\\Big)^{d}\\ \\ (n > d+1)",
+      "questions": [
+        {
+          "q": "VC dimension은 파라미터 수와 같은가?",
+          "a": [
+            "평면의 직선은 파라미터 3개에 VC dimension 3이라 같아 보이지만 일반적으로는 다르다. sin(ωx)의 부호처럼 파라미터 하나짜리인데 VC dimension이 무한대인 class도 있다.",
+            "ReLU 망은 파라미터 수 W와 layer 수 L에 대해 대략 L·W·log W 꼴의 상한이 알려져 있다. Dziugaite와 Roy가 비교에 쓴 상한도 이 꼴이다."
+          ]
+        }
       ]
     },
     "rademacher": {
       "question": "취향표를 동전으로 만들어도 맞힐까?",
       "paragraphs": [
         "실제 손님 명단은 두고 선호 표시만 무작위로 바꾼다. 매번 새 규칙을 골라 이 엉터리 표와도 잘 맞출 수 있는지 재는 게 Rademacher 복잡도의 아이디어다. 손님들이 실제로 어떻게 분포했는지도 반영된다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "동전 취향 [+,+,−,−]",
+            "calculation": "항상 +라 예측 → 일치도 평균 0"
+          },
+          {
+            "label": "네 명을 전부 외움",
+            "calculation": "부호 곱 평균 (1+1+1+1)/4=1"
+          }
+        ],
+        "explanation": "무작위 부호를 새로 뽑을 때마다 가장 잘 맞는 후보를 고른다. 이렇게 아무 의미 없는 손님표까지 따라가는 능력이 크면 복잡도 항도 커진다."
+      },
+      "topic": "Rademacher complexity",
+      "figures": [
+        "rademacher:signs",
+        "rademacher:curve"
+      ],
+      "formula": "\\widehat{\\mathrm{Rad}}_S(\\mathcal H) = \\mathbb E_{\\sigma}\\Big[\\sup_{h\\in\\mathcal H}\\frac1n\\sum_{i=1}^n \\sigma_i h(x_i)\\Big], \\qquad \\mathrm{Rad}_n(\\mathcal H) = \\mathbb E_S\\big[\\widehat{\\mathrm{Rad}}_S(\\mathcal H)\\big]",
+      "questions": [
+        {
+          "q": "Rademacher complexity를 계산하는 데 라벨이 필요 없나?",
+          "a": [
+            "필요 없다. 점 x만 있으면 부호를 뽑아 계산한다. 그래서 가진 데이터에 맞춘 값이면서도 라벨을 보고 고른 값은 아니다.",
+            "다만 sup, 곧 부호와 가장 잘 맞는 분류기를 찾는 일이 일반적으로는 어렵다. 직선은 다 훑을 수 있었지만 딥넷은 그렇지 않다."
+          ]
+        },
+        {
+          "q": "실제 딥넷의 Rademacher complexity는 얼마인가?",
+          "a": [
+            "정확히 계산하기는 어렵다. 그런데 Zhang 등의 무작위 라벨 실험이 사실상 그 계산이다. 무작위 라벨을 다 맞혔으니 sup이 1에 가깝다는 뜻이고, 논문도 그렇게 해석했다."
+          ]
+        }
       ]
     },
     "ucurve": {
       "question": "한 가지 맛으로 통일할까, 손님마다 다르게 할까?",
       "paragraphs": [
         "모두 같은 맛이면 매운맛 단골을 계속 놓친다. 반대로 손님마다 규칙을 만들면 어제 누가 왔느냐에 따라 내일 메뉴가 요동친다. 앞은 편향, 뒤는 분산이 커지는 상황이다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "모두 같은 맛으로 예측",
+            "calculation": "다른 손님표에도 답이 비슷함"
+          },
+          {
+            "label": "손님마다 레시피 저장",
+            "calculation": "표본이 바뀌면 새 손님의 답도 크게 변함"
+          }
+        ],
+        "explanation": "참값에서 평균 예측이 얼마나 빗나가는지와 표본마다 얼마나 흔들리는지를 따로 재자. 제곱오차에서는 이 둘과 관측 잡음이 합쳐진다."
+      },
+      "topic": "bias · variance",
+      "figures": [
+        "ucurve:degree",
+        "ucurve:biasvar"
+      ],
+      "formula": "\\mathbb E\\big[(\\hat f(x) - y)^2\\big] = \\underbrace{\\big(\\mathbb E[\\hat f(x)] - f(x)\\big)^2}_{\\text{bias}^2} + \\underbrace{\\mathbb E\\big[(\\hat f(x) - \\mathbb E[\\hat f(x)])^2\\big]}_{\\text{variance}} + \\underbrace{\\sigma^2}_{\\text{noise}}",
+      "questions": [
+        {
+          "q": "bias-variance 분해는 분류에도 있나?",
+          "a": [
+            "제곱 오차처럼 세 항이 깔끔하게 더해지지는 않는다. 0/1 오차에 대해서도 여러 정의가 제안되었지만 합으로 딱 떨어지지 않는다.",
+            "그래도 '평균적으로 비켜남'과 '세트마다 흔들림'이라는 두 가지 실패는 분류에서도 그대로 보인다."
+          ]
+        }
       ]
     },
     "deep": {
       "question": "외울 수 있는 모델은 꼭 새 손님에게 약할까?",
       "paragraphs": [
         "가짜 취향까지 통째로 외울 수 있는 모델도 진짜 자료로 배우면 잘 맞힐 수 있다. 어떤 실험에선 훈련 오차가 0이 될 즈음 새 손님 오차가 치솟았다가 모델을 더 키우면 다시 내려간다. 이 모양이 이중 하강이다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "두 가중치의 합만 2",
+            "calculation": "[1,1] → 제곱합 2"
+          },
+          {
+            "label": "같은 훈련 답",
+            "calculation": "[3,−1] → 제곱합 10"
+          }
+        ],
+        "explanation": "두 해 모두 시험 전표를 외웠다. 같은 오차여도 어떤 해를 학습 과정이 고르는지에 따라 새 입력의 예측은 달라질 수 있다."
+      },
+      "topic": "random labels · double descent",
+      "figures": [
+        "deep:memo",
+        "deep:curve",
+        "deep:norm"
+      ],
+      "formula": "\\hat a = \\arg\\min_{a}\\ \\|a\\|_2 \\ \\ \\text{s.t.}\\ \\ \\Phi a = y\\ \\ (p > n), \\qquad \\hat a = \\Phi^{+} y",
+      "questions": [
+        {
+          "q": "weight decay나 data augmentation을 켜면 무작위 라벨을 못 외우지 않나?",
+          "a": [
+            "Zhang 등은 정규화를 켜도 대부분의 모델이 무작위 라벨을 거의 다 외웠다고 보고했다. AlexNet은 weight decay를 켜자 수렴하지 못했다.",
+            "그래서 그들은 명시적인 정규화가 일반화를 돕기는 하지만 필요조건도 충분조건도 아니라고 결론지었다."
+          ]
+        },
+        {
+          "q": "실제 딥넷에서도 double descent의 봉우리가 크게 보이나?",
+          "a": [
+            "Nakkiran 등은 훈련 라벨에 잡음이 있을 때 가장 뚜렷하다고 했다. 잡음이 없으면 봉우리가 작거나 안 보이는 경우도 있지만, 잡음 없이도 봉우리가 나타나는 현실적인 설정을 몇 가지 함께 보였다."
+          ]
+        }
       ]
     },
     "beyond": {
       "question": "같은 만점 레시피 둘 중 어느 쪽이 믿을 만할까?",
       "paragraphs": [
         "후추 한 꼬집에 합격이 뒤집히는 그릇과 여유 있게 통과하는 그릇을 구분하는 게 마진 관점이다. PAC-Bayes는 미리 둔 기준 분포에서 얼마나 멀어졌고, 여러 레시피를 뽑아 써도 성적이 좋은지 함께 본다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "계량 오차 0.1",
+            "calculation": "경계까지 거리 0.5"
+          },
+          {
+            "label": "같은 정답",
+            "calculation": "경계까지 거리 0.01"
+          }
+        ],
+        "explanation": "훈련 정답 개수만 보면 동점이다. 작은 측정 오차가 판정을 뒤집을 수 있는 둘째 레시피를 margin이 구별한다."
+      },
+      "topic": "margin · PAC-Bayes",
+      "figures": [
+        "beyond:margin",
+        "beyond:pacbayes"
+      ],
+      "formula": "\\text{w.p. } \\ge 1-\\delta,\\ \\forall w,\\ \\|w\\|=1:\\quad R(w) \\le \\hat R_{\\gamma}(w) + \\frac{2\\rho}{\\gamma\\sqrt n} + \\sqrt{\\frac{2\\ln(2/\\delta)}{n}}",
+      "questions": [
+        {
+          "q": "margin bound는 훈련 오차 대신 R̂_γ를 쓰는데 괜찮은가?",
+          "a": [
+            "띠 안의 점까지 틀린 것으로 세니 bound가 커지는 쪽이라 안전하다. 넉넉한 margin을 주장하려면 그만큼 많은 점이 띠 밖에 있어야 한다는 뜻이다."
+          ]
+        },
+        {
+          "q": "PAC-Bayes는 Q에서 뽑은 분류기에 대한 보장인데, 실제로 쓰는 하나의 망에는?",
+          "a": [
+            "직접은 아니다. Dziugaite와 Roy의 bound도 가중치에 잡음을 섞은 stochastic network의 오차를 보장한다.",
+            "결정론적인 망 하나로 옮기려면 margin과 엮는 등 단계가 더 필요하다."
+          ]
+        }
       ]
     },
     "read": {
       "question": "불만율이 최대 120%라는 계산이 나왔다",
       "paragraphs": [
         "수학적으로 참이어도 의사결정엔 쓸모가 없다. 상한을 읽을 때는 어떤 조건에서, 얼마나 자주 성립하고, 실제 숫자가 얼마나 좁은지 확인한다. 상권이 바뀌면 같은 분포라는 가정부터 다시 봐야 한다."
+      ],
+      "comparison": {
+        "cases": [
+          {
+            "label": "상한 1.2",
+            "calculation": "오차율 ≤1이 이미 알려짐"
+          },
+          {
+            "label": "상한 0.18",
+            "calculation": "오차율 0.18 이하라는 추가 정보"
+          }
+        ],
+        "explanation": "둘 다 가정과 신뢰수준을 확인해야 한다. 어제 단골과 내일 손님의 분포가 달라지면 같은 식의 적용 대상부터 달라진다."
+      },
+      "topic": "bound 읽는 법",
+      "figures": [
+        "read:bounds"
+      ],
+      "formula": "\\underbrace{\\forall\\, \\mathcal D}_{\\text{fixed, unknown}}:\\quad \\Pr_{S\\sim\\mathcal D^n}\\Big[\\ \\forall h\\in\\mathcal H:\\ R(h) \\le \\hat R_S(h) + \\underbrace{\\mathrm{comp}(\\mathcal H, S, n)}_{\\text{complexity}} + \\underbrace{\\mathrm{conf}(\\delta, n)}_{\\text{confidence}}\\ \\Big] \\ \\ge\\ 1-\\delta",
+      "questions": [
+        {
+          "q": "δ = 0.05는 그냥 관례인가?",
+          "a": [
+            "그렇다. ln(1/δ)로만 들어가니 0.01로 다섯 배 줄여도 신뢰도 항은 조금 커질 뿐이다. 다만 점이 20개처럼 적으면 그 조금도 눈에 보인다. 점 20개에서 0.607이 0.728이 된다."
+          ]
+        },
+        {
+          "q": "vacuous한 bound는 쓸모없는 정리인가?",
+          "a": [
+            "무엇이 커지면 무엇이 줄어드는지, 곧 rate와 의존성은 알려 준다. 다만 그 bound로 일반화를 '설명했다'고 하려면 숫자가 실제와 같은 방향으로 움직이는지, 예컨대 무작위 라벨에서 커지는지 정도는 확인해야 한다."
+          ]
+        }
       ]
     }
   },
@@ -61,5 +350,36 @@
     "paragraphs": [
       "선택 과정에 한 번도 쓰지 않은 새 표본이 필요하다. 반복해서 본 검증 점수에도 맞춰 버릴 수 있으니까."
     ]
-  }
+  },
+  "lead": "맛을 정하기 전에 모집한 시식단과, 같은 시식단에 백 번 물어보고 나서 고른 맛 사이에는 차이가 있다. 손님 수를 고정한 채 후보 레시피 수만 늘려서 그 차이를 살펴보자.",
+  "timeline": [
+    {
+      "year": "1963",
+      "text": "Hoeffding, 독립인 유계 변수 평균의 꼬리 부등식"
+    },
+    {
+      "year": "1971",
+      "text": "Vapnik과 Chervonenkis, 상대도수의 균등 수렴. growth function과 VC dimension"
+    },
+    {
+      "year": "1972",
+      "text": "Sauer, VC dimension이 d면 growth function은 n의 d차 다항식"
+    },
+    {
+      "year": "1984",
+      "text": "Valiant, PAC learning"
+    },
+    {
+      "year": "2002",
+      "text": "Bartlett과 Mendelson, Rademacher complexity로 risk bound"
+    },
+    {
+      "year": "2017",
+      "text": "Zhang 등, 딥넷은 무작위 라벨도 외운다. Bartlett 등, spectrally-normalized margin bound. Dziugaite와 Roy, 1보다 작은 PAC-Bayes bound"
+    },
+    {
+      "year": "2019",
+      "text": "Belkin 등, double descent. Nakkiran 등, deep double descent"
+    }
+  ]
 }
