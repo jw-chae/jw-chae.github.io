@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/transformer.json";
 import { ChapterPage } from "./chapter-page";
 import { tfCopy as t } from "./tf-copy";
 import { tfVoiceDoubts } from "./tf-voice-doubts";
@@ -51,5 +52,5 @@ const scenes: Record<string, () => ReactNode> = {
 };
 
 export function TransformerPage() {
-  return <ChapterPage slug="transformer" title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={tfVoiceDoubts} />;
+  return <ChapterPage slug="transformer" lesson={lesson} title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={tfVoiceDoubts} />;
 }

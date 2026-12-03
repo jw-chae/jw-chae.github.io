@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/probability.json";
 import { ChapterPage } from "./chapter-page";
 import { probCopy as t } from "./prob-copy";
 import { probDoubts } from "./prob-doubts";
@@ -32,6 +33,7 @@ export function ProbPage() {
   return (
     <ChapterPage
       slug="probability"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

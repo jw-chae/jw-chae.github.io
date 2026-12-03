@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/skip.json";
 import { ChapterPage } from "./chapter-page";
 import { skipCopy as t } from "./skip-copy";
 import { skipDoubts } from "./skip-doubts";
@@ -27,6 +28,7 @@ export function SkipPage() {
   return (
     <ChapterPage
       slug="skip"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

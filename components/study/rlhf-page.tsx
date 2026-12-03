@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/rlhf.json";
 import { ChapterPage } from "./chapter-page";
 import { rlhfCopy as t } from "./rlhf-copy";
 import { rlhfDoubts } from "./rlhf-doubts";
@@ -32,6 +33,7 @@ export function RlhfPage() {
   return (
     <ChapterPage
       slug="rlhf"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

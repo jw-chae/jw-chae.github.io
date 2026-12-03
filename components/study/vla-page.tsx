@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/vla.json";
 import { ChapterPage } from "./chapter-page";
 import { vlaCopy as t } from "./vla-copy";
 import { vlaDoubts } from "./vla-doubts";
@@ -28,6 +29,7 @@ export function VlaPage() {
   return (
     <ChapterPage
       slug="vla"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

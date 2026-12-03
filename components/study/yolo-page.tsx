@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/yolo.json";
 import { ChapterPage } from "./chapter-page";
 import { yoloCopy as t } from "./yolo-copy";
 import { yoloDoubts } from "./yolo-doubts";
@@ -26,6 +27,7 @@ export function YoloPage() {
   return (
     <ChapterPage
       slug="yolo"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

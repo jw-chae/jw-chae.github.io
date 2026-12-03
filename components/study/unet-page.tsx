@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/unet.json";
 import { ChapterPage } from "./chapter-page";
 import { unetCopy as t } from "./unet-copy";
 import { unetDoubts } from "./unet-doubts";
@@ -26,5 +27,5 @@ const scenes: Record<string, () => ReactNode> = {
 };
 
 export function UnetPage() {
-  return <ChapterPage slug="unet" title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={unetDoubts} />;
+  return <ChapterPage slug="unet" lesson={lesson} title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={unetDoubts} />;
 }

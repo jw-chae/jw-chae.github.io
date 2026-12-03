@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/cnn.json";
 import { ChapterPage } from "./chapter-page";
 import { cnnCopy as t } from "./cnn-copy";
 import { cnnDoubts } from "./cnn-doubts";
@@ -24,5 +25,5 @@ const scenes: Record<string, () => ReactNode> = {
 };
 
 export function CnnPage() {
-  return <ChapterPage slug="cnn" title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={cnnDoubts} />;
+  return <ChapterPage slug="cnn" lesson={lesson} title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={cnnDoubts} />;
 }

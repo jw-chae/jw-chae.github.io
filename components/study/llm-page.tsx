@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/llm.json";
 import { ChapterPage } from "./chapter-page";
 import { llmCopy as t } from "./llm-copy";
 import { llmDoubts } from "./llm-doubts";
@@ -22,5 +23,5 @@ const scenes: Record<string, () => ReactNode> = {
 };
 
 export function LlmPage() {
-  return <ChapterPage slug="llm" title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={llmDoubts} />;
+  return <ChapterPage slug="llm" lesson={lesson} title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={llmDoubts} />;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/gnn.json";
 import { ChapterPage } from "./chapter-page";
 import { gnnCopy as t } from "./gnn-copy";
 import { gnnDoubts } from "./gnn-doubts";
@@ -31,6 +32,7 @@ export function GnnPage() {
   return (
     <ChapterPage
       slug="gnn"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

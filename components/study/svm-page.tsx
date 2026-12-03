@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/svm.json";
 import { ChapterPage } from "./chapter-page";
 import { svmCopy as t } from "./svm-copy";
 import { svmDoubts } from "./svm-doubts";
@@ -29,6 +30,7 @@ export function SvmPage() {
   return (
     <ChapterPage
       slug="svm"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

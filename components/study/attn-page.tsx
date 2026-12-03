@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/attention.json";
 import { ChapterPage } from "./chapter-page";
 import { attnCopy as t } from "./attn-copy";
 import { attnDoubts } from "./attn-doubts";
@@ -28,6 +29,7 @@ export function AttentionPage() {
   return (
     <ChapterPage
       slug="attention"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

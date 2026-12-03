@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Formula } from "@/components/anomaly/formula";
 import { useInView } from "@/components/anomaly/lib";
 import { chapterBySlug, chapterLabels as L, neighbors, type Prologue, type StudySection } from "./chapters";
+import { GukbapLab } from "./gukbap-lab";
 import type { Doubt, Doubts } from "./doubts";
 
 export function Reveal({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -113,15 +114,22 @@ function Fold({ title, cls = "st-fold st-fold-sub", count, children }: { title: 
   );
 }
 
-/** Essay form: the question, then narration and full-width figures in reading order, then the formula and folds. */
-function EssaySection({ s, doubts, figure }: { s: StudySection; doubts: Doubt[]; figure: (key: string) => ReactNode }) {
+type ResearchSection = Pick<StudySection, "id" | "num" | "kicker"> & { researchHref: string };
+type Example = { question: string; paragraphs: string[] };
+type Lesson = { intro: string; sections: Record<string, Example>; review: Example };
+
+function ExampleText({ example }: { example: Example }) {
+  return example.paragraphs.map((p, i) => <p className="ad-body" key={i}>{p}</p>);
+}
+
+/** Keep the original walkthrough and its full-width figures next to the corresponding example. */
+function Walkthrough({ s, doubts, figure }: { s: StudySection; doubts: Doubt[]; figure: (key: string) => ReactNode }) {
   return (
-    <section className="st-essay" id={s.id} aria-labelledby={`${s.id}-title`}>
-      <Reveal className="st-essay-col">
-        <p className="ad-num"><span>{s.num}</span> {s.kicker}</p>
-        <h2 id={`${s.id}-title`}>{s.question}</h2>
+    <details className="st-walkthrough">
+      <summary className="st-essay-col"><span>그림과 수식</span>{s.question}</summary>
+      <div className="st-essay-col">
         <p className="st-takeaway"><span>{L.takeaway}</span>{s.takeaway}</p>
-      </Reveal>
+      </div>
       {s.essay?.map((b, i) => (
         <div key={i}>
           {b.p ? <div className="st-essay-col st-essay-text">{b.p.map((p, j) => <p className="ad-body" key={j}>{p}</p>)}</div> : null}
@@ -144,19 +152,20 @@ function EssaySection({ s, doubts, figure }: { s: StudySection; doubts: Doubt[];
         ) : null}
         <p className="st-bridge"><span>{L.bridge}</span>{s.bridge}</p>
       </div>
-    </section>
+    </details>
   );
 }
 
 export type Related = { title: string; text: string; link: string; linkText: string };
 
 /** Shared chapter layout: hero, the story so far, a question list, story sections with figures, prev/next. */
-export function ChapterPage({ slug, title, sub, prologue, sections, scenes, doubts, heroExtra, related }: {
+export function ChapterPage({ slug, lesson, title, sub, prologue, sections, scenes, doubts, heroExtra, related }: {
   slug: string;
+  lesson: Lesson;
   title: string;
   sub: string;
   prologue: Prologue;
-  sections: StudySection[];
+  sections: (StudySection | ResearchSection)[];
   scenes: Record<string, () => ReactNode>;
   doubts: Doubts;
   heroExtra?: ReactNode;
@@ -168,30 +177,36 @@ export function ChapterPage({ slug, title, sub, prologue, sections, scenes, doub
     <main id="main" className="ad-page st-page" lang="ko">
       <section className="st-hero" aria-labelledby="st-title">
         <div className="ad-hero-inner">
-          <p className="ad-kicker"><Link href="/study/">Study</Link> · {chapter.num} · {chapter.era}</p>
+          <p className="ad-kicker"><Link href="/study/">국밥 한 그릇으로 배우는 AI</Link> · {chapter.num} · {chapter.era}</p>
           <h1 id="st-title">{title}</h1>
-          <p className="ad-sub">{sub}</p>
-          {heroExtra}
         </div>
       </section>
 
       <section className="st-prologue" aria-labelledby="st-prologue-title">
         <div className="st-prologue-text">
-          <h2 id="st-prologue-title">{prologue.title}</h2>
-          {prologue.paragraphs.map((p, i) => <p className="ad-body" key={i}>{p}</p>)}
+          <h2 id="st-prologue-title">{chapter.desc}</h2>
+          <p className="ad-body">{lesson.intro}</p>
+          <Fold title={prologue.title}>
+            <p className="ad-body">{sub}</p>
+            {heroExtra}
+            {prologue.paragraphs.map((p, i) => <p className="ad-body" key={i}>{p}</p>)}
+            {prologue.timeline.length > 0 ? (
+              <ol className="st-timeline">
+                {prologue.timeline.map((t) => (
+                  <li key={t.year + t.text}><b>{t.year}</b><span>{t.text}</span></li>
+                ))}
+              </ol>
+            ) : null}
+          </Fold>
         </div>
         <div className="st-prologue-side">
-          <ol className="st-timeline">
-            {prologue.timeline.map((t) => (
-              <li key={t.year + t.text}><b>{t.year}</b><span>{t.text}</span></li>
-            ))}
-          </ol>
           <nav className="st-toc" aria-label={L.toc}>
             <p>{L.toc}</p>
             <ol>
               {sections.map((s) => (
-                <li key={s.id}><a href={`#${s.id}`}><span>{s.num}</span>{s.question}</a></li>
+                <li key={s.id}><a href={`#${s.id}`}><span>{s.num}</span>{lesson.sections[s.id].question}</a></li>
               ))}
+              <li><a href="#review"><span>Q</span>내 말로 설명해 보기</a></li>
             </ol>
           </nav>
         </div>
@@ -199,12 +214,33 @@ export function ChapterPage({ slug, title, sub, prologue, sections, scenes, doub
 
       <div className="ad-stages">
         {sections.map((s, i) => (
-          s.essay ? (
-            <EssaySection s={s} doubts={doubts[s.id] ?? []} figure={(k) => scenes[k]?.()} key={s.id} />
+          "researchHref" in s || s.essay ? (
+            <section className="st-essay" key={s.id} id={s.id} aria-labelledby={`${s.id}-title`}>
+              <div className="st-essay-col st-essay-text">
+                <p className="ad-num"><span>{s.num}</span> {s.kicker}</p>
+                <h2 id={`${s.id}-title`}>{lesson.sections[s.id].question}</h2>
+                <ExampleText example={lesson.sections[s.id]} />
+                <GukbapLab name={`${chapter.num}-${s.id}`} />
+              </div>
+              {"researchHref" in s ? (
+                <p className="st-essay-col ad-body">
+                  <Link href={s.researchHref}>연구 페이지에서 그림 보기 · {s.kicker} →</Link>
+                </p>
+              ) : (
+                <Walkthrough s={s} doubts={doubts[s.id] ?? []} figure={(k) => scenes[k]?.()} />
+              )}
+            </section>
           ) : (
             <Section s={s} index={i} doubts={doubts[s.id] ?? []} key={s.id}>{scenes[s.id]?.()}</Section>
           )
         ))}
+        <section id="review" className="st-essay" aria-labelledby="review-title">
+          <div className="st-essay-col st-essay-text">
+            <p className="ad-num">내 말로 설명해 보기</p>
+            <h2 id="review-title">{lesson.review.question}</h2>
+            <Fold title="내 답과 비교하기"><ExampleText example={lesson.review} /></Fold>
+          </div>
+        </section>
       </div>
 
       {related ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/linalg.json";
 import { ChapterPage } from "./chapter-page";
 import { laCopy as t } from "./la-copy";
 import { laDoubts } from "./la-doubts";
@@ -33,6 +34,7 @@ export function LinalgPage() {
   return (
     <ChapterPage
       slug="linalg"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/pruning.json";
 import { ChapterPage } from "./chapter-page";
 import { pruneCopy as t } from "./prune-copy";
 import { pruneDoubts } from "./prune-doubts";
@@ -30,6 +31,7 @@ export function PrunePage() {
   return (
     <ChapterPage
       slug="pruning"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

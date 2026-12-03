@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/resnet50.json";
 import { ChapterPage } from "./chapter-page";
 import { resnetCopy as t } from "./resnet50-copy";
 import { resnet50Doubts } from "./resnet50-doubts";
@@ -29,6 +30,7 @@ export function ResNet50Page() {
   return (
     <ChapterPage
       slug="resnet50"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

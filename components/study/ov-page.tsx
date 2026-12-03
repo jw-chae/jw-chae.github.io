@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/openvocab.json";
 import { ChapterPage } from "./chapter-page";
 import { ovCopy as t } from "./ov-copy";
 import { ovDoubts } from "./ov-doubts";
@@ -27,6 +28,7 @@ export function OpenVocabPage() {
   return (
     <ChapterPage
       slug="openvocab"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

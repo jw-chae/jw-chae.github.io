@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/diffusion.json";
 import { ChapterPage } from "./chapter-page";
 import { diffCopy as t } from "./diff-copy";
 import { diffDoubts } from "./diff-doubts";
@@ -24,5 +25,5 @@ const scenes: Record<string, () => ReactNode> = {
 };
 
 export function DiffusionPage() {
-  return <ChapterPage slug="diffusion" title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={diffDoubts} related={t.related} />;
+  return <ChapterPage slug="diffusion" lesson={lesson} title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={diffDoubts} related={t.related} />;
 }

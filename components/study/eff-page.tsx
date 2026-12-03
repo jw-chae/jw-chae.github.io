@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/efficiency.json";
 import { ChapterPage } from "./chapter-page";
 import { effCopy as t } from "./eff-copy";
 import { effDoubts } from "./eff-doubts";
@@ -29,6 +30,7 @@ export function EfficiencyPage() {
   return (
     <ChapterPage
       slug="efficiency"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

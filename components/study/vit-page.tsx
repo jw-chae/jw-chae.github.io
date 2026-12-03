@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/vit.json";
 import { ChapterPage } from "./chapter-page";
 import { vitCopy as t } from "./vit-copy";
 import { vitDoubts } from "./vit-doubts";
@@ -27,5 +28,5 @@ const scenes: Record<string, () => ReactNode> = {
 };
 
 export function VitPage() {
-  return <ChapterPage slug="vit" title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={vitDoubts} related={t.related} />;
+  return <ChapterPage slug="vit" lesson={lesson} title={t.title} sub={t.sub} prologue={t.prologue} sections={t.sections} scenes={scenes} doubts={vitDoubts} related={t.related} />;
 }

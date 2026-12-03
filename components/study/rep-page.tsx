@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/reparam.json";
 import { ChapterPage } from "./chapter-page";
 import { repCopy as t } from "./rep-copy";
 import { repDoubts } from "./rep-doubts";
@@ -27,6 +28,7 @@ export function RepPage() {
   return (
     <ChapterPage
       slug="reparam"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}

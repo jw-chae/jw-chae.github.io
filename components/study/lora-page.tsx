@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import lesson from "./gukbap/lora.json";
 import { ChapterPage } from "./chapter-page";
 import { loraCopy as t } from "./lora-copy";
 import { loraDoubts } from "./lora-doubts";
@@ -33,6 +34,7 @@ export function LoraPage() {
   return (
     <ChapterPage
       slug="lora"
+      lesson={lesson}
       title={t.title}
       sub={t.sub}
       prologue={t.prologue}
