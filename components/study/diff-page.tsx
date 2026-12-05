@@ -1,6 +1,6 @@
 import { ChapterPage } from "./chapter-page";
 import lesson from "./gukbap/diffusion.json";
-import { CloudFig, KickFig, MseFig, PostFig, RainFig } from "./diff-figs-a";
+import { CloudFig, KickFig, MseFig, PhotoFig, PostFig, RainFig } from "./diff-figs-a";
 import { CrowdFig, FieldFig, GuideBendFig, GuideMixFig, MakeFig, WalkFig, WhyFig } from "./diff-figs-b";
 
 const scenes = {
@@ -8,6 +8,7 @@ const scenes = {
   "dist:add": <KickFig />,
   "bayes:post": <PostFig />,
   "bayes:mse": <MseFig />,
+  "forward:photo": <PhotoFig />,
   "forward:cloud": <CloudFig />,
   "denoise:make": <MakeFig />,
   "denoise:why": <WhyFig />,

@@ -5,16 +5,16 @@
 import { useRef } from "react";
 import { INK, MUTED, SANS, disc, rgba, seg, tag, useFig, type FigFrame } from "./fig-kit";
 import type { Ctx } from "./kit";
-import { BLUE, CLEAR, CUP_R, PLATE, PLATE_R, RED, TABLE, VASE, type P } from "./vla-math";
+import { BOWL_R, CLEAR, LEFT, POT, RIGHT, TABLE, TRAY, TRAY_H, TRAY_W, type P } from "./vla-math";
 
 export const C = {
   out: "#c27300",      // what the model outputs
   gt: "#0f9d6a",       // the demonstrator's answer
-  bad: "#e0314f",      // touching the vase, an error
+  bad: "#e0314f",      // touching the 뚝배기, an error
   cam: "#7c3aed",      // a picture the model reads
-  red: "#d9304b",
-  blue: "#2f62d0",
-  vase: "#6b7280",
+  left: "#d9304b",     // the empty bowl the instruction names
+  right: "#2f62d0",    // the other empty bowl
+  pot: "#3b302b",
 };
 
 /** The table fitted into a box (cm to px), y up as on the page of a notebook seen from above. */
@@ -26,18 +26,22 @@ export function tableIn(bx: number, by: number, bw: number, bh: number, view: [n
   return { x, y, w, h, k, X: (u) => x + (u - u0) * k, Y: (v) => y + h - (v - v0) * k, U: (px) => (px - x) / k + u0, V: (py) => (y + h - py) / k + v0 };
 }
 
-export type Names = { vase: string; plate: string; red: string; blue: string };
-export type TableOpts = { red?: P | null; blue?: P | null; clear?: number; names?: Names; redAlpha?: number };
+export type Names = { pot: string; tray: string; left: string; right: string };
+export type TableOpts = { left?: P | null; right?: P | null; clear?: number; names?: Names; leftAlpha?: number; tray?: boolean };
 
-function cup(ctx: Ctx, L: TL, p: P, color: string, alpha = 1) {
+/** An empty bowl seen from above: a pale inside, a coloured rim, the ring of the foot. */
+export function bowlAt(ctx: Ctx, L: TL, p: P, color: string, alpha = 1) {
   ctx.save();
   ctx.globalAlpha *= alpha;
-  disc(ctx, L.X(p[0]), L.Y(p[1]), CUP_R * L.k, color, "rgba(0,0,0,0.25)", 1);
-  disc(ctx, L.X(p[0]), L.Y(p[1]), CUP_R * L.k * 0.58, "rgba(255,255,255,0.22)", null);
+  disc(ctx, L.X(p[0]), L.Y(p[1]), BOWL_R * L.k, "#f5f6f8", color, 2.2);
+  disc(ctx, L.X(p[0]), L.Y(p[1]), BOWL_R * L.k * 0.55, null, "rgba(15,23,42,0.16)", 1);
   ctx.restore();
 }
 
-/** The tabletop, plate, vase (with its no-touch ring when `clear` > 0) and the two cups. */
+/** Scallion slices floating on the soup, as offsets in units of the pot's radius (hand-placed). */
+const SCALLION: [number, number][] = [[-0.35, 0.3], [0.1, 0.45], [0.38, 0.12], [-0.1, -0.05], [0.25, -0.35], [-0.42, -0.25], [0.05, -0.55]];
+
+/** The tabletop, the tray, the hot 뚝배기 (with its no-touch ring when `clear` > 0) and the two empty bowls. */
 export function drawTable(ctx: Ctx, L: TL, o: TableOpts = {}) {
   ctx.save();
   ctx.beginPath();
@@ -50,21 +54,30 @@ export function drawTable(ctx: Ctx, L: TL, o: TableOpts = {}) {
   ctx.roundRect(L.X(0), L.Y(TABLE.h), TABLE.w * L.k, TABLE.h * L.k, 10);
   ctx.fill();
   ctx.stroke();
-  disc(ctx, L.X(PLATE[0]), L.Y(PLATE[1]), PLATE_R * L.k, "#ffffff", "rgba(15,23,42,0.22)", 1.4);
-  disc(ctx, L.X(PLATE[0]), L.Y(PLATE[1]), PLATE_R * L.k * 0.62, null, "rgba(15,23,42,0.1)", 1);
-  if (o.clear) disc(ctx, L.X(VASE.x), L.Y(VASE.y), CLEAR * L.k, rgba(C.bad, 0.04 * o.clear), rgba(C.bad, 0.4 * o.clear), 1.1);
-  disc(ctx, L.X(VASE.x), L.Y(VASE.y), VASE.r * L.k, "rgba(107,114,128,0.26)", "rgba(91,100,116,0.7)", 1.4);
-  disc(ctx, L.X(VASE.x), L.Y(VASE.y), VASE.r * L.k * 0.45, "rgba(91,100,116,0.32)", null);
-  const red = o.red === undefined ? RED : o.red, blue = o.blue === undefined ? BLUE : o.blue;
-  if (blue) cup(ctx, L, blue, C.blue);
-  if (red) cup(ctx, L, red, C.red, o.redAlpha ?? 1);
+  // the tray for cleared dishes
+  if (o.tray !== false) {
+    ctx.fillStyle = "rgba(176,128,72,0.16)";
+    ctx.strokeStyle = "rgba(122,84,40,0.45)";
+    ctx.beginPath();
+    ctx.roundRect(L.X(TRAY[0] - TRAY_W / 2), L.Y(TRAY[1] + TRAY_H / 2), TRAY_W * L.k, TRAY_H * L.k, 3 * L.k);
+    ctx.fill();
+    ctx.stroke();
+  }
+  // the 뚝배기: dark clay rim, pale soup, a few scallions
+  if (o.clear) disc(ctx, L.X(POT.x), L.Y(POT.y), CLEAR * L.k, rgba(C.bad, 0.04 * o.clear), rgba(C.bad, 0.4 * o.clear), 1.1);
+  disc(ctx, L.X(POT.x), L.Y(POT.y), POT.r * L.k, C.pot, null);
+  disc(ctx, L.X(POT.x), L.Y(POT.y), POT.r * L.k * 0.8, "#efe5d2", null);
+  SCALLION.forEach(([u, v]) => disc(ctx, L.X(POT.x + u * POT.r), L.Y(POT.y + v * POT.r), Math.max(1.4, 0.45 * L.k), "#5aa34a", null));
+  const left = o.left === undefined ? LEFT : o.left, right = o.right === undefined ? RIGHT : o.right;
+  if (right) bowlAt(ctx, L, right, C.right);
+  if (left) bowlAt(ctx, L, left, C.left, o.leftAlpha ?? 1);
   ctx.restore();
   if (!o.names) return;
   const fs = L.w < 330 ? 11 : 12;
-  tag(ctx, o.names.vase, L.X(VASE.x), L.Y(VASE.y) + VASE.r * L.k + 10, MUTED, fs, "center", 600);
-  tag(ctx, o.names.plate, L.X(PLATE[0]) + PLATE_R * L.k + 6, L.Y(PLATE[1]), MUTED, fs, "left", 600);
-  if (red) tag(ctx, o.names.red, L.X(red[0]), L.Y(red[1]) + CUP_R * L.k + 10, C.red, fs, "center", 700);
-  if (blue) tag(ctx, o.names.blue, L.X(blue[0]) + CUP_R * L.k + 6, L.Y(blue[1]), C.blue, fs, "left", 700);
+  tag(ctx, o.names.pot, L.X(POT.x), L.Y(POT.y), "#5b4a3f", fs, "center", 700);
+  tag(ctx, o.names.tray, L.X(TRAY[0] + TRAY_W / 2) + 6, L.Y(TRAY[1]), MUTED, fs, "left", 600);
+  if (left && o.names.left) tag(ctx, o.names.left, L.X(left[0] - BOWL_R), L.Y(left[1]) + BOWL_R * L.k + 11, C.left, fs, "left", 700);
+  if (right && o.names.right) tag(ctx, o.names.right, L.X(right[0]) - BOWL_R * L.k - 6, L.Y(right[1]), C.right, fs, "right", 700);
 }
 
 /** The two-finger gripper seen from above: fingers apart when open (g = 0), together when closed. */

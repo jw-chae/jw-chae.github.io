@@ -7,10 +7,11 @@ import { useInView } from "@/components/anomaly/lib";
 import { INK, MUTED, clamp, disc, ease, grip, rgba, seg, tag, text, textWidth, useFig } from "./fig-kit";
 import { Figure } from "./fig-frame";
 import { unetFig } from "./unet-essay-copy";
-import { C, answerCells, box, cellsOf, f2, greyOf, marker, outline, useImage } from "./unet-figs-kit";
+import mealParts from "./meal-parts.json";
+import { C, answerCells, box, cellsOf, f2, greenOf, inkOn, marker, outline, useImage } from "./unet-figs-kit";
 import {
-  CAT_MASK, PATCH_PICKS, PATCH_SIZES, PHOTO, STAMP_COPY, STAMP_LEARNED, TILE, TRUTH, UN, bestStamp, bilinearUp, NODE_POS, displaceAt, downThenUp, encoderRF,
-  iou, patchMean, patchPredict, randomNodes, rmse, skipFusion, transposedUp, uStages, type Grid,
+  PATCH_PICKS, PATCH_SIZES, PHOTO, STAMP_COPY, STAMP_LEARNED, TILE, TRUTH, UN, bestStamp, bilinearUp, NODE_POS, displaceAt, downThenUp, encoderRF,
+  iou, partMask, patchMean, patchPredict, randomNodes, rmse, skipFusion, transposedUp, uStages, type Grid,
 } from "./unet-math";
 import { CROP, P1, PHOTO8, WN, pool } from "./unet-walk-math";
 import type { Ctx } from "./kit";
@@ -32,7 +33,7 @@ export function PatchFig() {
     const S = wide ? 250 : Math.floor((w - 46) / 2), c = S / UN;
     const x0 = wide ? 24 : 16, x1 = x0 + S + (wide ? 26 : 14), y0 = wide ? 40 : 34;
     tag(ctx, T.photo, x0, y0 - 16, MUTED, 11.5, "left", 700);
-    cellsOf(ctx, UN, x0, y0, S, (r, q) => greyOf(PHOTO.d[r * UN + q]), 0.5);
+    cellsOf(ctx, UN, x0, y0, S, (r, q) => greenOf(PHOTO.d[r * UN + q]), 0.5);
     box(ctx, x0, y0, S, S, C.frame);
     const fx = Math.max(0, pcl - half), fy = Math.max(0, pr - half), fx2 = Math.min(UN, pcl + half + 1), fy2 = Math.min(UN, pr + half + 1);
     ctx.save(); ctx.fillStyle = rgba(C.up, 0.18); ctx.fillRect(x0 + fx * c, y0 + fy * c, (fx2 - fx) * c, (fy2 - fy) * c); ctx.restore();
@@ -91,8 +92,9 @@ export function PatchFig() {
 /* ------------------------------------------------------------------ */
 
 const RF = encoderRF();
-/** Pixel ① in a 256×256 input: block (row 3, column 14) of the 32-grid, 8 px per block. */
-const TIP = [(CROP.col + P1[1] + 0.5) * 8, (CROP.row + P1[0] + 0.5) * 8];
+/** Cell ① in the 256×256 photo: cell (row 28, column 19) of the 64-grid, 4 px per cell. */
+const CELL_PX = CROP.src / CROP.grid;
+const TIP = [(CROP.col + P1[1] + 0.5) * CELL_PX, (CROP.row + P1[0] + 0.5) * CELL_PX];
 
 export function FieldFig() {
   const T = unetFig.field;
@@ -135,7 +137,7 @@ export function FieldFig() {
     const r2 = wide ? rx : rx + (w - 32) / 2;
     tag(ctx, wide ? T.cell : T.cellShort, r2, wide ? ry + 70 : ry, INK, 12.5, "left", 700);
     tag(ctx, `${cellPx} × ${cellPx}`, r2, wide ? ry + 100 : ry + 24, INK, wide ? 28 : 22, "left", 800);
-    tag(ctx, `${T.map} ${st.res}×${st.res} · ${st.ch === 1 ? T.input : `${st.ch}${T.ch}`}`, rx, wide ? ry + 140 : ry + 52, MUTED, 12, "left", 600);
+    tag(ctx, `${T.map} ${st.res}×${st.res} · ${st.ch === 1 ? T.input : `${st.ch} ${T.ch}`}`, rx, wide ? ry + 140 : ry + 52, MUTED, 12, "left", 600);
 
     // the encoder's layers as a track
     const tx = wide ? rx : 26, tw = wide ? w - rx - 40 : w - 52, ty = wide ? h - 92 : h - 52, n = RF.length;
@@ -167,17 +169,20 @@ export function FieldFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 06 · the cat's own mask, shrunk and copied back                       */
+/* 06 · a mask from the photo, shrunk and copied back                   */
 /* ------------------------------------------------------------------ */
 
-const MASKS = [0, 1, 2, 3].map((d) => downThenUp(CAT_MASK, d));
-const MIOU = MASKS.map((m) => iou(m.back, CAT_MASK));
+/** The 뚝배기 (bowl, soup and scallions together) and the scallions alone, as 64 × 64 masks from meal-parts.json parts64. */
+const LABELS64 = mealParts.parts64 as number[][];
+const PART_MASKS = [partMask(LABELS64, [1, 2, 3]), partMask(LABELS64, [3])];
+const MASKS = PART_MASKS.map((m) => [0, 1, 2, 3].map((d) => downThenUp(m, d)));
+const MIOU = PART_MASKS.map((m, k) => MASKS[k].map((x) => iou(x.back, m)));
 
-function maskOverlay(ctx: Ctx, back: Grid, x: number, y: number, S: number, a: number) {
+function maskOverlay(ctx: Ctx, back: Grid, truth: Grid, x: number, y: number, S: number, a: number) {
   const n = back.n, c = S / n;
   ctx.save(); ctx.globalAlpha = a;
   for (let i = 0; i < n * n; i++) {
-    const v = back.d[i], tr = CAT_MASK.d[i];
+    const v = back.d[i], tr = truth.d[i];
     if (!v && !tr) continue;
     ctx.fillStyle = v && tr ? rgba(C.cat, 0.32) : v ? rgba(C.fp, 0.72) : rgba(C.fn, 0.72);
     ctx.fillRect(x + (i % n) * c, y + Math.floor(i / n) * c, c + 0.3, c + 0.3);
@@ -189,27 +194,29 @@ function maskOverlay(ctx: Ctx, back: Grid, x: number, y: number, S: number, a: n
 export function MaskFig() {
   const T = unetFig.mask;
   const [d, setD] = useState(0);
+  const [part, setPart] = useState(0);
   const fade = useRef({ key: -1, prev: 0, t0: 0 });
   const img = useImage();
   const { ref, props } = useFig((ctx, w, h, t, f) => {
-    const F = fade.current;
-    if (F.key !== d) { F.prev = F.key < 0 ? d : F.key; F.key = d; F.t0 = t; }
+    const F = fade.current, key = part * 10 + d;
+    if (F.key !== key) { F.prev = F.key < 0 ? key : F.key; F.key = key; F.t0 = t; }
+    const prevPart = Math.floor(F.prev / 10), prevD = F.prev % 10;
     const g = f.reduce ? 1 : ease((t - F.t0) / 0.5), wide = w >= 620;
     const S = wide ? Math.min(h - 40, 340) : w - 32, x0 = wide ? 30 : 16, y0 = wide ? 20 : 12;
     ctx.save(); ctx.globalAlpha = 0.33;
     if (img.current) ctx.drawImage(img.current, x0, y0, S, S);
     ctx.restore();
     box(ctx, x0, y0, S, S, C.frame);
-    if (g < 1) maskOverlay(ctx, MASKS[F.prev].back, x0, y0, S, 1 - g);
-    maskOverlay(ctx, MASKS[d].back, x0, y0, S, g);
+    if (g < 1) maskOverlay(ctx, MASKS[prevPart][prevD].back, PART_MASKS[prevPart], x0, y0, S, 1 - g);
+    maskOverlay(ctx, MASKS[part][d].back, PART_MASKS[part], x0, y0, S, g);
     // the small map it went through
-    const sm = MASKS[d].small, rx = wide ? x0 + S + 40 : 16, ry = wide ? 56 : y0 + S + 34, S2 = wide ? 150 : 104;
+    const sm = MASKS[part][d].small, rx = wide ? x0 + S + 40 : 16, ry = wide ? 56 : y0 + S + 34, S2 = wide ? 150 : 104;
     tag(ctx, `${T.small} ${sm.n}×${sm.n}`, rx, ry - 18, MUTED, 11.5, "left", 700);
     cellsOf(ctx, sm.n, rx, ry, S2, (r, q) => rgba(C.cat, 0.06 + 0.8 * sm.d[r * sm.n + q]), sm.n > 16 ? 0 : 1);
     box(ctx, rx, ry, S2, S2, C.frame);
     const ix = wide ? rx : rx + S2 + 22, iy = wide ? ry + S2 + 44 : ry + 8;
     tag(ctx, "IoU", ix, iy, MUTED, 12.5, "left", 700);
-    tag(ctx, f2(MIOU[d]), ix, iy + (wide ? 30 : 26), d ? INK : C.cat, wide ? 30 : 24, "left", 800);
+    tag(ctx, f2(MIOU[part][d]), ix, iy + (wide ? 30 : 26), d ? INK : C.cat, wide ? 30 : 24, "left", 800);
     const ly = wide ? iy + 72 : iy + 60;
     [[rgba(C.fp, 0.72), T.extra], [rgba(C.fn, 0.72), T.missed]].forEach(([col, s], i) => {
       ctx.fillStyle = col; ctx.fillRect(ix, ly + i * 22 - 6, 12, 12);
@@ -220,6 +227,10 @@ export function MaskFig() {
   });
   return (
     <Figure canvasRef={ref} props={props} h={392} hm={510}>
+      <div className="ad-ctl ad-seg" role="group" aria-label={T.part}>
+        <span>{T.part}</span>
+        {T.parts.map((name, i) => <button key={name} type="button" className={part === i ? "on" : ""} onClick={() => setPart(i)}>{name}</button>)}
+      </div>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.depth}>
         <span>{T.depth}</span>
         {T.depths.map((name, i) => <button key={name} type="button" className={d === i ? "on" : ""} onClick={() => setD(i)}>{name}</button>)}
@@ -233,7 +244,11 @@ export function MaskFig() {
 /* ------------------------------------------------------------------ */
 
 const SMALL = pool(PHOTO8);
+/** Pooled and stamped values are shown to three decimals, so 0.595 is not read as 0.60. */
+const f3 = (v: number) => (Math.round(v * 1000 + 1e-9) / 1000).toFixed(3);
 const BEST = bestStamp(SMALL, PHOTO8);
+/** The highest weight a kernel cell can be dragged to. */
+const KMAX = 1.6;
 type Preset = "copy" | "bilinear" | "hand" | "best" | "custom";
 const P1I = P1[0] * WN + P1[1];
 
@@ -241,7 +256,6 @@ export function StampFig() {
   const T = unetFig.stamp;
   const [preset, setPreset] = useState<Preset>("copy");
   const kern = useRef<number[]>([...STAMP_COPY]);
-  const img = useImage();
   const choose = (p: Preset) => {
     setPreset(p);
     if (p === "copy") kern.current = [...STAMP_COPY];
@@ -259,8 +273,8 @@ export function StampFig() {
     const x3 = wide ? x2 + S2 + 40 : w - 16 - S3, y3 = y2;
     // the small map, with ①'s cell
     tag(ctx, T.small, x1, y1 - 16, MUTED, 11.5, "left", 700);
-    cellsOf(ctx, 4, x1, y1, S1, (r, q) => greyOf(SMALL.d[r * 4 + q]));
-    SMALL.d.forEach((v, i) => text(ctx, f2(v), x1 + (i % 4 + 0.5) * (S1 / 4), y1 + (Math.floor(i / 4) + 0.5) * (S1 / 4), v < 0.62 ? "#ffffff" : INK, wide ? 12 : 11, "center", 700));
+    cellsOf(ctx, 4, x1, y1, S1, (r, q) => greenOf(SMALL.d[r * 4 + q]));
+    SMALL.d.forEach((v, i) => text(ctx, f3(v), x1 + (i % 4 + 0.5) * (S1 / 4), y1 + (Math.floor(i / 4) + 0.5) * (S1 / 4), inkOn(v), wide ? 11.5 : 9.5, "center", 700));
     const sr = Math.floor(P1[0] / 2), sc = Math.floor(P1[1] / 2), c1 = S1 / 4;
     box(ctx, x1 + sc * c1, y1 + sr * c1, c1, c1, C.up, 3);
     // the kernel: four cells to drag up and down
@@ -268,17 +282,17 @@ export function StampFig() {
     [0, 1, 2, 3].forEach((q) => {
       const x = xk + (q & 1) * KC, y = yk + (q >> 1) * KC, v = kern.current[q];
       ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 1, y + 1, KC - 2, KC - 2);
-      if (!bil) { const fh = (clamp(v, 0, 1.2) / 1.2) * (KC - 4); ctx.fillStyle = rgba(C.up, 0.35); ctx.fillRect(x + 2, y + KC - 2 - fh, KC - 4, fh); }
+      if (!bil) { const fh = (clamp(v, 0, KMAX) / KMAX) * (KC - 4); ctx.fillStyle = rgba(C.up, 0.35); ctx.fillRect(x + 2, y + KC - 2 - fh, KC - 4, fh); }
       box(ctx, x + 0.5, y + 0.5, KC - 1, KC - 1, bil ? "rgba(15,23,42,0.15)" : rgba(C.up, 0.8), 1.4);
       text(ctx, bil ? "–" : v.toFixed(2), x + KC / 2, y + KC * 0.66, bil ? MUTED : INK, wide ? 14 : 12.5, "center", 800);
       f.add({ id: `k${q}`, x: x + KC / 2, y: y + KC / 2, w: KC, hh: KC, move: (_px, py) => {
-        kern.current[q] = Math.round(clamp(((y + KC - 2 - py) / (KC - 4)) * 1.2, 0, 1.2) * 100) / 100;
+        kern.current[q] = Math.round(clamp(((y + KC - 2 - py) / (KC - 4)) * KMAX, 0, KMAX) * 100) / 100;
         if (preset !== "custom") setPreset("custom");
       } });
     });
     if (bil) text(ctx, T.noKernel, xk + KC, yk + 2 * KC + 16, MUTED, 11, "center", 600);
     if (f.fresh && !bil) {
-      const fh = (clamp(kern.current[3], 0, 1.2) / 1.2) * (KC - 4);
+      const fh = (clamp(kern.current[3], 0, KMAX) / KMAX) * (KC - 4);
       grip(ctx, xk + 2 * KC - (wide ? 0 : 12), yk + 2 * KC - 2 - fh, C.up, t, !f.reduce);
       tag(ctx, T.hint, xk + KC, yk + 2 * KC + 18, rgba(C.up, 0.95), 11.5, "center", 700);
     }
@@ -289,21 +303,18 @@ export function StampFig() {
       seg(ctx, xk + 2 * KC + 4, yk + KC, ox - 3, oy + c2, rgba(C.up, 0.5), 1.4, [4, 4]);
     }
     tag(ctx, bil ? T.outBil : T.out, x2, y2 - 16, MUTED, 11.5, "left", 700);
-    cellsOf(ctx, WN, x2, y2, S2, (r, q) => greyOf(out.d[r * WN + q]));
+    cellsOf(ctx, WN, x2, y2, S2, (r, q) => greenOf(out.d[r * WN + q]));
     box(ctx, x2, y2, S2, S2, C.frame);
     box(ctx, ox, oy, 2 * c2, 2 * c2, C.up, 3);
     marker(ctx, x2, y2, S2, 0, wide ? 8 : 7);
     // the original, to compare
     tag(ctx, T.orig, x3, y3 - 16, MUTED, 11.5, "left", 700);
-    if (img.current) {
-      const kk = img.current.naturalWidth / 512;
-      ctx.drawImage(img.current, 176 * kk, 0, 128 * kk, 128 * kk, x3, y3, S3, S3);
-    } else cellsOf(ctx, WN, x3, y3, S3, (r, q) => greyOf(PHOTO8.d[r * WN + q]), 0);
+    cellsOf(ctx, WN, x3, y3, S3, (r, q) => greenOf(PHOTO8.d[r * WN + q]), 0);
     box(ctx, x3, y3, S3, S3, C.frame);
     marker(ctx, x3, y3, S3, 0, 7);
     // readouts
     const rx = wide ? x3 : 16, ry = wide ? y3 + S3 + 30 : y2 + S2 + 28;
-    tag(ctx, `${T.at1} ${f2(out.d[P1I])} · ${T.was} ${f2(PHOTO8.d[P1I])}`, rx, ry, INK, wide ? 14 : 13, "left", 800);
+    tag(ctx, `${T.at1} ${f3(out.d[P1I])} · ${T.was} ${f2(PHOTO8.d[P1I])}`, rx, ry, INK, wide ? 14 : 13, "left", 800);
     tag(ctx, `${T.err} ${err.toFixed(3)}`, rx, ry + (wide ? 28 : 24), err > 0.2 ? C.fp : INK, wide ? 14 : 13, "left", 800);
     if (wide) tag(ctx, T.errNote, rx, ry + 50, MUTED, 11, "left", 600);
   });
@@ -344,7 +355,7 @@ export function FuseFig() {
       box(ctx, x, y, S, S, C.frame);
       if (sub) tag(ctx, sub, x, y + S + 18, col === MUTED ? INK : col, 12.5, "left", 800);
     };
-    panel(0, T.photo, MUTED, 1, (x, y) => cellsOf(ctx, UN, x, y, S, (r, q) => greyOf(PHOTO.d[r * UN + q]), 0.5));
+    panel(0, T.photo, MUTED, 1, (x, y) => cellsOf(ctx, UN, x, y, S, (r, q) => greenOf(PHOTO.d[r * UN + q]), 0.5));
     panel(1, T.coarse, C.up, useUp ? 1 : 0.25, (x, y) => cellsOf(ctx, UN, x, y, S, (r, q) => (SF.coarse.d[r * UN + q] ? rgba(C.up, 0.75) : C.track), 0.5), `IoU ${f2(iou(SF.coarse, TRUTH))}`);
     panel(2, T.fine, C.skip, useSkip ? 1 : 0.25, (x, y) => cellsOf(ctx, UN, x, y, S, (r, q) => (SF.fine.d[r * UN + q] ? rgba(C.skip, 0.7) : C.track), 0.5), `IoU ${f2(iou(SF.fine, TRUTH))}`);
     const [ox, oy] = pos(3);
@@ -399,7 +410,7 @@ export function UWalkFig() {
     for (let l = 0; l < 4; l++) {
       const e = l, d = 8 - l, on = cur === d, y = yc(l), fired = cur >= d;
       seg(ctx, X(e) + bw(U9[e].ch) / 2 + 3, y, X(d) - bw(U9[d].ch) / 2 - (on ? bw(U9[d].ch) + 8 : 4), y, on ? C.skip : rgba(C.skip, fired ? 0.6 : 0.25), on ? 3 : 1.6, on || fired ? undefined : [5, 5]);
-      if (on) tag(ctx, `skip ${U9[e].ch}${T.ch}`, (X(e) + X(d)) / 2, y - 12, C.skip, 12.5, "center", 800);
+      if (on) tag(ctx, `skip ${U9[e].ch} ${T.ch}`, (X(e) + X(d)) / 2, y - 12, C.skip, 12.5, "center", 800);
     }
     U9.forEach((st, i) => {
       const x = X(i), y = yc(lv(i)), H = bh(st.res), W = bw(st.ch), on = i === cur;
@@ -440,14 +451,14 @@ export function UWalkFig() {
 /* ------------------------------------------------------------------ */
 
 const IMG_PX = TILE.out * TILE.tiles;
-/** The part of the drawing used as the big picture (x, y, side in the 512 square): the cat touches its top and bottom edges, so mirroring shows. */
-const PIC = [140, 30, 320];
+/** The part of the photo used as the big picture (x, y, side in the 256 square): the whole table, so the mirrored border shows. */
+const PIC = [0, 0, 256];
 function picture(ctx: Ctx, img: HTMLImageElement, x: number, y: number, s: number) {
-  const k = img.naturalWidth / 512;
+  const k = img.naturalWidth / 256;
   ctx.drawImage(img, PIC[0] * k, PIC[1] * k, PIC[2] * k, PIC[2] * k, x, y, s, s);
 }
 
-/** The cat drawn so that `rect` of image space (in px of the 1164 picture) lands on screen box (bx, by, bs); outside the picture it is mirrored. */
+/** The photo drawn so that `rect` of image space (in px of the 1164 picture) lands on screen box (bx, by, bs); outside the picture it is mirrored. */
 function tileView(ctx: Ctx, img: HTMLImageElement | null, rect: [number, number, number], bx: number, by: number, bs: number, mirrorAlpha: number) {
   const [rx, ry, rs] = rect, k = bs / rs;
   ctx.save();
@@ -526,35 +537,24 @@ export function TileFig() {
 /* 10 · elastic deformation: pull the grid, the outline follows            */
 /* ------------------------------------------------------------------ */
 
-const R = 160;
+const R = 256;
 type Src2 = { data: Uint8ClampedArray; mask: Uint8Array };
 
-/** The drawing at R×R and its cat mask: everything a flood fill from the border over background-coloured pixels cannot reach. */
+/** The photo at R×R and its 파 mask: meal-parts.json parts64, one 4 × 4 px cell per label. */
 function prepare(img: HTMLImageElement): Src2 | null {
   const cv = document.createElement("canvas");
   cv.width = R; cv.height = R;
   const cx = cv.getContext("2d");
   if (!cx) return null;
   cx.drawImage(img, 0, 0, R, R);
-  const data = cx.getImageData(0, 0, R, R).data, out = new Uint8Array(R * R), stack: number[] = [];
-  const bgLike = (i: number) => Math.abs(data[4 * i] - 253) + Math.abs(data[4 * i + 1] - 236) + Math.abs(data[4 * i + 2] - 226) <= 40;
-  for (let i = 0; i < R; i++) [i, (R - 1) * R + i, i * R, i * R + R - 1].forEach((j) => { if (!out[j] && bgLike(j)) { out[j] = 1; stack.push(j); } });
-  while (stack.length) {
-    const j = stack.pop() as number, x = j % R, y = (j - x) / R;
-    [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(([a, b]) => {
-      if (a < 0 || b < 0 || a >= R || b >= R) return;
-      const q = b * R + a;
-      if (!out[q] && bgLike(q)) { out[q] = 1; stack.push(q); }
-    });
-  }
-  const mask = new Uint8Array(R * R);
-  for (let i = 0; i < R * R; i++) mask[i] = out[i] ? 0 : 1;
+  const data = cx.getImageData(0, 0, R, R).data, mask = new Uint8Array(R * R), n = LABELS64.length;
+  for (let y = 0; y < R; y++) for (let x = 0; x < R; x++) mask[y * R + x] = LABELS64[Math.floor((y * n) / R)][Math.floor((x * n) / R)] === 3 ? 1 : 0;
   return { data, mask };
 }
 
 const mirror = (v: number) => { let x = v; if (x < 0) x = -x; if (x > R - 1) x = 2 * (R - 1) - x; return clamp(x, 0, R - 1); };
 
-/** Warp the picture and its mask by the node displacements; the mask's edge is painted green. */
+/** Warp the picture and its mask by the node displacements; the mask's edge is painted pink so it shows on green scallions. */
 function render(src: Src2, nodes: [number, number][], into: HTMLCanvasElement) {
   const cx = into.getContext("2d");
   if (!cx) return;
@@ -574,7 +574,7 @@ function render(src: Src2, nodes: [number, number][], into: HTMLCanvasElement) {
     const i = y * R + x;
     if (!m[i]) continue;
     const edge = x === 0 || y === 0 || x === R - 1 || y === R - 1 || !m[i - 1] || !m[i + 1] || !m[i - R] || !m[i + R];
-    if (edge) { o[4 * i] = 15; o[4 * i + 1] = 157; o[4 * i + 2] = 106; }
+    if (edge) { o[4 * i] = 219; o[4 * i + 1] = 39; o[4 * i + 2] = 119; }
   }
   cx.putImageData(outImg, 0, 0);
 }
@@ -645,7 +645,7 @@ export function WarpFig() {
     const big = Math.max(...nodes.current.map(([a, b]) => Math.hypot(a, b))) * 512;
     const rx = wide ? xw : x0 + S0 + 18, ry = wide ? yw + S + 22 : y0 + 14;
     tag(ctx, `${T.biggest} ${Math.round(big)}${T.px}`, rx, ry, INK, wide ? 13 : 12, "left", 800);
-    tag(ctx, T.outline, rx, ry + 22, C.cat, wide ? 12 : 11.5, "left", 700);
+    tag(ctx, T.outline, rx, ry + 22, "#db2777", wide ? 12 : 11.5, "left", 700);
     if (!wide) tag(ctx, T.paper, rx, ry + 44, MUTED, 11, "left", 600);
     else tag(ctx, T.paper, x0, ry, MUTED, 11.5, "left", 600);
   });

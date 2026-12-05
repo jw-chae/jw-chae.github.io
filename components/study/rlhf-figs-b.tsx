@@ -271,14 +271,19 @@ export function ImplicitFig() {
       [-3, -2, -1, 0, 1, 2].forEach((v) => { seg(ctx, X(v), ay - 4, X(v), ay + 4, "rgba(15,23,42,0.3)", 1); tag(ctx, `${v}`, X(v), ay + 14, MUTED, 10.5, "center", 600); });
       const order = u.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
       let upEnd = -1e9, downEnd = -1e9;   // right edge of the last label above and below the axis
+      const piled = Math.max(...u) - Math.min(...u) < 0.05;
       order.forEach(([v, i]) => {
         disc(ctx, X(RH[i] + shift), ay + 26, 5, null, rgba(AC[i], 0.6), 1.3);
         disc(ctx, X(v), ay, 6.5, AC[i], "#ffffff", 1.5);
+        if (piled) return;
         const lw = textWidth(ctx, NAMES[i], 11, 800), x = X(v), left = x - lw / 2;
+        // the row with more room; a label that would overlap in both rows is left out (the dot keeps its colour)
         const up = left - upEnd >= left - downEnd;
+        if ((up ? left - upEnd : left - downEnd) < 0) return;
         tag(ctx, NAMES[i], x, up ? ay - 18 : ay + 44, AC[i], 11, "center", 800);
         if (up) upEnd = x + lw / 2 + 4; else downEnd = x + lw / 2 + 4;
       });
+      if (piled) tag(ctx, T.allZero, X(0), ay - 18, MUTED, 11, "center", 700);
       tag(ctx, `${T.loss} ${fmt(loss, 3)}`, 12, ay + 76, INK, 13, "left", 800);
       tag(ctx, `${T.min} ${fmt(RM_LOSS, 3)} · ${T.coin} ${fmt(LOSS0, 3)}`, 12, ay + 98, MUTED, 11.5, "left", 600);
     }

@@ -35,9 +35,9 @@ export const EXPERTS: Mat[] = [
   [[-1, 0.5], [0, 1]],
 ];
 export const N_EXP = EXPERTS.length;
-/** The token the chapter follows ("고양이"), and a second token used to ask "what if the token changes" ("달린다"). */
-export const X_CAT: Vec = [1, 2];
-export const X_RUN: Vec = [2, -2];
+/** The order the chapter follows (얼큰 곱빼기: [양, 맵기] = [1, 2]), and a second order used to ask "what if the order changes" (순한 특: [2, −2]). */
+export const X_HOT: Vec = [1, 2];
+export const X_MILD: Vec = [2, -2];
 
 export type Route = {
   logits: Vec;        // router score per expert
@@ -83,7 +83,7 @@ export const BYTES_16 = 2;
 /* ------------------------------------------------------------------ */
 
 /** Eight tokens of one batch. With no extra push each expert is the top choice of exactly two of them. */
-export const TOKENS8: Vec[] = [X_CAT, X_RUN, [1.5, 0.5], [-2, 1], [0, 1.5], [-1, -2], [2, 0], [-1.5, 0]];
+export const TOKENS8: Vec[] = [X_HOT, X_MILD, [1.5, 0.5], [-2, 1], [0, 1.5], [-1, -2], [2, 0], [-1.5, 0]];
 export const CAPACITY_FACTOR = 1;
 export const CAPACITY = (TOKENS8.length / N_EXP) * CAPACITY_FACTOR;
 export const ALPHA = 0.01;
@@ -112,7 +112,7 @@ export const PUSHES = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
 /* 04 · MaskMoE: where the occurrences of one token go during training  */
 /* ------------------------------------------------------------------ */
 
-/** A rare token ("삵") and the frequent one ("고양이"). */
+/** A rare order (땡초 국밥) and the frequent one (얼큰 곱빼기). */
 export const X_RARE: Vec = [0.5, 1.5];
 /** Which expert each occurrence went to during training, hand-set to show routing fluctuation under a learned router. */
 export const OCC: Record<"rare" | "freq", Record<"learned" | "hash" | "mask", number[]>> = {
@@ -429,12 +429,12 @@ export function driftAt(tau: number): number {
 }
 export type Tok = "rare" | "freq";
 export type Rule = "learned" | "hash" | "mask";
-/** When in training (0 to 1) each occurrence comes: "삵" four times, "고양이" twelve times. */
+/** When in training (0 to 1) each occurrence comes: 땡초 국밥 four times, 얼큰 곱빼기 twelve times. */
 export const OCC_TIMES: Record<Tok, number[]> = {
   rare: [0.11, 0.36, 0.6, 0.82],
   freq: Array.from({ length: 12 }, (_, j) => Number(((j + 0.5) / 12 + 0.012 * Math.sin(j * 2.3)).toFixed(3))),
 };
-export const TOK_X: Record<Tok, Vec> = { rare: X_RARE, freq: X_CAT };
+export const TOK_X: Record<Tok, Vec> = { rare: X_RARE, freq: X_HOT };
 /** Hash Layer: one expert per token, fixed before training. MaskMoE: the experts each token may see, fixed before training. */
 export const HASH_EXPERT: Record<Tok, number> = { rare: 1, freq: 3 };
 export const VISIBLE: Record<Tok, number[]> = { rare: [1], freq: [0, 2] };

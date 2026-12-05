@@ -1,5 +1,6 @@
-/** Arithmetic behind the RLHF study scenes. One prompt ("고양이 사료 2 kg을 하루 60 g씩 주면 며칠 먹일 수 있어?") and six
- *  fixed candidate answers. A policy is a softmax over those six; the SFT model is the reference policy; labelers' pairwise
+/** Arithmetic behind the RLHF study scenes. One prompt at the 국밥 counter ("순대국 셋에 수육 하나면 얼마예요?", 9,000 × 3 +
+ *  15,000 = 42,000원) and six fixed candidate replies. A policy is a softmax over those six; the SFT model is the reference
+ *  policy; the customers' pairwise
  *  choices are hand-set counts. Every method in the chapter (reward model, KL-regularised optimum, policy gradient, PPO's
  *  clip, DPO, GRPO) is run on this same toy here, deterministically (seeded random numbers), so node reproduces every
  *  number the chapter quotes. Import-free. */
@@ -8,12 +9,12 @@
 /* The toy                                                             */
 /* ------------------------------------------------------------------ */
 
-/** 0 "33일." · 1 worked answer, 33 days · 2 flattering padded answer, 33 days · 3 worked answer with a slip, 30 days ·
- *  4 "about three weeks" · 5 asks another question instead of answering (what a pretrained model tends to do). */
+/** 0 "4만 2천 원이요." · 1 worked answer, 42,000 · 2 greeting-padded answer, 42,000 · 3 worked answer that drops a carry, 32,000 ·
+ *  4 "한 4만 원쯤요." · 5 asks another question instead of answering (what a pretrained model tends to do). */
 export const N = 6;
 export const CORRECT = [1, 1, 1, 0, 0, 0];
 /** Length of each answer in (word-level) tokens, as written in the copy file. */
-export const LEN = [2, 8, 15, 8, 2, 4];
+export const LEN = [3, 8, 16, 8, 3, 4];
 /** Next-token pretraining only: mostly continues the text with another question. */
 export const PI_PRE = [0.04, 0.03, 0.05, 0.05, 0.08, 0.75];
 /** After SFT: answer-shaped text, right or wrong. This is the reference policy π_ref for the whole chapter. */
@@ -231,7 +232,7 @@ export const dpoWeight = (p: number[], w: number, l: number, beta = BETA0) => { 
 /* 07 · GRPO and verifiable rewards                                    */
 /* ------------------------------------------------------------------ */
 
-/** Rule-based reward: 1 if the final number is 33, else 0. */
+/** Rule-based reward, what the POS terminal can check: 1 if the final number is 42,000, else 0. */
 export const ruleR = (y: number) => CORRECT[y];
 /** Group-relative advantage: (r − mean) / std inside the group; all zero when every answer got the same reward. */
 export function groupAdv(r: number[]) {
@@ -242,7 +243,7 @@ export function groupAdv(r: number[]) {
 export const pSame = (pc: number, G: number) => Math.pow(pc, G) + Math.pow(1 - pc, G);
 export const GRPO_G = 8, GRPO_LR = 0.3, GRPO_KL = 0.04, GRPO_STEPS = 150, GRPO_SEED = 11;
 export type GrpoStep = { pi: number[]; group: number[]; adv: number[] };
-/** source 0: rule (answer is 33), 1: the reward model r̂. One update per group, so PPO's ratio stays 1 and its clip never acts. */
+/** source 0: rule (answer is 42,000), 1: the reward model r̂. One update per group, so PPO's ratio stays 1 and its clip never acts. */
 export function grpoRun(source: number, steps = GRPO_STEPS, G = GRPO_G, seed = GRPO_SEED, lr = GRPO_LR, bk = GRPO_KL): GrpoStep[] {
   const R = rng(seed), out: GrpoStep[] = [];
   let th = PI_REF.map(Math.log);
@@ -268,9 +269,10 @@ export const ADV_ONE_WRONG = groupAdv([1, 1, 1, 1, 1, 1, 1, 0]).adv[7];
 export const PI_RULE = grpoEnd(0);
 export const ACC_RULE = dot(PI_RULE, CORRECT);
 
-/** 07c · A harder version of the same question (2.35 kg, 65 g a day: 36 days). The six fixed answers become four ways of
+/** 07c · A harder version of the same question (a table of four splitting 순대국 3, 수육 대 1, 공깃밥 2, 소주 1:
+ *  27,000 + 25,000 + 2,000 + 5,000 = 59,000원, 14,750원 each). The six fixed answers become four ways of
  *  answering, each right only some of the time (hand-set): answer at once, one line of working, working plus a check,
- *  working plus a check plus a second method. The reward is still the rule: 1 if the final number is 36. */
+ *  working plus a check plus a second method. The reward is still the rule: 1 if the final number is 14,750. */
 export const THINK_P = [0.3, 0.6, 0.85, 0.92];
 export const THINK_LEN = [3, 12, 30, 60];
 export const THINK_REF = [0.55, 0.3, 0.12, 0.03];

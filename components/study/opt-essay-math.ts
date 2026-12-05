@@ -1,6 +1,7 @@
 /** Arithmetic behind the optimization chapter. Import-free so node can run it; every number the essay quotes comes from here.
- *  Running example: eight kittens, age in months and weight in kg, and the line ŷ = w·x + b fitted by mean squared error.
- *  A parameter point is written p = [b, w] because the maps put the intercept b across and the slope w up. */
+ *  Running example: eight 국밥 orders, broth in cups (200 ml) and the salt in grams that tasted right to that customer,
+ *  and the salting rule ŷ = b + w·x (base salt b, salt per cup w) fitted by mean squared error.
+ *  A parameter point is written p = [b, w] because the maps put the base salt b across and the per-cup salt w up. */
 
 export type V2 = [number, number];
 
@@ -8,9 +9,9 @@ export type V2 = [number, number];
 /* the data                                                            */
 /* ------------------------------------------------------------------ */
 
-export const AGES = [0.6, 1.0, 1.4, 2.1, 2.5, 2.9, 3.4, 4.0];   // months
-export const KG = [0.52, 0.42, 0.86, 0.85, 1.33, 1.25, 1.34, 1.88];
-export const N = AGES.length;
+export const CUPS = [0.6, 1.0, 1.4, 2.1, 2.5, 2.9, 3.4, 4.0];       // broth in each bowl, cups of 200 ml
+export const SALT = [2.08, 1.68, 3.44, 3.40, 5.32, 5.00, 5.36, 7.52]; // grams of salt that tasted right to that customer
+export const N = CUPS.length;
 
 const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
 export const clampN = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -39,12 +40,12 @@ export function eig2(a: number, c: number, d: number) {
   return { l1, l2, v1, v2 };
 }
 
-export function makeFit(xs: number[], ys: number[] = KG): Fit {
+export function makeFit(xs: number[], ys: number[] = SALT): Fit {
   const m1 = mean(xs), m2 = mean(xs.map((x) => x * x)), my = mean(ys), mxy = mean(xs.map((x, i) => x * ys[i])), myy = mean(ys.map((y) => y * y));
   const det = m2 - m1 * m1, w = (mxy - m1 * my) / det, b = my - w * m1;
   const H: [number, number, number] = [2, 2 * m1, 2 * m2];
   const e = eig2(H[0], H[1], H[2]);
-  // orient the soft direction so that it raises the slope (w up), the steep one so that it raises the intercept
+  // orient the soft direction so that it raises the per-cup salt (w up), the steep one so that it raises the base salt
   const vSoft: V2 = e.v2[1] >= 0 ? e.v2 : [-e.v2[0], -e.v2[1]];
   const vSteep: V2 = e.v1[0] >= 0 ? e.v1 : [-e.v1[0], -e.v1[1]];
   const F: Fit = { xs, ys, m1, m2, my, mxy, myy, H, opt: [b, w], fOpt: 0, L: e.l1, mu: e.l2, kappa: e.l1 / e.l2, vSteep, vSoft };
@@ -57,7 +58,7 @@ export const f = (F: Fit, p: V2) => {
   return b * b + 2 * b * w * F.m1 + w * w * F.m2 - 2 * b * F.my - 2 * w * F.mxy + F.myy;
 };
 export const grad = (F: Fit, p: V2): V2 => [2 * (p[0] + p[1] * F.m1 - F.my), 2 * (p[0] * F.m1 + p[1] * F.m2 - F.mxy)];
-/** Gradient of one kitten's squared error: 2 r_i (1, x_i). */
+/** Gradient of one customer's squared error: 2 r_i (1, x_i). */
 export const gradI = (F: Fit, i: number, p: V2): V2 => {
   const r = p[1] * F.xs[i] + p[0] - F.ys[i];
   return [2 * r, 2 * r * F.xs[i]];
@@ -69,21 +70,21 @@ export const norm2 = (a: V2) => Math.hypot(a[0], a[1]);
 export const sub2 = (a: V2, b: V2): V2 => [a[0] - b[0], a[1] - b[1]];
 export const add2 = (a: V2, b: V2, s = 1): V2 => [a[0] + s * b[0], a[1] + s * b[1]];
 
-/** The fit in months: the chapter's landscape. */
-export const MON = makeFit(AGES);
+/** The fit in cups: the chapter's landscape. */
+export const MON = makeFit(CUPS);
 
 /* ------------------------------------------------------------------ */
 /* units: x' = s (x − c · mean)                                         */
 /* ------------------------------------------------------------------ */
 
-export const MEAN_AGE = mean(AGES);
-export const SD_AGE = Math.sqrt(mean(AGES.map((x) => (x - MEAN_AGE) ** 2)));
-export const WEEK = 52 / 12;     // weeks per month
-export const YEAR = 1 / 12;      // years per month
+export const MEAN_CUP = mean(CUPS);
+export const SD_CUP = Math.sqrt(mean(CUPS.map((x) => (x - MEAN_CUP) ** 2)));
+export const SHOT = 4;           // 소주잔 (50 ml) per cup
+export const BIG = 0.1;          // 2 L bottles per cup
 
-export const unitFit = (s: number, center: boolean) => makeFit(AGES.map((x) => s * (x - (center ? MEAN_AGE : 0))));
+export const unitFit = (s: number, center: boolean) => makeFit(CUPS.map((x) => s * (x - (center ? MEAN_CUP : 0))));
 /** The same line written in other units: w' = w / s, b' = b + w · c · mean. */
-export const toUnits = (p: V2, s: number, center: boolean): V2 => [p[0] + p[1] * (center ? MEAN_AGE : 0), p[1] / s];
+export const toUnits = (p: V2, s: number, center: boolean): V2 => [p[0] + p[1] * (center ? MEAN_CUP : 0), p[1] / s];
 
 /* ------------------------------------------------------------------ */
 /* runners                                                             */
@@ -190,8 +191,8 @@ export function stepsTo(F: Fit, path: V2[], tol = 1e-3) {
 /* starting points                                                     */
 /* ------------------------------------------------------------------ */
 
-export const START: V2 = [1.15, -0.05];       // a nearly flat line at 1.15 kg
-export const P_GRAD: V2 = [0.95, 0.02];       // the point where 02 stands
+export const START: V2 = [4, 0];              // 4 g in every bowl, whatever its size
+export const P_GRAD: V2 = [4, 0];             // the point where 02 stands: the same rule
 export const ETA_SAFE = 1 / MON.L;
 
 /* ------------------------------------------------------------------ */
@@ -234,10 +235,10 @@ export function hProd(u: number, v: number, relu = false): [number, number, numb
 }
 export function gProdI(i: number, u: number, v: number, relu = false): V2 {
   if (relu && u <= 0) return [0, 0];
-  const x = AGES[i], r = u * v * x - KG[i];
+  const x = CUPS[i], r = u * v * x - SALT[i];
   return [2 * r * v * x, 2 * r * u * x];
 }
-/** Gradient descent on the two-layer loss; with B > 0 the gradient comes from B random kittens, and with noise > 0 every step
+/** Gradient descent on the two-layer loss; with B > 0 the gradient comes from B random customers, and with noise > 0 every step
  *  also gets a small isotropic Gaussian kick of that size (perturbed gradient descent). */
 export function runProd(p0: V2, eta: number, n: number, B: number, seed: number, relu = false, noise = 0): V2[] {
   const r = rng(seed);
@@ -257,13 +258,13 @@ export function runProd(p0: V2, eta: number, n: number, B: number, seed: number,
 }
 
 /* ------------------------------------------------------------------ */
-/* the population the kittens came from (for the bridge to 06)         */
+/* the population the customers came from (bridge to generalization)  */
 /* ------------------------------------------------------------------ */
 
-export const POP = { b: 0.1, w: 0.42, sd: 0.15, lo: 0.5, hi: 4 };
+export const POP = { b: 0.4, w: 1.68, sd: 0.6, lo: 0.5, hi: 4 };
 export const POP_EX = (POP.lo + POP.hi) / 2;
 export const POP_EX2 = (POP.hi ** 3 - POP.lo ** 3) / (3 * (POP.hi - POP.lo));
-/** Expected squared error of the line p on a new kitten from the population. */
+/** Expected squared error of the rule p on a new customer from the population. */
 export const fPop = (p: V2) => {
   const db = p[0] - POP.b, dw = p[1] - POP.w;
   return db * db + 2 * db * dw * POP_EX + dw * dw * POP_EX2 + POP.sd * POP.sd;
@@ -276,9 +277,9 @@ export const POP_FIT: Fit = (() => {
   const e = eig2(H[0], H[1], H[2]);
   return { xs: [], ys: [], m1, m2, my, mxy, myy, H, opt: [b0, w0], fOpt: POP.sd * POP.sd, L: e.l1, mu: e.l2, kappa: e.l1 / e.l2, vSteep: e.v1, vSoft: e.v2 };
 })();
-/** Kittens drawn from the population; the first draw of eight is the chapter's own eight kittens. */
-export function sampleKittens(n: number, seed: number) {
-  if (seed === 0 && n === N) return { xs: [...AGES], ys: [...KG] };
+/** Customers drawn from the population; the first draw of eight is the chapter's own eight orders. */
+export function sampleBowls(n: number, seed: number) {
+  if (seed === 0 && n === N) return { xs: [...CUPS], ys: [...SALT] };
   const r = rng(seed);
   const xs: number[] = [], ys: number[] = [];
   for (let i = 0; i < n; i++) {
@@ -293,7 +294,7 @@ export function sampleKittens(n: number, seed: number) {
 /* the three theorems of 09, with this chapter's constants             */
 /* ------------------------------------------------------------------ */
 
-/** Per-kitten gradient variance E‖∇f_i − ∇f‖² at p (batch of one). */
+/** Per-customer gradient variance E‖∇f_i − ∇f‖² at p (batch of one). */
 export function gradVar(F: Fit, p: V2) {
   const g = grad(F, p);
   let s = 0;

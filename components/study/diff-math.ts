@@ -260,9 +260,10 @@ export function guideAt(x: P2, t: number, cls: number, w: number, mix: Mixture =
   return { eu: u.eps, ec: c.eps, diff, e, x0u: u.x0, x0c: c.x0, x0g: [(x[0] - rn * e[0]) / ra, (x[1] - rn * e[1]) / ra] as P2 };
 }
 
-/** Photo scene: side of the square picture, and the cell (row, column) whose red value the text follows. */
-export const PHOTO_N = 72;
-export const PHOTO_CELL: [number, number] = [18, 30];
+/** Photo scene: the 32 × 32 colour grid of the 국밥 table photo (meal-grids.json rgb32), and the cell (row, column) whose red
+ *  value the text follows: a 깍두기 cell, the same one the linear-algebra chapter tracks. */
+export const PHOTO_N = 32;
+export const PHOTO_CELL: [number, number] = [8, 22];
 export const PHOTO_SEED = 99;
 
 /** The fixed noise the photo scene mixes in: one standard normal draw per number of an n × n × 3 picture. */

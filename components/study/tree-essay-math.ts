@@ -1,4 +1,4 @@
-/** Numbers for the trees chapter. One small table of apartment sales (minutes on foot to the station, floor area, price)
+/** Numbers for the trees chapter. One small ledger of a 국밥집: 30 days of rain (mm), temperature (°C) and bowls sold,
  *  followed from the first split to XGBoost, LightGBM and the tree-versus-smooth-learner comparison.
  *  Import-free so node can run it; heavy pieces are computed lazily and cached. */
 
@@ -26,30 +26,40 @@ function lazy<T>(f: () => T): () => T {
   return () => { if (!done) { v = f(); done = true; } return v as T; };
 }
 
-export const NEAR = 10;          // minutes: the station premium stops after this
-export const RICH = 7;           // 억 원: "expensive" from here
-export const NOISE = 0.5;        // 억 원: price noise (standard deviation)
-export const FEAT = ["분", "면적"] as const;
-export const M_LO = 1, M_HI = 20, A_LO = 40, A_HI = 130;
+export const NEAR = 10;          // mm of rain: from here people duck into the nearest 국밥집
+export const RICH = 140;         // bowls: a "busy day" from here
+export const NOISE = 10;         // bowls: day-to-day noise (standard deviation)
+export const FEAT = ["강수량", "기온"] as const;
+export const UNIT = ["mm", "°C"] as const;
+export const R_LO = 0, R_HI = 19, T_LO = -5, T_HI = 22;
+/** The plane every table figure draws on: rain from −1 to 20 mm, temperature from −6.5 to 23.5 °C. */
+export const DOM: [number, number, number, number] = [-1, 20, -6.5, 23.5];
 
-/** The rule that made the toy prices: area, a jump for being within 10 minutes of the station, a small slope in minutes. */
-export function truePrice(m: number, a: number) {
-  return 1 + 0.06 * a + (m <= NEAR ? 1.8 : 0) - 0.05 * m;
+/** The rule that made the toy ledger: 4 bowls more for every degree colder, 1 more per mm of rain, and a jump of 36 once it rains 10 mm. */
+export function trueSold(rain: number, temp: number) {
+  return 136 - 4 * temp + rain + (rain >= NEAR ? 36 : 0);
 }
 
-export type Data = { X: number[][]; price: number[]; y: number[] };
+export type Data = { X: number[][]; sold: number[]; y: number[] };
 
+/** n days. round: whole mm and temperatures on a 0.3 °C grid (the 30-day ledger); otherwise 0.1 mm and a 0.03 °C grid. */
 export function makeData(n: number, seed: number, round = true, noise = NOISE): Data {
-  const r = rng(seed), X: number[][] = [], price: number[] = [], y: number[] = [];
+  const r = rng(seed), X: number[][] = [], sold: number[] = [], y: number[] = [], k = round ? 1 : 10;
   for (let i = 0; i < n; i++) {
-    let m = M_LO + (M_HI - M_LO) * r(), a = A_LO + (A_HI - A_LO) * r();
-    if (round) { m = Math.round(m); a = Math.round(a); }
-    else { m = Math.round(m * 10) / 10; a = Math.round(a * 10) / 10; }
-    const p = Math.round((truePrice(m, a) + noise * gauss(r)) * 100) / 100;
-    X.push([m, a]); price.push(p); y.push(p >= RICH ? 1 : 0);
+    const w = Math.round(R_HI * k * r()) / k, c = Math.round(90 * k * r()) / k;
+    const rain = Math.round((R_HI - w) * 10) / 10, temp = Math.round((T_HI - 0.3 * c) * 100) / 100;
+    const s = Math.round(trueSold(rain, temp) + noise * gauss(r));
+    X.push([rain, temp]); sold.push(s); y.push(s >= RICH ? 1 : 0);
   }
-  return { X, price, y };
+  return { X, sold, y };
 }
+
+/** One decimal with a real minus sign, rounding halves up (11.65 reads 11.7). */
+export const fmtT = (v: number) => { const r = Math.round(v * 10 + 1e-6) / 10; return Math.abs(r) < 0.05 ? "0" : (r < 0 ? "−" : "") + Math.abs(r).toFixed(1); };
+/** A threshold as text: rain as the largest whole mm on the yes side ("9"), temperature as the cut itself to 0.1 °C ("11.7"). */
+export const valText = (f: number, thr: number) => (f === 0 ? String(Math.floor(thr + 1e-9)) : fmtT(thr));
+/** "강수량 ≤ 9" or "기온 ≤ 11.7". */
+export const askText = (f: number, thr: number) => `${FEAT[f]} ≤ ${valText(f, thr)}`;
 
 export const TRAIN_SEED = 141;
 export const TRAIN = makeData(30, TRAIN_SEED);
@@ -151,7 +161,7 @@ export const predict = (t: TNode, x: number[]) => leafOf(t, x).value;
 
 export type Box = { m0: number; m1: number; a0: number; a1: number; node: TNode };
 /** The axis-aligned rectangles a tree cuts the plane into (one per leaf). */
-export function boxes(t: TNode, b: [number, number, number, number] = [0, 21, 35, 135]): Box[] {
+export function boxes(t: TNode, b: [number, number, number, number] = DOM): Box[] {
   if (!t.l || !t.r) return [{ m0: b[0], m1: b[1], a0: b[2], a1: b[3], node: t }];
   const L: [number, number, number, number] = [...b], R: [number, number, number, number] = [...b];
   if (t.feat === 0) { L[1] = t.thr; R[0] = t.thr; } else { L[3] = t.thr; R[2] = t.thr; }
@@ -223,7 +233,7 @@ export function bagTree(d: Data, seed: number, rf: boolean) {
   return { idx, tree };
 }
 
-export const PROBE = [9, 80];           // the apartment whose answer we watch: 9 minutes, 80 m²
+export const PROBE = [11, 10];          // the day whose answer we watch: 11 mm of rain, 10 °C
 export const FOREST_MAX = 100;
 
 export const getForest = lazy(() => {
@@ -269,9 +279,10 @@ export const stumpSays = (s: Stump, x: number[]) => (s.pol * (x[s.f] - s.thr) > 
 
 function bestStump(d: Data, w: number[]): { s: Stump; err: number } {
   let best = { s: { f: 0, thr: 0, pol: 1 } as Stump, err: Infinity };
+  // ties keep the first stump found, scanning from the wettest and warmest threshold down
   for (const f of [0, 1]) {
-    const ths = thresholds(d, ALL, f);
-    for (const thr of ths) for (const pol of [1, -1]) {
+    const ths = thresholds(d, ALL, f).reverse();
+    for (const thr of ths) for (const pol of [-1, 1]) {
       const s = { f, thr, pol };
       let e = 0;
       d.X.forEach((x, i) => { if (stumpSays(s, x) !== d.y[i]) e += w[i]; });
@@ -372,15 +383,15 @@ const mse = (a: number[], b: number[]) => a.reduce((s, v, i) => s + (v - b[i]) *
 
 /** Least-squares gradient boosting (Friedman's LS_Boost) with depth-2 trees and shrinkage ν. */
 export function gbRun(nu: number, M: number, depth = 2) {
-  const F0 = mean(TRAIN.price);
+  const F0 = mean(TRAIN.sold);
   const F = new Array(N).fill(F0), Ft = new Array(TEST.y.length).fill(F0), ones = new Array(N).fill(1);
-  const steps: { tree: TNode | null; F: number[]; train: number; test: number }[] = [{ tree: null, F: [...F], train: mse(F, TRAIN.price), test: mse(Ft, TEST.price) }];
+  const steps: { tree: TNode | null; F: number[]; train: number; test: number }[] = [{ tree: null, F: [...F], train: mse(F, TRAIN.sold), test: mse(Ft, TEST.sold) }];
   for (let m = 0; m < M; m++) {
-    const g = F.map((v, i) => v - TRAIN.price[i]);
+    const g = F.map((v, i) => v - TRAIN.sold[i]);
     const tree = growXgb(TRAIN.X, g, ones, ALL, { maxDepth: depth });
     for (let i = 0; i < N; i++) F[i] += nu * predict(tree, TRAIN.X[i]);
     for (let i = 0; i < Ft.length; i++) Ft[i] += nu * predict(tree, TEST.X[i]);
-    steps.push({ tree, F: [...F], train: mse(F, TRAIN.price), test: mse(Ft, TEST.price) });
+    steps.push({ tree, F: [...F], train: mse(F, TRAIN.sold), test: mse(Ft, TEST.sold) });
   }
   return { F0, steps };
 }
@@ -397,12 +408,12 @@ export const getShrink = lazy(() => GB_NUS.map((nu) => {
   return { nu, test, train, best, bestTest: test[best] };
 }));
 
-/** The function-space picture: two apartments, their losses as functions of their predictions. */
+/** The function-space picture: two days, their losses as functions of their predictions. */
 export const PAIR = (() => {
-  // the cheapest and the dearest apartment of the training table
+  // the slowest and the busiest day of the ledger
   let lo = 0, hi = 0;
-  TRAIN.price.forEach((p, i) => { if (p < TRAIN.price[lo]) lo = i; if (p > TRAIN.price[hi]) hi = i; });
-  return { i: [lo, hi], y: [TRAIN.price[lo], TRAIN.price[hi]], F0: mean(TRAIN.price) };
+  TRAIN.sold.forEach((p, i) => { if (p < TRAIN.sold[lo]) lo = i; if (p > TRAIN.sold[hi]) hi = i; });
+  return { i: [lo, hi], y: [TRAIN.sold[lo], TRAIN.sold[hi]], F0: mean(TRAIN.sold) };
 })();
 
 /* ------------------------------------------------------------------ */
@@ -412,26 +423,26 @@ export const PAIR = (() => {
 const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
 export const BASE_P = mean(TRAIN.y);
 export const BASE_LOGIT = Math.log(BASE_P / (1 - BASE_P));
-export const BASE_PRICE = mean(TRAIN.price);
+export const BASE_SOLD = mean(TRAIN.sold);
 
-/** Gradient statistics at round 1 for squared loss on price (g = F − y, h = 1) and log loss on "expensive" (g = p − y, h = p(1 − p)). */
+/** Gradient statistics at round 1 for squared loss on bowls sold (g = F − y, h = 1) and log loss on "busy" (g = p − y, h = p(1 − p)). */
 export const GH = {
-  sq: { g: TRAIN.price.map((p) => BASE_PRICE - p), h: TRAIN.price.map(() => 1) },
+  sq: { g: TRAIN.sold.map((p) => BASE_SOLD - p), h: TRAIN.sold.map(() => 1) },
   log: { g: TRAIN.y.map((y) => BASE_P - y), h: TRAIN.y.map(() => BASE_P * (1 - BASE_P)) },
 };
 
-/** The leaf we zoom into: the right side of the root split from 01 (the bigger apartments). */
+/** The leaf we zoom into: the cold side of the root split from 01 (17 days, the busy ones among them). */
 export const LEAF = (() => {
-  const s = ROOT.per[ROOT.win], idx = ALL.filter((i) => TRAIN.X[i][s.f] > s.thr);
+  const s = ROOT.per[ROOT.win], idx = ALL.filter((i) => TRAIN.X[i][s.f] <= s.thr);
   const sq = sumGH(GH.sq.g, GH.sq.h, idx), lg = sumGH(GH.log.g, GH.log.h, idx);
   return { idx, sq, log: lg };
 })();
 
-/** Exact loss of the leaf as a function of the leaf weight w (sum over its apartments), next to its quadratic. */
+/** Exact loss of the leaf as a function of the leaf weight w (sum over its days), next to its quadratic. */
 export function leafLoss(kind: "sq" | "log", w: number) {
   let s = 0;
   for (const i of LEAF.idx) {
-    if (kind === "sq") s += 0.5 * (TRAIN.price[i] - (BASE_PRICE + w)) ** 2;
+    if (kind === "sq") s += 0.5 * (TRAIN.sold[i] - (BASE_SOLD + w)) ** 2;
     else { const p = sigmoid(BASE_LOGIT + w); s += -(TRAIN.y[i] * Math.log(p) + (1 - TRAIN.y[i]) * Math.log(1 - p)); }
   }
   return s;
@@ -443,7 +454,7 @@ export const LEAF_EXACT = (() => {
   return { sq: -LEAF.sq.G / LEAF.sq.H, log: Math.log(pos / (n - pos)) - BASE_LOGIT, pos, n };
 })();
 
-/** Split gain on the training table with squared loss on price at round 1 (g = F₀ − y, h = 1), for any threshold. */
+/** Split gain on the training table with squared loss on bowls sold at round 1 (g = F₀ − y, h = 1), for any threshold. */
 export const XGB_LAMBDA = 1;
 export function xgbSplitAt(f: number, thr: number, lambda = XGB_LAMBDA, gamma = 0) {
   const L = sumGH(GH.sq.g, GH.sq.h, ALL.filter((i) => TRAIN.X[i][f] <= thr)), R = sumGH(GH.sq.g, GH.sq.h, ALL.filter((i) => TRAIN.X[i][f] > thr));
@@ -468,8 +479,8 @@ export const getBig = lazy(() => {
     for (let i = 0; i < BIG_N; i++) F[i] += 0.5 * predict(t, d.X[i]);
   }
   const g = F.map((v, i) => sigmoid(v) - d.y[i]);
-  const g0 = d.price.map((p) => mean(d.price) - p);     // squared loss on price at round 1: the histogram picture
-  const g1 = d.y.map((y) => mean(d.y) - y);            // log loss on "expensive" at round 1 (h is the same for every row): leaf-wise growth
+  const g0 = d.sold.map((p) => mean(d.sold) - p);       // squared loss on bowls sold at round 1: the histogram picture
+  const g1 = d.y.map((y) => mean(d.y) - y);            // log loss on "busy" at round 1 (h is the same for every row): leaf-wise growth
   return { d, idx, g, g0, g1 };
 });
 
@@ -518,10 +529,10 @@ export function argmaxGain(c: { thr: number; gain: number }[]) { return c.reduce
 
 
 export const GOSS_A = 0.1;
-export const GOSS_F = 1;    // split on area
+export const GOSS_F = 1;    // split on temperature
 export const GOSS_BS = [0.05, 0.1, 0.2, 0.3, 0.4];
 
-/** Orders used by every draw: rows by |g| (largest first) and rows by area. */
+/** Orders used by every draw: rows by |g| (largest first) and rows by temperature. */
 export const getGossBase = lazy(() => {
   const { d, g } = getBig();
   const byG = g.map((_, i) => i).sort((p, q) => Math.abs(g[q]) - Math.abs(g[p]));
@@ -599,7 +610,7 @@ export function growTo(X: number[][], g: number[], L: number, leafWise: boolean)
     return best.f < 0 ? null : best;
   };
   const mk = (idx: number[], depth: number, box: [number, number, number, number]): Leaf => ({ idx, depth, box, split: findSplit(idx) });
-  let leaves: Leaf[] = [mk(X.map((_, i) => i), 0, [0, 21, 35, 135])];
+  let leaves: Leaf[] = [mk(X.map((_, i) => i), 0, DOM)];
   let total = 0;
   const history: { leaves: { box: [number, number, number, number]; depth: number }[]; total: number }[] = [];
   const record = () => history.push({ leaves: leaves.map((l) => ({ box: l.box, depth: l.depth })), total });
@@ -695,18 +706,18 @@ function boostStumps1d(x: number[], y: number[], M: number, nu: number) {
   return (v: number) => trees.reduce((s, t) => s + nu * predict(t, [v]), F0);
 }
 
-export const SLICE_A = 90;           // m²: the slice through the table for the jump picture
+export const SLICE_T = 7;            // °C: the slice through the table for the jump picture
 export const SMOOTH_LS = [0, 0.5, 1, 1.5, 2, 2.5, 3];
-export const SLICE_GRID = Array.from({ length: 191 }, (_, k) => 1 + k * 0.1);
+export const SLICE_GRID = Array.from({ length: 191 }, (_, k) => k / 10);
 export const getJumpData = lazy(() => {
   const r = rng(31337), n = 60, x: number[] = [], y: number[] = [];
-  for (let i = 0; i < n; i++) { const m = Math.round((M_LO + (M_HI - M_LO) * r()) * 10) / 10; x.push(m); y.push(truePrice(m, SLICE_A) + NOISE * gauss(r)); }
-  return { x, y, truth: SLICE_GRID.map((m) => truePrice(m, SLICE_A)) };
+  for (let i = 0; i < n; i++) { const m = Math.round(R_HI * 10 * r()) / 10, rain = Math.round((R_HI - m) * 10) / 10; x.push(rain); y.push(Math.round(trueSold(rain, SLICE_T) + NOISE * gauss(r))); }
+  return { x, y, truth: SLICE_GRID.map((m) => trueSold(m, SLICE_T)) };
 });
 type JumpRow = { ls: number; ys: number[]; tree: number[]; kern: number[]; treeErr: number; kernErr: number; width: number };
 const jumpMemo = new Map<number, JumpRow>();
 export const jumpReady = (j: number) => jumpMemo.has(j);
-/** Smooth the training prices with a Gaussian kernel of length-scale ℓ (as Grinsztajn et al. did), refit both learners, score against the true prices. */
+/** Smooth the training sales with a Gaussian kernel of length-scale ℓ (as Grinsztajn et al. did), refit both learners, score against the true rule. */
 export function jumpRow(j: number): JumpRow {
   const hit = jumpMemo.get(j);
   if (hit) return hit;
@@ -826,16 +837,16 @@ export function rotRow(j: number): RotRow {
   const hit = rotMemo.get(j);
   if (hit) return hit;
   const { tr, te } = getTabData(), deg = ROT_DEG[j], v = rotXY((deg * Math.PI) / 180), G = gbdtCls(v.Xtr, tr.y);
-  // the drawn plane: the area column and its noise partner, near-station rows only, cut by one small tree
-  const near = tr.X.map((_, i) => i).filter((i) => tr.X[i][0] <= NEAR);
+  // the drawn plane: the temperature column and its noise partner, rainy days (≥ 10 mm) only, cut by one small tree
+  const near = tr.X.map((_, i) => i).filter((i) => tr.X[i][0] >= NEAR);
   const pts = near.map((i) => [v.Xtr[i][1], v.Xtr[i][3]]), y = near.map((i) => tr.y[i]);
-  const cart = growCls({ X: pts, price: near.map((i) => tr.price[i]), y }, pts.map((_, q) => q), { maxDepth: 3, minLeaf: 2 });
+  const cart = growCls({ X: pts, sold: near.map((i) => tr.sold[i]), y }, pts.map((_, q) => q), { maxDepth: 3, minLeaf: 2 });
   const row = { deg, treeErr: err01(G.predict, v.Xte, te.y), pts, y, cart };
   rotMemo.set(j, row);
   return row;
 }
-/** Where the near-station rows turn expensive, in standardised area units: area ≥ (4.2 + 0.05 m) / 0.06, taken at m = 5. */
+/** Where the rainy days turn busy, in standardised temperature units: 136 − 4t + r + 36 ≥ 140, so t ≤ 8 + r / 4, taken at r = 15 mm. */
 export function rotEdge() {
   const { mu, sd } = getTabData();
-  return ((4.2 + 0.05 * 5) / 0.06 - mu[1]) / sd[1];
+  return (8 + 15 / 4 - mu[1]) / sd[1];
 }

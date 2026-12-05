@@ -17,7 +17,7 @@ const curves: Record<string, Curve> = {
   "diffusion-forward": {title:"같은 국물 픽셀에 신호와 잡음을 섞자",input:"누적 신호 보존율",unit:"%",output:"잡음 섞인 밝기 (정규화값)",min:0,max:100,step:1,initial:64,f:x=>Math.sqrt(x/100)-Math.sqrt(1-x/100),explain:x=>"원본 +1, 고정 잡음 −1에서 √"+n(x/100)+" − √"+n(1-x/100)+"를 계산한다. 매번 같은 잡음을 써서 계수의 영향만 비교한다."},
   "generative-video": {title:"상차림의 몇 프레임을 함께 비교할까?",input:"256 tokens짜리 프레임",unit:"장",output:"시공간 비교 (백만 쌍)",min:1,max:24,step:1,initial:8,f:x=>(x*256)**2/1e6,explain:x=>"시공간 전체는 ("+x+" × 256)²쌍, 프레임 안에서만 읽으면 "+x+" × 256²쌍이다."},
   "efficiency-batch": {title:"한 번의 준비를 몇 그릇이 나눠 쓸까?",input:"한 묶음의 그릇",unit:"개",output:"처리량 (그릇/초)",min:1,max:16,step:1,initial:4,f:x=>1000*x/(4+2*x),explain:x=>"준비 4ms와 그릇당 2ms인 가상 주방이다. 이 묶음은 "+(4+2*x)+"ms가 걸린다. 그래프는 실제 장치 벤치마크가 아니다."},
-  "reparam-merge": {title:"중앙 계수가 같으면 두 주방의 답도 같을까?",input:"가운데 픽셀값",unit:"",output:"중앙 항의 기여",min:-5,max:5,step:0.25,initial:2,f:x=>6*x,explain:x=>"세 경로 2×"+n(x)+" + 3×"+n(x)+" + "+n(x)+"와 한 경로 6×"+n(x)+"의 값이 겹친다."},
+  "reparam-merge": {title:"가운데 숫자를 합친 표 한 장도 같은 답을 낼까?",input:"가운데 식탁 그릇 수",unit:"그릇",output:"가운데 칸의 기여",min:0,max:10,step:1,initial:2,f:x=>2*x,explain:x=>"세 경로 (−1)×"+n(x)+" + 2×"+n(x)+" + 1×"+n(x)+"와 한 경로 2×"+n(x)+"의 값이 겹친다."},
   "yolo-nms": {title:"같은 그릇을 가리키는 두 후보",input:"면적 100인 상자 둘의 교집합",unit:"칸",output:"IoU",min:0,max:100,step:1,initial:80,f:x=>x/(200-x),explain:x=>"합집합은 "+(200-x)+"칸이다. IoU > 0.5에서 억제하면 낮은 점수 상자는 "+(x/(200-x)>0.5?"사라진다.":"남는다.")},
   "detr-match": {title:"두 직원에게 서로 다른 그릇을 맡기자",input:"B가 둘째 그릇을 맡을 비용",unit:"",output:"최소 총비용",min:0,max:9,step:0.25,initial:9,f:x=>Math.min(1+x,3),explain:x=>"A→첫째, B→둘째 비용은 "+n(1+x)+"이고 반대 배정은 3이다. "+(1+x===3?"두 배정이 동점이다.":1+x<3?"A가 첫째를 맡는다.":"A가 둘째를 맡는다.")},
   "openvocab-zeroshot": {title:"국밥 사진과 메뉴 이름 벡터의 각도",input:"두 단위벡터의 각도",unit:"°",output:"cosine similarity",min:0,max:180,step:1,initial:36,f:x=>Math.cos(x*Math.PI/180),explain:x=>"두 벡터 길이를 1로 맞췄으므로 내적은 cos("+x+"°)이다. 점수 자체는 주문이 맞을 확률이 아니다."},
@@ -39,8 +39,9 @@ function Plot({spec}: {spec: Curve}) {
   const length = Math.round((spec.max-spec.min)/spec.step);
   const samples = Array.from({length:length+1},(_,i) => spec.f(spec.min+i*spec.step));
   const low = Math.min(0,...samples), high = Math.max(...samples);
-  const py = (y:number)=>93-83*(y-low)/(high-low || 1);
-  const px = (x:number)=>7+286*(x-spec.min)/(spec.max-spec.min);
+  // Rounded so server and client print identical SVG coordinates (float noise caused a hydration mismatch).
+  const py = (y:number)=>Math.round((93-83*(y-low)/(high-low || 1))*100)/100;
+  const px = (x:number)=>Math.round((7+286*(x-spec.min)/(spec.max-spec.min))*100)/100;
   const line = samples.map((y,i)=>px(spec.min+i*spec.step)+","+py(y)).join(" ");
   return <figure className="meal-panel meal-curve">
     <figcaption>{spec.title}</figcaption>

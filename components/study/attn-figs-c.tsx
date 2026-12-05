@@ -8,10 +8,10 @@ import { COL, INK, MUTED, clamp, disc, ease, fmt, grip, lerp, paper, pct, plane,
 import { Figure } from "./fig-frame";
 import { attnFig } from "./attn-essay-labels";
 import {
-  CROP_OUT, DEC_BATCH, DEC_CTX, GPU, KIND, KV_STEPS, LIN_KS, LMS, SITUATIONS, X, cacheBytes, chooseRows, cropSharesAt, kvPerToken, linformer,
+  CROP_OUT, DEC_BATCH, DEC_CTX, GPU, KIND, KK_CELL, KV_STEPS, LIN_KS, LMS, SITUATIONS, X, cacheBytes, chooseRows, cropSharesAt, kvPerToken, linformer,
   quadShare, stateFirst, stepBytes, tableFirst, weightBytes, withKv, type MethodKey,
 } from "./attn-math";
-import { KIND_DOT, TINTS, bytes, drawCrop, useCatImage } from "./attn-draw";
+import { KIND_DOT, TINTS, bytes, drawCrop, usePhoto } from "./attn-draw";
 import { Seg, axisText, box, comma, logMap } from "./attn-fig-util";
 import type { Ctx } from "./kit";
 
@@ -118,7 +118,7 @@ export function OrderFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 05b · Lengthen q: softmax piles onto the eye, the kernel barely moves */
+/* 05b · Lengthen q: softmax piles onto the 깍두기, the kernel barely moves */
 /* ------------------------------------------------------------------ */
 
 function weightCrop(ctx: Ctx, img: HTMLImageElement | null, x: number, y: number, S: number, wts: number[], col: string) {
@@ -131,25 +131,25 @@ function weightCrop(ctx: Ctx, img: HTMLImageElement | null, x: number, y: number
     if (r > 0.4) disc(ctx, cx, cy, r, rgba(col, 0.75));
     if (v >= 0.005) tag(ctx, pct(v), cx, cy + cs / 2 - 9, INK, 11, "center", 700);
   });
-  ctx.save(); ctx.strokeStyle = COL.q; ctx.lineWidth = 2; ctx.setLineDash([3, 2]); ctx.strokeRect(x + 3 * cs + 2, y + cs + 2, cs - 4, cs - 4); ctx.restore();
+  ctx.save(); ctx.strokeStyle = COL.q; ctx.lineWidth = 2; ctx.setLineDash([3, 2]); ctx.strokeRect(x + (KK_CELL % 4) * cs + 2, y + Math.floor(KK_CELL / 4) * cs + 2, cs - 4, cs - 4); ctx.restore();
   box(ctx, x, y, S, S, 0, null, "rgba(15,23,42,0.3)", 1);
 }
 
 export function SharpFig() {
   const T = attnFig.sharp;
   const [c, setC] = useState(1);
-  const img = useCatImage();
+  const img = usePhoto();
   const { ref, props } = useFig((ctx, w) => {
     if (w < 100) return;
     const wide = w >= 620, S = wide ? 230 : Math.floor((w - 48) / 2), gap = wide ? 110 : 16;
     const x1 = wide ? (w - 2 * S - gap) / 2 : 16, x2 = x1 + S + gap, y = 46;
-    const s = cropSharesAt(c), bgSum = (v: number[]) => v.reduce((a, b, j) => a + (KIND[j] === "bg" ? b : 0), 0);
+    const s = cropSharesAt(c), tableSum = (v: number[]) => v.reduce((a, b, j) => a + (KIND[j] === "table" ? b : 0), 0);
     [[x1, s.soft, TABLE, T.soft], [x2, s.kern, PROB, T.kern]].forEach(([xx, wts, col, name]) => {
       const x = xx as number, v = wts as number[];
       tag(ctx, name as string, x, y - 18, col as string, 13.5, "left", 800);
       weightCrop(ctx, img.current, x, y, S, v, col as string);
-      text(ctx, `${T.eye} ${fmt(v[7] * 100, 1)}%`, x, y + S + 22, COL.q, wide ? 18 : 14, "left", 800);
-      text(ctx, `${T.bg} ${fmt(bgSum(v) * 100, 1)}%`, x, y + S + (wide ? 46 : 42), MUTED, 12.5, "left", 700);
+      text(ctx, `${T.kk} ${fmt(v[KK_CELL] * 100, 1)}%`, x, y + S + 22, COL.q, wide ? 18 : 14, "left", 800);
+      text(ctx, `${T.table} ${fmt(tableSum(v) * 100, 1)}%`, x, y + S + (wide ? 46 : 42), MUTED, 12.5, "left", 700);
     });
   });
   return (
@@ -166,16 +166,16 @@ export function SharpFig() {
 /* 05c · Linformer: pool the keys along the sequence                    */
 /* ------------------------------------------------------------------ */
 
-const OUT_B: Bounds = [-2.9, 1.25, -2.0, 1.4];
+const OUT_B: Bounds = [-2.1, 1.75, -1.05, 3.05];
 
 export function PoolFig() {
   const T = attnFig.pool;
   const [ki, setKi] = useState(0);
-  const img = useCatImage();
+  const img = usePhoto();
   const { ref, props } = useFig((ctx, w, h) => {
     if (w < 100) return;
     const wide = w >= 620, k = LIN_KS[ki], L = linformer(k), S = wide ? 250 : Math.floor((w - 48) / 2), cx = 16, cy = 46, cs = S / 4;
-    const eyeG = L.groups.findIndex((g) => g.includes(7)), top = L.w.indexOf(Math.max(...L.w));
+    const kkG = L.groups.findIndex((g) => g.includes(KK_CELL)), top = L.w.indexOf(Math.max(...L.w));
     tag(ctx, `${T.keys} 16 → ${k}`, cx, cy - 18, INK, 13.5, "left", 800);
     drawCrop(ctx, img.current, cx, cy, S);
     ctx.save(); ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(cx, cy, S, S); ctx.restore();
@@ -193,9 +193,9 @@ export function PoolFig() {
       const mxx = g.reduce((a, j) => a + (j % 4), 0) / g.length, myy = g.reduce((a, j) => a + Math.floor(j / 4), 0) / g.length;
       const px = cx + (mxx + 0.5) * cs, py = cy + (myy + 0.5) * cs, r = Math.max(0, Math.sqrt(L.w[gi]) * (cs / 2 - 2) * (k <= 2 ? 1.6 : 1));
       disc(ctx, px, py, r, rgba(TABLE, 0.7), gi === top ? INK : null, 2);
-      tag(ctx, pct(L.w[gi]), px, py, gi === eyeG ? COL.q : INK, 11.5, "center", 800);
+      tag(ctx, pct(L.w[gi]), px, py, gi === kkG ? COL.q : INK, 11.5, "center", 800);
     });
-    ctx.save(); ctx.strokeStyle = COL.q; ctx.lineWidth = 2; ctx.setLineDash([3, 2]); ctx.strokeRect(cx + 3 * cs + 2, cy + cs + 2, cs - 4, cs - 4); ctx.restore();
+    ctx.save(); ctx.strokeStyle = COL.q; ctx.lineWidth = 2; ctx.setLineDash([3, 2]); ctx.strokeRect(cx + (KK_CELL % 4) * cs + 2, cy + Math.floor(KK_CELL / 4) * cs + 2, cs - 4, cs - 4); ctx.restore();
     box(ctx, cx, cy, S, S, 0, null, "rgba(15,23,42,0.3)", 1);
 
     // the plane: pooled keys drift to the middle, the output drifts off
@@ -206,14 +206,15 @@ export function PoolFig() {
     L.keys.forEach((v, gi) => { ctx.save(); ctx.fillStyle = k < 16 ? `rgba(${TINTS[gi % TINTS.length]},0.9)` : KIND_DOT[KIND[gi]]; ctx.fillRect(P.X(v[0]) - 4.5, P.Y(v[1]) - 4.5, 9, 9); ctx.restore(); });
     ctx.restore();
     text(ctx, T.lum, P.X(OUT_B[1]) - 2, P.Y(0) + 11, MUTED, 11, "right", 600);
+    text(ctx, T.red, P.X(0) + 5, P.Y(OUT_B[3]) + 9, MUTED, 11, "left", 600);
     ctx.save(); ctx.strokeStyle = CHIP; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(P.X(CROP_OUT[0]), P.Y(CROP_OUT[1]), 11, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     seg(ctx, P.X(CROP_OUT[0]), P.Y(CROP_OUT[1]), P.X(L.out[0]), P.Y(L.out[1]), rgba(TABLE, 0.6), 1.5, [3, 3]);
     disc(ctx, P.X(L.out[0]), P.Y(L.out[1]), 6.5, TABLE, "#ffffff", 1.5);
 
     // readouts
     const rows: [string, string, string][] = [
-      [T.eyeKey, pct(L.w[eyeG]), eyeG === top ? COL.q : RED],
-      [T.top, `${pct(L.w[top])}${top === eyeG ? ` (${T.names.eye})` : ""}`, INK],
+      [T.kkKey, pct(L.w[kkG]), kkG === top ? COL.q : RED],
+      [T.top, `${pct(L.w[top])}${top === kkG ? ` (${T.names.kkak})` : ""}`, INK],
       [T.err, fmt(L.err), L.err > 0.01 ? RED : CHIP],
     ];
     if (wide) {

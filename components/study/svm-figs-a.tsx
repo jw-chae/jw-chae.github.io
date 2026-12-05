@@ -12,7 +12,7 @@ import {
   D1, HARD_C, JITTER, ODD0, ORDERS, dualTrace, gram, hinge, linearSvm, logLoss, logisticFit, logisticPull,
   perceptron, rotate, streetAt, widthCurve, withOdd, type P, type Pt,
 } from "./svm-essay-math";
-import { SC, axisNames, chart, cookie, frame, polyline, street, useSvmFig, wline, wrapTag } from "./svm-figkit";
+import { SC, axisNames, chart, bowl, frame, polyline, street, useSvmFig, wline, wrapTag } from "./svm-figkit";
 
 /** A value recomputed inside draw only when its key changes (so nothing reads refs during render). */
 type Memo<T> = { key: string; v: T | undefined };
@@ -45,10 +45,10 @@ function base(ctx: Ctx, P: Plane, narrow: boolean) {
   axisNames(ctx, P, narrow ? AX.xShort : AX.x, narrow ? AX.yShort : AX.y, narrow ? 11 : 11.5);
 }
 function legend(ctx: Ctx, x: number, y: number, size = 12) {
-  cookie(ctx, { X: () => x + 6, Y: () => y, U: () => 0, V: () => 0, k: 1, b: [0, 0, 0, 0] }, [0, 0], -1, { r: 5.5 });
+  bowl(ctx, { X: () => x + 6, Y: () => y, U: () => 0, V: () => 0, k: 1, b: [0, 0, 0, 0] }, [0, 0], -1, { r: 5.5 });
   tag(ctx, AX.good, x + 16, y, SC.good, size, "left", 700);
   const x2 = x + 30 + ctx.measureText(AX.good).width + 22;
-  cookie(ctx, { X: () => x2, Y: () => y, U: () => 0, V: () => 0, k: 1, b: [0, 0, 0, 0] }, [0, 0], 1, { r: 5.5 });
+  bowl(ctx, { X: () => x2, Y: () => y, U: () => 0, V: () => 0, k: 1, b: [0, 0, 0, 0] }, [0, 0], 1, { r: 5.5 });
   tag(ctx, AX.bad, x2 + 11, y, SC.bad, size, "left", 700);
 }
 /** Orient (w, b) so that defects come out positive on average. */
@@ -120,7 +120,7 @@ export function PercFig() {
     D1.forEach((q, i) => {
       const on = !all && last?.i === i;
       if (on) disc(ctx, P.X(q.p[0]), P.Y(q.p[1]), 15, last.mistake ? rgba(SC.perc, 0.16) : "rgba(15,157,106,0.14)", last.mistake ? SC.perc : SC.win, 2);
-      cookie(ctx, P, q.p, q.y);
+      bowl(ctx, P, q.p, q.y);
     });
     legend(ctx, P.X(B1[0]) + 10, P.Y(B1[2]) - 14, wide ? 12 : 11);
 
@@ -138,7 +138,7 @@ export function PercFig() {
     tag(ctx, `${T.order} ${k + 1}  ·  ${T.visit} ${cur} / ${V}`, x0, y, INK, wide ? 14 : 13, "left", 800);
     tag(ctx, `${T.fixes} ${fixes}`, x0, y + (wide ? 30 : 24), SC.perc, wide ? 14 : 13, "left", 700);
     tag(ctx, `w = (${fmt(wv[0])}, ${fmt(wv[1])}),  b = ${fmt(bv, 0)}`, x0, y + (wide ? 56 : 46), INK, wide ? 13.5 : 12.5, "left", 700);
-    const msg = cur === 0 ? T.start : cur >= V ? T.done : last?.mistake ? `${D1[last.i].y > 0 ? AX.bad : AX.good} ${T.wrong}` : T.right;
+    const msg = cur === 0 ? T.start : cur >= V ? T.done : last?.mistake ? `${D1[last.i].y > 0 ? AX.bad : AX.good}${T.wrong}` : T.right;
     wrapTag(ctx, msg, x0, y + (wide ? 90 : 72), pw, last?.mistake && cur < V ? SC.perc : cur >= V ? SC.win : MUTED, wide ? 13 : 12, wide ? 19 : 17, 600);
     if (wide) wrapTag(ctx, T.rule, x0, h - 62, pw, MUTED, 12, 18, 600);
   });
@@ -168,7 +168,7 @@ export function PercFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 01b · Many lines separate; tomorrow's cookies tell them apart        */
+/* 01b · Many lines separate; tomorrow's bowls tell them apart        */
 /* ------------------------------------------------------------------ */
 
 const P3 = RUNS[2];
@@ -185,7 +185,7 @@ export function PickFig() {
     const [A, Bp] = ends.current, dx = Bp[0] - A[0], dy = Bp[1] - A[1];
     const [wv, bv] = orient([-dy, dx], -(-dy * A[0] + dx * A[1]), D1);
     const n = Math.hypot(wv[0], wv[1]);
-    // tomorrow's cookies
+    // tomorrow's bowls
     let wrong = 0;
     ctx.save(); clipTo(ctx, P);
     JITTER.forEach(({ p, y }) => {
@@ -195,12 +195,12 @@ export function PickFig() {
     });
     ctx.restore();
     wline(ctx, P, wv, bv, 0, SC.perc, 2.6);
-    // the nearest cookie and its distance
+    // the nearest bowl and its distance
     let best = 0, bd = Infinity;
     D1.forEach(({ p, y }, i) => { const d = (y * (wv[0] * p[0] + wv[1] * p[1] + bv)) / n; if (d < bd) { bd = d; best = i; } });
     const q = D1[best].p, fq = foot(q, wv, bv);
     seg(ctx, P.X(q[0]), P.Y(q[1]), P.X(fq[0]), P.Y(fq[1]), SC.sv, 2, [3, 3]);
-    D1.forEach((c, i) => cookie(ctx, P, c.p, c.y, { ring: i === best ? 2 : 0 }));
+    D1.forEach((c, i) => bowl(ctx, P, c.p, c.y, { ring: i === best ? 2 : 0 }));
     [A, Bp].forEach((e, i) => {
       const x = P.X(e[0]), y = P.Y(e[1]);
       grip(ctx, x, y, SC.perc, t, f.fresh && !f.reduce && i === 1);
@@ -247,12 +247,12 @@ export function TurnFig() {
     base(ctx, P, !wide);
     const st = streetAt(D1, rad(th.current)), u = st.u, ok = st.width > 0;
     const wv: P = [u[0], u[1]];
-    // the street (or the overlap) between the two touching cookies
+    // the street (or the overlap) between the two touching bowls
     street(ctx, P, wv, -st.mid, ok ? "rgba(15,157,106,0.10)" : "rgba(224,49,79,0.12)", -Math.abs(st.width) / 2, Math.abs(st.width) / 2);
     wline(ctx, P, wv, -st.hi, 0, ok ? rgba(SC.good, 0.7) : rgba(SC.bad, 0.6), 1.4, [6, 4]);
     wline(ctx, P, wv, -st.lo, 0, ok ? rgba(SC.bad, 0.7) : rgba(SC.bad, 0.6), 1.4, [6, 4]);
     if (ok) wline(ctx, P, wv, -st.mid, 0, INK, 2.2);
-    D1.forEach((q, i) => cookie(ctx, P, q.p, q.y, { ring: i === st.iPos || i === st.iNeg ? 2.2 : 0 }));
+    D1.forEach((q, i) => bowl(ctx, P, q.p, q.y, { ring: i === st.iPos || i === st.iNeg ? 2.2 : 0 }));
     // the handle: the direction arrow standing on the street's middle
     const c0 = foot([-1.0, 2.2], wv, -st.mid), tip: P = [c0[0] + 1.0 * u[0], c0[1] + 1.0 * u[1]];
     vec(ctx, P, c0, tip, INK, 2.4);
@@ -293,13 +293,13 @@ export function TurnFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 02b · Drag a cookie: only the ones on the curb move the street       */
+/* 02b · Drag a bowl: only the ones on the curb move the street       */
 /* ------------------------------------------------------------------ */
 
 const SVM1 = linearSvm(D1);
-const FAR = 11;   // the burnt cookie farthest from the street
+const FAR = 11;   // the over-reduced bowl farthest from the street
 
-/** Hard margin on these cookies, or null when no line separates them. */
+/** Hard margin on these bowls, or null when no line separates them. */
 function hardOrNull(pts: Pt[]) {
   const s = linearSvm(pts, HARD_C);
   const slack = pts.reduce((a, { p, y }) => a + Math.max(0, 1 - y * (s.w[0] * p[0] + s.w[1] * p[1] + s.b)), 0);
@@ -324,7 +324,7 @@ export function SupportFig() {
       wline(ctx, P, sol.w, sol.b, 0, INK, 2.4);
     }
     pts.current.forEach((p, i) => {
-      cookie(ctx, P, p, D1[i].y, { ring: sv.has(i) ? 2.4 : 0 });
+      bowl(ctx, P, p, D1[i].y, { ring: sv.has(i) ? 2.4 : 0 });
       const x = P.X(p[0]), y = P.Y(p[1]);
       f.add({ id: `c${i}`, x, y, r: 18, move: (px, py) => {
         pts.current[i] = [clamp(P.U(px), B1[0] + 0.1, B1[1] - 0.1), clamp(P.V(py), B1[2] + 0.1, B1[3] - 0.1)];
@@ -362,7 +362,7 @@ export function SupportFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 03a · One cookie in the street: the price C                          */
+/* 03a · One bowl in the street: the price C                          */
 /* ------------------------------------------------------------------ */
 
 const LC_MIN = -2, LC_MAX = 2;
@@ -390,7 +390,7 @@ export function SoftFig() {
     wline(ctx, P, sol.w, sol.b, -1, rgba(SC.good, 0.75), 1.4, [6, 4]);
     wline(ctx, P, sol.w, sol.b, 1, rgba(SC.bad, 0.75), 1.4, [6, 4]);
     wline(ctx, P, sol.w, sol.b, 0, INK, 2.4);
-    // slack: from each cookie inside the street to its own curb
+    // slack: from each bowl inside the street to its own curb
     let sumXi = 0;
     pts.forEach(({ p, y }, i) => {
       const m = y * (sol.w[0] * p[0] + sol.w[1] * p[1] + sol.b), xi = Math.max(0, 1 - m);
@@ -402,7 +402,7 @@ export function SoftFig() {
       }
     });
     const sv = new Set(sol.sv);
-    pts.forEach((q, i) => cookie(ctx, P, q.p, q.y, { ring: sv.has(i) ? 2.2 : 0 }));
+    pts.forEach((q, i) => bowl(ctx, P, q.p, q.y, { ring: sv.has(i) ? 2.2 : 0 }));
     const op = odd.current, ox = P.X(op[0]), oy = P.Y(op[1]);
     grip(ctx, ox, oy, SC.bad, t, f.fresh && !f.reduce);
     if (f.fresh) tag(ctx, T.hint, ox + 18, oy + 26, SC.bad, 12, "left", 700);
@@ -469,7 +469,7 @@ export function LossFig() {
     const col = mode === 0 ? SC.sv : SC.perc;
     pts.current.forEach(({ p }, i) => { const pl = cur.pull[i]; if (pl > 1e-6) disc(ctx, P.X(p[0]), P.Y(p[1]), 7 + 16 * Math.sqrt(pl), rgba(col, 0.22), rgba(col, 0.7), 1.2); });
     pts.current.forEach((q, i) => {
-      cookie(ctx, P, q.p, q.y);
+      bowl(ctx, P, q.p, q.y);
       f.add({ id: `c${i}`, x: P.X(q.p[0]), y: P.Y(q.p[1]), r: 16, move: (px, py) => {
         pts.current[i] = { p: [clamp(P.U(px), B1[0] + 0.1, B1[1] - 0.1), clamp(P.V(py), B1[2] + 0.1, B1[3] - 0.1)], y: q.y };
         if (!moved) setMoved(true);
@@ -491,7 +491,7 @@ export function LossFig() {
     tag(ctx, "y·f(x)", cx + cw, cy + ch + 13, MUTED, 11.5, "right", 600);
     tag(ctx, T.hinge, Ch.X(-1.2), Ch.Y(2.2) - 10, mode === 0 ? SC.sv : rgba(SC.sv, 0.5), 12, "left", 800);
     tag(ctx, T.logistic, Ch.X(1.9), Ch.Y(0.5) - 12, mode === 1 ? SC.perc : rgba(SC.perc, 0.55), 12, "left", 800);
-    // the cookies on the curve
+    // the bowls on the curve
     let pulling = 0, weakest = Infinity;
     pts.current.forEach(({ p, y }, i) => {
       const m = y * (cur.w[0] * p[0] + cur.w[1] * p[1] + cur.b), l = mode === 0 ? hinge(m) : logLoss(m);
@@ -549,7 +549,7 @@ export function DualFig() {
     D1.forEach((q, i) => {
       const a = sn.alpha[i];
       if (a > 1e-9) disc(ctx, P.X(q.p[0]), P.Y(q.p[1]), 7 + 22 * Math.sqrt(a), rgba(SC.sv, 0.2), rgba(SC.sv, 0.75), changed[i] ? 2.4 : 1.2);
-      cookie(ctx, P, q.p, q.y);
+      bowl(ctx, P, q.p, q.y);
       tag(ctx, `${i + 1}`, P.X(q.p[0]) + 9, P.Y(q.p[1]) - 9, MUTED, 10.5, "left", 700);
     });
 
@@ -604,7 +604,7 @@ export function DualFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 04b · Turn every cookie: the Gram matrix does not change             */
+/* 04b · Turn every bowl: the Gram matrix does not change             */
 /* ------------------------------------------------------------------ */
 
 const G0 = gram(D1.map((q) => [...q.p]));
@@ -634,7 +634,7 @@ export function GramFig() {
     tag(ctx, T.spec, P.X(0) + 6, P.Y(0) + 12, MUTED, 11, "left", 600);
     const sv = new Set(sol?.sv ?? []);
     cur.forEach((p, i) => {
-      cookie(ctx, P, p, D1[i].y, { ring: sv.has(i) ? 2.2 : 0, r: 5.5 });
+      bowl(ctx, P, p, D1[i].y, { ring: sv.has(i) ? 2.2 : 0, r: 5.5 });
       f.add({ id: `c${i}`, x: P.X(p[0]), y: P.Y(p[1]), r: 15, move: (px, py) => {
         const q: P = [clamp(P.U(px), -3.7, 3.7), clamp(P.V(py), -3.7, 3.7)];
         basePts.current[i] = rotate(q, -rad(ang));

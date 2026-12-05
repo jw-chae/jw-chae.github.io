@@ -100,7 +100,7 @@ const bezAt = (x1: number, y1: number, x2: number, y2: number, horiz: boolean, s
 };
 
 export function WiresFig() {
-  const T = loraFig.wires;
+  const T = loraFig.wires, N = loraFig.outNames;
   const xs = useRef<number[]>([...X3]);
   const [row, setRow] = useState(0);
   const [moved, setMoved] = useState(false);
@@ -155,6 +155,7 @@ export function WiresFig() {
       disc(ctx, nx, ny, 12, on ? INK : "#ffffff", INK, 2);
       text(ctx, `y${SUB[i]}`, nx, ny + 0.5, on ? "#ffffff" : INK, 11, "center", 800);
       if (wide) {
+        tag(ctx, N[i], nx + 22, ny - 14, on ? INK : MUTED, 12.5, "left", 800);
         seg(ctx, nx + 14, ny, outZero, ny, "rgba(15,23,42,0.15)", 1, [2, 3]);
         seg(ctx, outZero, ny - 16, outZero, ny + 16, "rgba(15,23,42,0.25)", 1);
         const end = hbarS(ctx, outZero, ny, 16, Y[i], k, on ? rgba(INK, 0.85) : rgba(INK, 0.4), outClamp * k);
@@ -163,7 +164,7 @@ export function WiresFig() {
       } else {
         seg(ctx, nx - 14, outZero, nx + 14, outZero, "rgba(15,23,42,0.25)", 1);
         const end = vbar(ctx, nx, outZero, 18, Y[i], k, on ? rgba(INK, 0.85) : rgba(INK, 0.4), outClamp * k);
-        tag(ctx, `y${SUB[i]} ${fmt(Y[i], 1)}`, nx + 14, Y[i] >= 0 ? Math.min(outZero + 12, end) : outZero - 12, INK, 12, "left", 800);
+        tag(ctx, `${N[i]} ${fmt(Y[i], 1)}`, i === 2 ? nx - 14 : nx + 14, Y[i] >= 0 ? Math.min(outZero + 12, end) : outZero - 12, INK, 12, i === 2 ? "right" : "left", 800);
         F.add({ id: `y${i}`, x: nx, y: (ny + outZero) / 2, w: 70, hh: outZero - ny + 60, tap: () => setRow(i) });
       }
     });
@@ -176,7 +177,7 @@ export function WiresFig() {
     <Figure canvasRef={ref} props={props} h={340} hm={490}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.row}>
         <span>{T.row}</span>
-        {[0, 1, 2].map((i) => <button key={i} type="button" className={row === i ? "on" : ""} onClick={() => setRow(i)}>{`y${SUB[i]}`}</button>)}
+        {[0, 1, 2].map((i) => <button key={i} type="button" className={row === i ? "on" : ""} onClick={() => setRow(i)}>{`y${SUB[i]} ${loraFig.outNames[i]}`}</button>)}
       </div>
       {moved ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { xs.current = [...X3]; setMoved(false); }}>{T.reset}</button></div> : null}
     </Figure>
@@ -227,7 +228,7 @@ export function FullTuneFig() {
     // what the followed input gives
     const ox = wide ? dx + 3 * cell + 110 : 70, base = wide ? h - 46 : h - 34, k = wide ? 32 : 24, gapX = wide ? 92 : 100;
     cap(ctx, T.out, ox - 40, wide ? gy - 22 : gy + 3 * cell + 66, INK);
-    outputBars(ctx, ox, base, gapX, k, y0, yt, TASK_Y3[0], ["y₁", "y₂", "y₃"]);
+    outputBars(ctx, ox, base, gapX, k, y0, yt, TASK_Y3[0], loraFig.outNames);
     const lx = wide ? ox + 2.5 * gapX + 10 : 16, ly = wide ? gy + 4 : gy + 3 * cell + 42;
     if (wide) {
       [[T.legW, rgba(LC.w, 0.5)], [T.legDw, LC.dw], [T.legWant, LC.target]].forEach(([s, c], i) => {

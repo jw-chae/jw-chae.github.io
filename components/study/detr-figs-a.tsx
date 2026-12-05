@@ -6,22 +6,36 @@ import { useRef, useState } from "react";
 import { INK, MUTED, clamp, disc, ease, fmt, grip, hbar, lerp, rgba, seg, tag, text, useFig, type FigFrame } from "./fig-kit";
 import type { Ctx } from "./kit";
 import { Figure } from "./fig-frame";
-import { CANDS_TWO, SCORE_MIN, nms, type Cand } from "./yolo-math";
-import { drawPicture } from "./yolo-draw";
+import { CANDS_TWO, SCORE_MIN, nms, type Cand } from "./yolo-meal-math";
+import { DISH_COL, TAG_AT, drawMeal } from "./yolo-fig-kit";
 import {
-  FINAL_ONE, FINAL_TWO, IMG, QUERIES, TOK, TOKENS, argmax, classHead, dot, pe, read, type Part, type Query,
+  FINAL_ONE, FINAL_TWO, IMG, NONE, QUERIES, TOK, TOKENS, argmax, classHead, dot, pe, read, type Part, type Query,
 } from "./detr-math";
 import {
-  ATT, BAD, CAT, CUP, GTC, NONE, X, Y, U, V, box, boxTag, cellText, clsCol, cross, fillCell, grid, head, note, outlineCell, pic, probBar, split, wrap,
+  ATT, BAD, CAT, GTC, NONE as NONE_COL, X, Y, U, V, box, boxTag, cellText, clsCol, cross, fillCell, grid, head, note, outlineCell, pic, probBar, split, wrap,
 } from "./detr-figs-kit";
 import { detrFig } from "./detr-essay-copy";
 
 const N = detrFig.names;
-const NAMES3 = [N.cat, N.cup, N.none];
+const NAMES5 = [N.bowl, N.plate, N.rice, N.spoon, N.none];
+const NAMES4 = NAMES5.slice(0, 4);
+
+/** Four bars for what a slot gathered (the four dish shares). Returns the y after them. */
+export function outBars(ctx: Ctx, x: number, y: number, w: number, out: number[], rh = 21) {
+  const lw = 52, bw = w - lw - 58;
+  out.forEach((v, j) => {
+    tag(ctx, NAMES4[j], x, y + 6 + j * rh, DISH_COL[j], 12.5, "left", 700);
+    hbar(ctx, x + lw, y + j * rh, bw, 11, v, DISH_COL[j]);
+    tag(ctx, v.toFixed(3), x + lw + bw + 8, y + 6 + j * rh, INK, 12.5, "left", 700);
+  });
+  return y + out.length * rh;
+}
 
 /* ------------------------------------------------------------------ */
-/* 01 · Five slots, five three-way bars; flip the picture to two cats   */
+/* 01 · Six slots, six five-way bars; flip the table to two plates      */
 /* ------------------------------------------------------------------ */
+
+const SLOT_AT: ("tl" | "tr" | "bl" | "br")[] = ["bl", "tr", "tr", "bl", "bl", "tl"];
 
 export function SlotsFig() {
   const T = detrFig.slots;
@@ -37,31 +51,31 @@ export function SlotsFig() {
     pic(ctx, L, { two, loading: T.loading });
     out.forEach((s, i) => {
       const k = argmax(shown.current[i]);
-      if (k < 2) {
-        box(ctx, L, s.box, clsCol(k), 2.6);
-        boxTag(ctx, L, s.box, `${i + 1} ${NAMES3[k]} ${s.p[k].toFixed(2)}`, clsCol(k), i === 0 ? "bl" : i === 1 ? "tr" : "tl");
-      } else if (i === sel) {
-        box(ctx, L, s.box, NONE, 1.8, [5, 4]);
-        boxTag(ctx, L, s.box, `${i + 1} ∅`, NONE, "bl");
-      }
+      if (k < NONE) box(ctx, L, s.box, clsCol(k), 2.6);
+      else if (i === sel) box(ctx, L, s.box, NONE_COL, 1.8, [5, 4]);
     });
-    // the five slots
+    out.forEach((s, i) => {
+      const k = argmax(shown.current[i]);
+      if (k < NONE) boxTag(ctx, L, s.box, `${i + 1} ${NAMES5[k]} ${s.p[k].toFixed(2)}`, clsCol(k), SLOT_AT[i], 11);
+      else if (i === sel) boxTag(ctx, L, s.box, `${i + 1} ∅`, NONE_COL, "bl", 11);
+    });
+    // the six slots
     const rh = S.wide ? 52 : 46, y0 = S.wide ? S.y + 30 : S.y + 26, nameW = 52, bw = S.pw - nameW - (S.wide ? 70 : 54);
     head(ctx, T.head, S.x, S.y + 6);
     out.forEach((_, i) => {
-      const p = shown.current[i], k = argmax(p), y = y0 + i * rh, none = k === 2;
+      const p = shown.current[i], k = argmax(p), y = y0 + i * rh, none = k === NONE;
       if (i === sel) { ctx.save(); ctx.fillStyle = "rgba(15,23,42,0.05)"; ctx.fillRect(S.x - 6, y - 6, S.pw + 8, rh - 6); ctx.restore(); }
       tag(ctx, `${T.slot} ${i + 1}`, S.x, y + 12, none ? MUTED : INK, 13, "left", 700);
-      probBar(ctx, S.x + nameW, y, bw, 24, p, NAMES3, none ? 0.5 : 1);
+      probBar(ctx, S.x + nameW, y, bw, 24, p, NAMES5, none ? 0.5 : 1);
       tag(ctx, none ? T.drop : T.take, S.x + nameW + bw + 10, y + 12, none ? MUTED : clsCol(k), 12.5, "left", 700);
       f.add({ id: `s${i}`, x: S.x + S.pw / 2, y: y + 10, w: S.pw, hh: rh - 6, tap: () => setSel((c) => (c === i ? -1 : i)) });
     });
-    const ny = y0 + 5 * rh + (S.wide ? 2 : 0);
+    const ny = y0 + out.length * rh + (S.wide ? 2 : 0);
     tag(ctx, T.noIou, S.x, ny, GTC, 13, "left", 700);
     if (f.fresh) note(ctx, T.hint, S.wide ? S.x + S.pw : S.x, S.wide ? ny : ny + 22, MUTED, 12, S.wide ? "right" : "left");
   });
   return (
-    <Figure canvasRef={ref} props={props} h={380} hm={640}>
+    <Figure canvasRef={ref} props={props} h={420} hm={700}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.pic}>
         <span>{T.pic}</span>
         {T.pics.map((s, i) => <button key={s} type="button" className={(i === 1) === two ? "on" : ""} onClick={() => setTwo(i === 1)}>{s}</button>)}
@@ -71,20 +85,20 @@ export function SlotsFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 01 · YOLO's NMS on the two-cat picture: no threshold comes out right */
+/* 01 · YOLO's NMS on the two-plate picture: no threshold comes out right */
 /* ------------------------------------------------------------------ */
 
 const LIVE = CANDS_TWO.filter((c) => c.score > SCORE_MIN);
-const DUPS = ["B", "C"];
+const DUPS = ["B", "C", "J"];
 type Zone = { a: number; b: number; lost: boolean; dups: number };
-const T_MIN = 0.3, T_MAX = 0.9;
+const T_MIN = 0.4, T_MAX = 0.9;
 const outcome = (thr: number) => { const k = nms(CANDS_TWO, thr).kept; return { lost: !k.includes("F"), dups: k.filter((id) => DUPS.includes(id)).length }; };
 /** Threshold ranges with the same outcome; each boundary refined by bisection, so it sits at the IoU where a box flips. */
 const ZONES: Zone[] = (() => {
   const z: Zone[] = [];
   const same = (a: ReturnType<typeof outcome>, b: ReturnType<typeof outcome>) => a.lost === b.lost && a.dups === b.dups;
   let prev = outcome(T_MIN), start = T_MIN;
-  for (let i = 301; i <= 900; i++) {
+  for (let i = 401; i <= 900; i++) {
     const thr = i / 1000, cur = outcome(thr);
     if (!same(cur, prev)) {
       let lo = thr - 0.001, hi = thr;
@@ -97,6 +111,7 @@ const ZONES: Zone[] = (() => {
   return z;
 })();
 const zoneCol = (z: Zone) => (z.lost ? BAD : CAT);
+const NMS_AT: Record<string, "tl" | "tr" | "bl" | "br"> = TAG_AT;
 
 export function NmsFig() {
   const T = detrFig.nms;
@@ -106,11 +121,10 @@ export function NmsFig() {
     pic(ctx, L, { two: true, loading: T.loading });
     const order = [...LIVE].sort((a: Cand, b: Cand) => (kept.has(a.id) ? 1 : 0) - (kept.has(b.id) ? 1 : 0));
     order.forEach((c) => {
-      const on = kept.has(c.id), col = c.cls === "cup" ? CUP : CAT;
-      box(ctx, L, c.box, on ? col : rgba(BAD, 0.75), on ? 2.4 : 1.6, on ? undefined : [5, 4]);
+      const on = kept.has(c.id);
+      box(ctx, L, c.box, on ? DISH_COL[c.cls] : rgba(BAD, 0.75), on ? 2.4 : 1.6, on ? undefined : [5, 4]);
     });
-    const at: Record<string, "tl" | "tr" | "bl" | "br"> = { A: "bl", B: "tl", C: "tl", F: "tr", E: "tl" };
-    order.forEach((c) => { const on = kept.has(c.id); boxTag(ctx, L, c.box, `${c.id} ${c.score.toFixed(2)}`, on ? (c.cls === "cup" ? CUP : CAT) : rgba(BAD, 0.85), at[c.id] ?? "tl", 11); });
+    order.forEach((c) => { const on = kept.has(c.id); boxTag(ctx, L, c.box, `${c.id} ${fmt(c.score, 3).replace(/0+$/, "")}`, on ? DISH_COL[c.cls] : rgba(BAD, 0.85), NMS_AT[c.id] ?? "tl", 11); });
     // the threshold axis
     const ax = S.x + 6, aw = S.pw - 12, ay = S.wide ? S.y + 112 : S.y + 128, PX = (v: number) => ax + ((v - T_MIN) / (T_MAX - T_MIN)) * aw;
     head(ctx, T.head, S.x, S.y + 6);
@@ -140,19 +154,20 @@ export function NmsFig() {
     tag(ctx, dups.length ? `${T.dup} ${dups.join(", ")}` : T.noDup, S.x, y, dups.length ? BAD : GTC, 13, "left", 700); y += 30;
     wrap(ctx, T.never, S.x, y, S.pw, MUTED, 12.5);
   });
-  return <Figure canvasRef={ref} props={props} h={380} hm={700} />;
+  return <Figure canvasRef={ref} props={props} h={400} hm={720} />;
 }
 
 /* ------------------------------------------------------------------ */
-/* 02 · The 5 × 5 map flattened into a row of 25 tokens                 */
+/* 02 · The 8 × 8 map flattened into a row of 64 tokens                 */
 /* ------------------------------------------------------------------ */
 
 const NB_SIDE = GTC, NB_UPDN = BAD;
+const NT = TOK * TOK;
 
 export function FlatFig() {
   const T = detrFig.flat;
   const [flat, setFlat] = useState(false);
-  const [sel, setSel] = useState(11);
+  const [sel, setSel] = useState(26);
   const k = useRef(0);
   const last = useRef(0);
   const off = useRef<HTMLCanvasElement | null>(null);
@@ -160,28 +175,29 @@ export function FlatFig() {
     const dt = clamp(t - last.current, 0, 0.1);
     last.current = t;
     k.current = f.reduce ? (flat ? 1 : 0) : clamp(k.current + (flat ? 1 : -1) * dt * 1.1, 0, 1);
-    const wide = w >= 620, s = wide ? Math.min(260, h - 130) : Math.min(w - 28, 230);
+    const wide = w >= 620, s = wide ? Math.min(250, h - 140) : Math.min(w - 28, 230);
     const L = { px: wide ? 18 : Math.round((w - s) / 2), py: 16, s };
     // the picture, once, off screen, so each token can carry its piece of it
     if (!off.current && typeof document !== "undefined") { off.current = document.createElement("canvas"); off.current.width = off.current.height = 320; }
     const oc = off.current, octx = oc?.getContext("2d");
-    if (oc && octx) drawPicture(octx, { px: 0, py: 0, s: 320 }, {});
-    const n = TOK, cs = s / n, rowY = wide ? 16 + s + 44 : 16 + s + 40, pitch = (w - 28) / 25, chipS = Math.min(cs, pitch - 2);
+    if (oc && octx) drawMeal(octx, { px: 0, py: 0, s: 320 }, {});
+    const n = TOK, cs = s / n, per = wide ? NT : 16, lines = NT / per, pitch = (w - 28) / per, chipS = Math.min(cs, pitch - 2);
+    const rowY = wide ? 16 + s + 44 : 16 + s + 40, lineH = chipS + 26;
     const r0 = Math.floor(sel / n), c0 = sel % n;
     const side = [c0 > 0 ? sel - 1 : -1, c0 < n - 1 ? sel + 1 : -1].filter((i) => i >= 0);
     const updn = [r0 > 0 ? sel - n : -1, r0 < n - 1 ? sel + n : -1].filter((i) => i >= 0);
     const role = (i: number) => (i === sel ? CAT : side.includes(i) ? NB_SIDE : updn.includes(i) ? NB_UPDN : null);
+    const slotX = (i: number) => 14 + (i % per) * pitch + (pitch - chipS) / 2, slotY = (i: number) => rowY + Math.floor(i / per) * lineH;
     ctx.save(); ctx.globalAlpha = 1 - 0.65 * ease(k.current); pic(ctx, L, { loading: T.loading }); ctx.restore();
     grid(ctx, L, n, rgba("#141821", 0.3 * (1 - ease(k.current)) + 0.08));
-    // where the row will be: 25 empty places in reading order
-    tag(ctx, T.row, 14, rowY - (pitch > 30 ? 26 : 24), MUTED, 12, "left", 600);
+    // where the row will be: 64 empty places in reading order
+    tag(ctx, T.row, 14, rowY - 22, MUTED, 12, "left", 600);
     TOKENS.forEach((_, i) => {
-      const rx = 14 + i * pitch + (pitch - chipS) / 2;
-      ctx.save(); ctx.strokeStyle = "rgba(15,23,42,0.18)"; ctx.setLineDash([3, 3]); ctx.strokeRect(rx + 0.5, rowY + 0.5, chipS - 1, chipS - 1); ctx.restore();
+      ctx.save(); ctx.strokeStyle = "rgba(15,23,42,0.18)"; ctx.setLineDash([3, 3]); ctx.strokeRect(slotX(i) + 0.5, slotY(i) + 0.5, chipS - 1, chipS - 1); ctx.restore();
     });
     TOKENS.forEach((tk, i) => {
-      const e = ease(clamp(k.current * 1.6 - (i / 25) * 0.6, 0, 1));
-      const gx = L.px + tk.c * cs, gy = L.py + tk.r * cs, rx = 14 + i * pitch + (pitch - chipS) / 2, ry = rowY;
+      const e = ease(clamp(k.current * 1.6 - (i / NT) * 0.6, 0, 1));
+      const gx = L.px + tk.c * cs, gy = L.py + tk.r * cs, rx = slotX(i), ry = slotY(i);
       const x = lerp(gx, rx, e), y = lerp(gy, ry, e), sz = lerp(cs, chipS, e), col = role(i);
       if (oc && e > 0.02) {
         ctx.save();
@@ -189,37 +205,36 @@ export function FlatFig() {
         ctx.strokeStyle = "rgba(15,23,42,0.35)"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, sz - 1, sz - 1);
         ctx.restore();
       }
-      if (col) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.strokeRect(x + 1.3, y + 1.3, sz - 2.6, sz - 2.6); ctx.restore(); }
+      if (col) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.strokeRect(x + 1.2, y + 1.2, sz - 2.4, sz - 2.4); ctx.restore(); }
       const lab = String(i + 1);
-      if (e < 0.5) { if (col || cs > 40) text(ctx, lab, x + 9, y + 10, col ?? MUTED, 11, "center", 700); }
-      else if (col || pitch > 30) {
-        const below = pitch <= 30 && col === NB_SIDE;
-        tag(ctx, lab, x + sz / 2, below ? y + sz + 9 : y - 9, col ?? MUTED, col ? 12 : 11, "center", col ? 800 : 600);
-      }
+      if (e < 0.5) { if (col) text(ctx, lab, x + 9, y + 10, col, 11, "center", 700); }
+      else if (col) tag(ctx, lab, x + sz / 2, y - 8, col, 11.5, "center", 800);
       const hx = e < 0.5 ? gx + cs / 2 : rx + chipS / 2, hy = e < 0.5 ? gy + cs / 2 : ry + chipS / 2;
-      f.add({ id: `t${i}`, x: hx, y: hy, w: e < 0.5 ? cs : pitch, hh: e < 0.5 ? cs : chipS + 20, tap: () => setSel(i) });
+      f.add({ id: `t${i}`, x: hx, y: hy, w: e < 0.5 ? cs : pitch, hh: e < 0.5 ? cs : chipS + 16, tap: () => setSel(i) });
     });
-    // gaps in the row
+    // gaps in the row: the up and down neighbours land 8 places away
     if (k.current > 0.98) {
-      const by = rowY + chipS + (pitch > 30 ? 10 : 24), cx = (i: number) => 14 + i * pitch + pitch / 2;
+      const cx = (i: number) => slotX(i) + chipS / 2;
       updn.forEach((j) => {
         const a = Math.min(sel, j), b = Math.max(sel, j);
+        if (Math.floor(a / per) !== Math.floor(b / per)) return;
+        const by = slotY(a) + chipS + 8;
         seg(ctx, cx(a), by, cx(b), by, NB_UPDN, 1.6);
         seg(ctx, cx(a), by - 4, cx(a), by + 4, NB_UPDN, 1.6); seg(ctx, cx(b), by - 4, cx(b), by + 4, NB_UPDN, 1.6);
-        if (pitch * 5 > 60) tag(ctx, T.five, (cx(a) + cx(b)) / 2, by + 13, NB_UPDN, 11.5, "center", 700);
+        tag(ctx, T.eight, (cx(a) + cx(b)) / 2, by + 11, NB_UPDN, 11.5, "center", 700);
       });
     }
     // readouts
-    const tk = TOKENS[sel], rx = wide ? L.px + s + 34 : 14, ry = wide ? 30 : rowY + chipS + 60;
-    head(ctx, `${sel + 1}${T.tok}`, rx, ry);
-    tag(ctx, `${T.vec} [${N.cat} ${tk.cat.toFixed(2)}, ${N.cup} ${tk.cup.toFixed(2)}]`, rx, ry + 26, INK, 13, "left", 600);
+    const tk = TOKENS[sel], rx = wide ? L.px + s + 34 : 14, ry = wide ? 30 : rowY + lines * lineH + 26, rw = wide ? w - rx - 18 : w - 28;
+    head(ctx, `${sel + 1}${T.tok} · (${tk.r + 1}행, ${tk.c + 1}열)`, rx, ry);
+    let y = wrap(ctx, `${T.vec}: ${NAMES4.map((nm, j) => `${nm} ${tk.sh[j].toFixed(2)}`).join(" · ")}`, rx, ry + 26, rw, INK, 13, 19, 600);
     const nm = (a: number[]) => a.map((i) => `${i + 1}`).join(", ");
-    if (side.length) tag(ctx, `${T.side} ${nm(side)}: ${T.sideRow}`, rx, ry + 52, NB_SIDE, 13, "left", 700);
-    if (updn.length) tag(ctx, `${T.updn} ${nm(updn)}: ${T.updnRow}`, rx, ry + 76, NB_UPDN, 13, "left", 700);
-    if (f.fresh) note(ctx, T.hint, rx, ry + 102, MUTED, 12);
+    if (side.length) { tag(ctx, `${T.side} ${nm(side)}: ${T.sideRow}`, rx, y + 6, NB_SIDE, 13, "left", 700); y += 24; }
+    if (updn.length) { tag(ctx, `${T.updn} ${nm(updn)}: ${T.updnRow}`, rx, y + 6, NB_UPDN, 13, "left", 700); y += 24; }
+    if (f.fresh) note(ctx, T.hint, rx, y + 12, MUTED, 12);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={390} hm={490}>
+    <Figure canvasRef={ref} props={props} h={400} hm={640}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.view}>
         <span>{T.view}</span>
         {T.views.map((s, i) => <button key={s} type="button" className={(i === 1) === flat ? "on" : ""} onClick={() => setFlat(i === 1)}>{s}</button>)}
@@ -234,15 +249,15 @@ export function FlatFig() {
 
 export function PeFig() {
   const T = detrFig.pe;
-  const p = useRef({ u: TOKENS[11].x, v: TOKENS[11].y });
+  const p = useRef({ u: TOKENS[26].x, v: TOKENS[26].y });
   const { ref, props } = useFig((ctx, w, h, t, f) => {
-    const S = split(w, h, { share: 0.4 }), L = S.L, P = p.current, pr = pe(P.u, P.v);
+    const S = split(w, h, { share: 0.42 }), L = S.L, P = p.current, pr = pe(P.u, P.v);
     pic(ctx, L, { fade: 0.7, loading: T.loading });
     const vals = TOKENS.map((tk) => dot(pr, pe(tk.x, tk.y)));
     TOKENS.forEach((tk, i) => {
       const v = vals[i];
       fillCell(ctx, L, TOK, tk.r, tk.c, v >= 0 ? rgba(ATT, 0.03 + 0.42 * (v / 2) ** 2) : "rgba(15,23,42,0.05)");
-      cellText(ctx, L, TOK, tk.r, tk.c, fmt(v), v > 1.4 ? INK : MUTED, S.wide ? 12 : 11, true);
+      cellText(ctx, L, TOK, tk.r, tk.c, fmt(v), v > 1.4 ? INK : MUTED, S.wide ? 11.5 : 10.5);
     });
     grid(ctx, L, TOK);
     const px = X(L, P.u), py = Y(L, P.v);
@@ -261,11 +276,11 @@ export function PeFig() {
     y = wrap(ctx, T.rule, S.x, y, S.pw, MUTED, 12.5);
     tag(ctx, T.formula, S.x, y + 4, INK, 13, "left", 700);
   });
-  return <Figure canvasRef={ref} props={props} h={360} hm={560} />;
+  return <Figure canvasRef={ref} props={props} h={380} hm={580} />;
 }
 
 /* ------------------------------------------------------------------ */
-/* 03 · One slot reads the 25 tokens: drag its point, switch its terms, pick another slot */
+/* 03 · One slot reads the 64 tokens: drag its point, switch its terms, pick another slot */
 /* ------------------------------------------------------------------ */
 
 function drawRead(ctx: Ctx, w: number, h: number, q: Query, part: Part, slot: number, f: FigFrame, t: number, o: { drag?: (u: number, v: number) => void; others?: boolean }) {
@@ -274,39 +289,32 @@ function drawRead(ctx: Ctx, w: number, h: number, q: Query, part: Part, slot: nu
   pic(ctx, L, { loading: T.loading });
   TOKENS.forEach((tk, i) => {
     fillCell(ctx, L, TOK, tk.r, tk.c, rgba(ATT, 0.55 * (r.share[i] / top) ** 0.8));
-    if (r.share[i] >= 0.01) cellText(ctx, L, TOK, tk.r, tk.c, `${Math.round(r.share[i] * 100)}%`, r.share[i] / top > 0.5 ? INK : MUTED, S.wide ? 12 : 11, true);
+    if (r.share[i] >= 0.01) cellText(ctx, L, TOK, tk.r, tk.c, `${Math.round(r.share[i] * 100)}%`, r.share[i] / top > 0.5 ? INK : MUTED, S.wide ? 11.5 : 10.5, true);
   });
   grid(ctx, L, TOK);
   const best = r.share.indexOf(top);
   outlineCell(ctx, L, TOK, TOKENS[best].r, TOKENS[best].c, ATT, 2.4);
   if (o.others) QUERIES.forEach((qq, i) => { if (i !== slot) { cross(ctx, L, qq.u, qq.v, rgba("#141821", 0.35), 5, 1.8); tag(ctx, String(i + 1), X(L, qq.u) + 9, Y(L, qq.v) - 9, MUTED, 11.5, "left", 700); } });
-  const showPos = part !== "content";
-  if (showPos) cross(ctx, L, q.u, q.v, CAT, 7, 2.8);
-  if (showPos) tag(ctx, String(slot + 1), X(L, q.u) + 11, Y(L, q.v) - 11, CAT, 13, "left", 800);
+  const showPos = part !== "content", qcol = clsCol(argmax(q.w));
+  if (showPos) cross(ctx, L, q.u, q.v, qcol, 7, 2.8);
+  if (showPos) tag(ctx, String(slot + 1), X(L, q.u) + 11, Y(L, q.v) - 11, qcol, 13, "left", 800);
   if (o.drag && showPos) {
     const qx = X(L, q.u), qy = Y(L, q.v);
-    grip(ctx, qx, qy, CAT, t, f.fresh && !f.reduce);
-    if (f.fresh) tag(ctx, T.hint, qx + 20, qy + 26, CAT, 12, "left", 700);
+    grip(ctx, qx, qy, qcol, t, f.fresh && !f.reduce);
+    if (f.fresh) tag(ctx, T.hint, qx + 20, qy + 26, qcol, 12, "left", 700);
     const drag = o.drag;
     f.add({ id: "q", x: qx, y: qy, move: (mx, my) => drag(clamp(U(L, mx), 4, IMG - 4), clamp(V(L, my), 4, IMG - 4)) });
   }
   // the panel
   let y = S.y + 8;
-  head(ctx, `${T.slot} ${slot + 1} · ${T.reads}`, S.x, y); y += S.wide ? 32 : 28;
-  const qc = part === "pos" ? [0, 0] : [q.cat, q.cup];
-  tag(ctx, `${T.qc} [${qc.join(", ")}]  ·  ${T.qp} ${showPos ? `(${Math.round(q.u)}, ${Math.round(q.v)})` : T.off}`, S.x, y, MUTED, 12.5, "left", 600); y += S.wide ? 40 : 32;
-  tag(ctx, `${T.top} ${best + 1}${T.tok} ${(top * 100).toFixed(1)}%`, S.x, y, ATT, 15, "left", 800); y += S.wide ? 40 : 32;
-  tag(ctx, T.out, S.x, y, INK, 13, "left", 700); y += 20;
-  const bw = S.pw - 120;
-  [0, 1].forEach((j) => {
-    tag(ctx, j === 0 ? N.cat : N.cup, S.x, y + 6, j === 0 ? CAT : CUP, 12.5, "left", 700);
-    hbar(ctx, S.x + 52, y, bw, 12, r.out[j], j === 0 ? CAT : CUP);
-    tag(ctx, r.out[j].toFixed(3), S.x + 60 + bw, y + 6, INK, 12.5, "left", 700);
-    y += 24;
-  });
-  y += S.wide ? 22 : 14;
+  head(ctx, `${T.slot} ${slot + 1} · ${T.reads}`, S.x, y); y += S.wide ? 30 : 26;
+  const qc = part === "pos" ? [0, 0, 0, 0] : q.w;
+  tag(ctx, `${T.qc} [${qc.join(", ")}]  ·  ${T.qp} ${showPos ? `(${Math.round(q.u)}, ${Math.round(q.v)})` : T.off}`, S.x, y, MUTED, 12.5, "left", 600); y += S.wide ? 34 : 28;
+  tag(ctx, `${T.top} ${best + 1}${T.tok} ${(top * 100).toFixed(1)}%`, S.x, y, ATT, 15, "left", 800); y += S.wide ? 32 : 28;
+  tag(ctx, T.out, S.x, y, INK, 13, "left", 700); y += 18;
+  y = outBars(ctx, S.x, y, S.pw, r.out) + (S.wide ? 14 : 10);
   tag(ctx, T.probs, S.x, y, INK, 13, "left", 700); y += 14;
-  y = probBar(ctx, S.x, y, S.pw, 28, p, NAMES3, 1, true) + (S.wide ? 24 : 18);
+  y = probBar(ctx, S.x, y, S.pw, 26, p, NAMES5, 1, true) + (S.wide ? 18 : 14);
   wrap(ctx, T.sums, S.x, y, S.pw, MUTED, 12);
   return { p, top };
 }
@@ -318,7 +326,7 @@ export function ReadFig() {
     drawRead(ctx, w, h, q.current, "both", 0, f, t, { drag: (u, v) => { q.current = { ...q.current, u, v }; if (!moved) setMoved(true); } });
   });
   return (
-    <Figure canvasRef={ref} props={props} h={400} hm={640}>
+    <Figure canvasRef={ref} props={props} h={430} hm={690}>
       {moved ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { q.current = { ...QUERIES[0] }; setMoved(false); }}>{detrFig.read.reset}</button></div> : null}
     </Figure>
   );
@@ -330,7 +338,7 @@ export function PartsFig() {
   const [part, setPart] = useState<Part>("both");
   const { ref, props } = useFig((ctx, w, h, t, f) => { drawRead(ctx, w, h, QUERIES[0], part, 0, f, t, {}); });
   return (
-    <Figure canvasRef={ref} props={props} h={400} hm={640}>
+    <Figure canvasRef={ref} props={props} h={430} hm={690}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.part}>
         <span>{T.part}</span>
         {T.parts.map((s, i) => <button key={s} type="button" className={part === PARTS[i] ? "on" : ""} onClick={() => setPart(PARTS[i])}>{s}</button>)}
@@ -344,7 +352,7 @@ export function SlotReadFig() {
   const [slot, setSlot] = useState(0);
   const { ref, props } = useFig((ctx, w, h, t, f) => { drawRead(ctx, w, h, QUERIES[slot], "both", slot, f, t, { others: true }); });
   return (
-    <Figure canvasRef={ref} props={props} h={400} hm={640}>
+    <Figure canvasRef={ref} props={props} h={430} hm={690}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.slot}>
         <span>{T.slot}</span>
         {QUERIES.map((_, i) => <button key={i} type="button" className={slot === i ? "on" : ""} onClick={() => setSlot(i)}>{i + 1}</button>)}
@@ -352,4 +360,3 @@ export function SlotReadFig() {
     </Figure>
   );
 }
-

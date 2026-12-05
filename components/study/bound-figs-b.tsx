@@ -298,7 +298,7 @@ export function DegreeFig() {
     const P = wide ? oneD(16, 14, w * 0.42 - 16, h - 44) : oneD(10, 10, w - 20, 190);
     oneDFrame(ctx, P);
     fn(ctx, P, f1, rgba(C.truth, 0.8), 1.8, [6, 5]);
-    const out = fn(ctx, P, g, C.cat, 2.6);
+    const out = fn(ctx, P, g, C.pos, 2.6);
     TRAIN1.forEach((p) => pt1(ctx, P, p.x, p.y));
     if (out) tag(ctx, T.off, P.x + P.w - 6, P.y + 14, C.bad, 12, "right", 700);
     tag(ctx, T.truth, P.x + 6, P.y + 12, C.truth, 12, "left", 700);
@@ -344,23 +344,23 @@ export function BiasVarFig() {
     const wide = w >= 620, bv = bvCache[d]!;
     const P = wide ? oneD(16, 14, w * 0.42 - 16, h - 44) : oneD(10, 10, w - 20, 190);
     oneDFrame(ctx, P);
-    bv.fits.forEach((f) => fn(ctx, P, (x) => f[Math.round(((x + 1) / 2) * (GRID1.length - 1))], rgba(C.cat, 0.22), 1.2));
+    bv.fits.forEach((f) => fn(ctx, P, (x) => f[Math.round(((x + 1) / 2) * (GRID1.length - 1))], rgba(C.pos, 0.22), 1.2));
     fn(ctx, P, f1, rgba(C.truth, 0.9), 1.8, [6, 5]);
-    fn(ctx, P, (x) => bv.avg[Math.round(((x + 1) / 2) * (GRID1.length - 1))], C.cat, 2.8);
-    tag(ctx, T.fits, P.x + 6, P.y + 12, rgba(C.cat, 0.95), 12, "left", 700);
+    fn(ctx, P, (x) => bv.avg[Math.round(((x + 1) / 2) * (GRID1.length - 1))], C.pos, 2.8);
+    tag(ctx, T.fits, P.x + 6, P.y + 12, rgba(C.pos, 0.95), 12, "left", 700);
     const have = Array.from({ length: DEG_MAX + 1 }, (_, i) => i).filter((i) => bvCache[i]);
     const A = wide ? chart(w * 0.42 + 70, 30, w * 0.58 - 94, h - 82, 0, DEG_MAX, 1e-4, 1000, false, true) : chart(56, P.y + P.h + 52, w - 76, h - P.y - P.h - 150, 0, DEG_MAX, 1e-4, 1000, false, true);
     axes(ctx, A, [0, 2, 4, 6, 8, 10, 12, 14], [1e-4, 1e-2, 1, 100], (v) => (v < 1 ? String(v) : comma(v)), (v) => (v < 0.01 ? "0.0001" : v < 1 ? String(v) : comma(v)), T.x, T.y);
     ctx.save(); clipChart(ctx, A, 3);
     polyline(ctx, A, have, have.map((i) => bvCache[i]!.bias2), C.bound, 2.2);
-    polyline(ctx, A, have, have.map((i) => bvCache[i]!.var), C.cat, 2.2);
+    polyline(ctx, A, have, have.map((i) => bvCache[i]!.var), C.pos, 2.2);
     polyline(ctx, A, have, have.map(() => NOISE1 * NOISE1), rgba(INK, 0.4), 1.4, [3, 4]);
     polyline(ctx, A, have, have.map((i) => bvCache[i]!.bias2 + bvCache[i]!.var + NOISE1 * NOISE1), C.truth, 2.8);
     ctx.restore();
     seg(ctx, A.X(d), A.y, A.X(d), A.y + A.h, rgba(INK, 0.3), 1.2, [4, 4]);
     const rx = wide ? A.x + 10 : 14, ry = wide ? A.y + 10 : A.y + A.h + 44, sum = bv.bias2 + bv.var + bv.noise;
     const v = (x: number) => (x < 5e-4 ? "≈ 0" : x < 10 ? fmt(x, 3) : x < 1e4 ? fmt(x, 1) : comma(x));
-    const items: [string, string][] = [[`${T.bias} ${v(bv.bias2)}`, C.bound], [`${T.vr} ${v(bv.var)}`, C.cat], [`${T.noise} ${fmt(bv.noise, 2)}`, MUTED], [`${T.sum} ${v(sum)}`, C.truth]];
+    const items: [string, string][] = [[`${T.bias} ${v(bv.bias2)}`, C.bound], [`${T.vr} ${v(bv.var)}`, C.pos], [`${T.noise} ${fmt(bv.noise, 2)}`, MUTED], [`${T.sum} ${v(sum)}`, C.truth]];
     items.forEach(([s, col], i) => tag(ctx, s, rx + (wide ? 0 : (i % 2) * 160), ry + (wide ? i * 19 : Math.floor(i / 2) * 20), col, 12.5, "left", 800));
   });
   return (

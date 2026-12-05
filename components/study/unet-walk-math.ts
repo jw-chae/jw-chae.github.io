@@ -1,4 +1,4 @@
-/** The 8×8 crop of the owner's cat and the one-channel miniature U behind U-Net 01–04. Every number in those sections is computed here. No imports, so node can run it. */
+/** The 8×8 crop of the 국밥 photo and the one-channel miniature U behind U-Net 01–04. Every number in those sections is computed here. No imports, so node can run it. */
 
 export type Map2 = { n: number; d: number[] };
 export type RC = [number, number];
@@ -6,43 +6,43 @@ export type RC = [number, number];
 export const WN = 8;
 
 /**
- * Where the crop comes from. public/study/cat-square.png (512×512) cut into 32×32 blocks of 16×16 px; the crop is block rows 0–7,
- * block columns 11–18, i.e. x 176–304, y 0–128 of the square: the tip of the ear on the left of the drawing, the background around it
- * and the cream fur where the ear meets the head.
+ * Where the crop comes from. public/study/gukbap-table.webp (256×256) cut into 64×64 cells of 4×4 px (the grid of meal-parts.json
+ * parts64); the crop is cell rows 24–31, cell columns 17–24, i.e. x 68–100, y 96–128 of the photo: the soup with the scallion pieces
+ * floating on it, left of the bowl's centre.
  */
-export const CROP = { grid: 32, row: 0, col: 11, x: 176, y: 0, size: 128, src: 512 };
+export const CROP = { grid: 64, row: 24, col: 17, x: 68, y: 96, size: 32, src: 256 };
 
 /**
- * Brightness of the 8×10 block rows 0–7, columns 10–19 (one spare column on each side, for the shifted crops in the reader doubts).
- * Copied from cat-grids.ts (CAT_GRAY_32): luminance 0 dark to 1 bright, mean over each 16×16 px block.
+ * How green each 4×4 px cell is, for cell rows 24–31 and columns 16–25 (one spare column on each side, for the shifted crops in the
+ * reader questions). Greenness = (G − (R + B) / 2) on the 0–255 scale, divided by 64 and clipped to 0–1, from the mean colour of the
+ * cell (the same cell means that make meal-grids.json rgb32 when four are averaged). Plain soup is about 0, a dark green scallion about 0.8.
  */
-const GRAY_BLOCK: number[][] = [
-  [0.94, 0.94, 0.94, 0.94, 0.94, 0.94, 0.94, 0.94, 0.94, 0.94],
-  [0.94, 0.94, 0.94, 0.94, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95],
-  [0.94, 0.95, 0.94, 0.93, 0.79, 0.94, 0.95, 0.95, 0.94, 0.94],
-  [0.94, 0.94, 0.94, 0.71, 0.39, 0.37, 0.77, 0.94, 0.94, 0.94],
-  [0.94, 0.94, 0.94, 0.79, 0.51, 0.43, 0.26, 0.56, 0.88, 0.87],
-  [0.94, 0.94, 0.94, 0.94, 0.52, 0.52, 0.34, 0.35, 0.60, 0.61],
-  [0.94, 0.94, 0.94, 0.94, 0.70, 0.42, 0.52, 0.83, 0.55, 0.27],
-  [0.94, 0.94, 0.94, 0.94, 0.91, 0.36, 0.61, 0.61, 0.26, 0.17],
+const GREEN_BLOCK: number[][] = [
+  [0.30, 0.14, 0.00, 0.02, 0.16, 0.14, 0.34, 0.50, 0.25, 0.00],
+  [0.40, 0.08, 0.04, 0.06, 0.24, 0.41, 0.46, 0.16, 0.01, 0.01],
+  [0.06, 0.03, 0.01, 0.05, 0.10, 0.19, 0.74, 0.51, 0.42, 0.03],
+  [0.00, 0.01, 0.19, 0.34, 0.36, 0.19, 0.82, 0.54, 0.66, 0.27],
+  [0.00, 0.10, 0.42, 0.79, 0.37, 0.64, 0.59, 0.72, 0.43, 0.37],
+  [0.00, 0.31, 0.69, 0.60, 0.62, 0.60, 0.70, 0.51, 0.49, 0.22],
+  [0.00, 0.00, 0.02, 0.14, 0.34, 0.48, 0.76, 0.30, 0.71, 0.42],
+  [0.00, 0.00, 0.00, 0.00, 0.00, 0.46, 0.39, 0.40, 0.68, 0.38],
 ];
+/** The answer: 1 where meal-parts.json parts64 labels the cell 파 (scallion), the same rows and columns. */
+const TRUTH_ROWS = ["0000000100", "1000000000", "0000001000", "0000001010", "0001011100", "0010011100", "0000001010", "0000000010"];
 /**
- * The answer, measured from the same drawing: the share of each 16×16 px block that lies inside the cat's outline. The outside is
- * found by flood-filling from the border of cat-square.png over pixels within 40 (sum of |R−r|+|G−g|+|B−b|, 0–255 scale) of the
- * background colour (253, 236, 226); everything the fill cannot reach is cat. A block is "cat" when more than half of it is inside.
+ * Share of each cell's 16 pixels that scripts/prep_meal_parts.py labels 파 (green hue inside the soup). The parts64 label is the
+ * majority, so a cell is 파 when this is over one half (the one tie, 0.5 in the spare left column, went to 파).
  */
 const COVER_BLOCK: number[][] = [
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0.04, 0.23, 0.02, 0, 0, 0, 0],
-  [0, 0, 0, 0.36, 1, 0.86, 0.25, 0, 0, 0],
-  [0, 0, 0, 0.23, 1, 1, 0.99, 0.54, 0.37, 0.69],
-  [0, 0, 0, 0.02, 0.89, 1, 1, 1, 1, 1],
-  [0, 0, 0, 0, 0.41, 1, 1, 1, 1, 1],
-  [0, 0, 0, 0, 0.06, 0.84, 1, 1, 1, 1],
+  [0.44, 0.19, 0, 0, 0, 0, 0.19, 0.63, 0.25, 0],
+  [0.5, 0, 0, 0, 0, 0, 0.13, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0.94, 0.25, 0.13, 0],
+  [0, 0, 0.06, 0.06, 0, 0, 0.88, 0.44, 0.69, 0],
+  [0, 0.13, 0.31, 0.69, 0.19, 0.56, 0.56, 0.63, 0.38, 0],
+  [0, 0.31, 0.81, 0.5, 0.44, 0.56, 0.81, 0.56, 0.44, 0],
+  [0, 0, 0, 0.06, 0.31, 0.38, 0.75, 0.06, 1, 0.44],
+  [0, 0, 0, 0, 0, 0.44, 0.38, 0.31, 0.75, 0.31],
 ];
-/** Colour of ③'s cell and of a pure background cell (R, G, B, 0–1). Copied from cat-grids.ts (CAT_RGB_32 rows 6 and 0, columns 17 and 11). */
-export const RGB = { p3: [0.95, 0.81, 0.67], bg: [0.99, 0.93, 0.89] };
 
 const make = (n: number, f: (r: number, c: number) => number): Map2 => {
   const d = new Array<number>(n * n);
@@ -51,16 +51,18 @@ const make = (n: number, f: (r: number, c: number) => number): Map2 => {
 };
 
 /** The 8×8 crop starting `shift` columns right of the one in the text (shift −1, 0 or +1). */
-export const photoAt = (shift = 0): Map2 => make(WN, (r, c) => GRAY_BLOCK[r][c + 1 + shift]);
+export const photoAt = (shift = 0): Map2 => make(WN, (r, c) => GREEN_BLOCK[r][c + 1 + shift]);
 export const coverAt = (shift = 0): Map2 => make(WN, (r, c) => COVER_BLOCK[r][c + 1 + shift]);
-export const truthAt = (shift = 0): Map2 => ({ n: WN, d: coverAt(shift).d.map((v) => (v > 0.5 ? 1 : 0)) });
+export const truthAt = (shift = 0): Map2 => make(WN, (r, c) => Number(TRUTH_ROWS[r][c + 1 + shift]));
 
 export const PHOTO8 = photoAt(0);
 export const COVER8 = coverAt(0);
 export const TRUTH8 = truthAt(0);
 
-/** The three pixels the text follows. ① the ear tip (cat), ② the cell just above it (mostly background), ③ cream fur where the ear meets the head (cat). */
-export const P1: RC = [3, 3], P2: RC = [2, 3], P3: RC = [6, 6];
+/** The three cells the text follows. ① a dark green scallion piece (파) in a quarter that is mostly soup, ② the soup cell diagonally
+ *  below it in the same 2×2 block, tinted green by the scallion's edge (국물), ③ the pale part of a scallion ring in the quarter
+ *  crowded with scallions (파). */
+export const P1: RC = [4, 2], P2: RC = [5, 3], P3: RC = [5, 6];
 export const TRACKED: RC[] = [P1, P2, P3];
 export const at = (m: Map2, [r, c]: RC, scale = 1) => m.d[Math.floor(r / scale) * m.n + Math.floor(c / scale)];
 
@@ -89,17 +91,18 @@ export type Source = "below" | "bridge" | "both";
 export type Rule = { a: number; b: number; c: number };   // score = a · (from below) + b · (across the bridge) + c
 /**
  * Hand-set weights, one rule per source. With one input the other weight is 0 because that number is not there.
- * The weights are negative because darker means more likely cat: the score rises as a brightness falls.
- * "below" says cat when the quarter mean is under 0.7, "bridge" when the pixel itself is under 0.65; both cuts give the fewest wrong cells.
+ * The weights are positive because greener means more likely 파.
+ * "below" says 파 when the quarter mean is over 0.5, "bridge" when the cell itself is over 0.63; each cut gives the fewest wrong cells
+ * its number allows. "both" draws the line through the gaps the two numbers leave together.
  */
 export const RULES: Record<Source, Rule> = {
-  below: { a: -10, b: 0, c: 7 },
-  bridge: { a: 0, b: -20, c: 13 },
-  both: { a: -10, b: -20, c: 22 },
+  below: { a: 20, b: 0, c: -10 },
+  bridge: { a: 0, b: 20, c: -12.6 },
+  both: { a: 10, b: 20, c: -15.5 },
 };
 
 export type Verdict = { z: number[]; p: number[]; mask: Map2; wrong: number };
-/** Score, cat probability and thresholded answer at all 64 pixels. */
+/** Score, 파 probability and thresholded answer at all 64 cells. */
 export function decide(rule: Rule, photo: Map2 = PHOTO8, truth: Map2 = TRUTH8): Verdict {
   const t = trace(photo);
   const z = photo.d.map((s, i) => rule.a * t.up.d[i] + rule.b * s + rule.c), p = z.map(sigmoid);
@@ -107,18 +110,18 @@ export function decide(rule: Rule, photo: Map2 = PHOTO8, truth: Map2 = TRUTH8): 
   return { z, p, mask, wrong: mask.d.filter((v, i) => v !== truth.d[i]).length };
 }
 
-/** 01 · answering from one number alone: own brightness, or the mean of the pixel's 4×4 quarter. Cat when darker than the cut. */
-export const CUT = { own: 0.65, wide: 0.7 };
+/** 01 · answering from one number alone: own greenness, or the mean of the cell's 4×4 quarter. 파 when greener than the cut. */
+export const CUT = { own: 0.63, wide: 0.5 };
 export function oneNumber(kind: "own" | "wide", photo: Map2 = PHOTO8, truth: Map2 = TRUTH8): { value: Map2; mask: Map2; wrong: number } {
   const value = kind === "own" ? photo : trace(photo).up;
-  const mask = { n: WN, d: value.d.map((v) => (v < CUT[kind] ? 1 : 0)) };
+  const mask = { n: WN, d: value.d.map((v) => (v > CUT[kind] ? 1 : 0)) };
   return { value, mask, wrong: mask.d.filter((v, i) => v !== truth.d[i]).length };
 }
 /** Fewest wrong cells any single cut on this number can reach (used to check that CUT is a best cut). */
 export function bestCut(values: number[], truth: number[]): number {
   let best = values.length;
-  for (const t of [...new Set(values)].map((v) => v + 1e-6).concat([0])) {
-    best = Math.min(best, values.filter((v, i) => (v < t ? 1 : 0) !== truth[i]).length);
+  for (const t of [...new Set(values)].map((v) => v - 1e-6).concat([2])) {
+    best = Math.min(best, values.filter((v, i) => (v > t ? 1 : 0) !== truth[i]).length);
   }
   return best;
 }
@@ -146,19 +149,20 @@ export function train(steps: number[], lr = LR, photo: Map2 = PHOTO8, truth: Map
   return out;
 }
 export const LR = 2;
-export const TRAIN_STEPS = [0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 3000, 5000];
+export const TRAIN_LAST = 20000;
+export const TRAIN_STEPS = [0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
 
 /* ---- essay figures: the (quarter mean, own brightness) plane of 01, 03 and 04 ---- */
 
 /** The number that comes back up at every pixel: the mean of its 4×4 quarter (pooled twice, copied back). */
 export const UP8 = trace().up;
 
-/** Where the line a·u + b·s + c = 0 crosses the vertical at u: the brightness below which the pixel is called cat. */
+/** Where the line a·u + b·s + c = 0 crosses the vertical at u: the greenness above which the cell is called 파. */
 export const cutAt = (r: Rule, u: number) => -(r.a * u + r.c) / r.b;
 
 /**
  * The rule whose zero line passes through (u1, s1) and (u2, s2), with the length of (a, b) fixed to `norm` and the
- * cat side on the same side as `ref` (so dragging the line never flips which side is cat).
+ * 파 side on the same side as `ref` (so dragging the line never flips which side is 파).
  */
 export function lineRule(u1: number, s1: number, u2: number, s2: number, ref: Rule = RULES.both): Rule {
   let a = s2 - s1, b = -(u2 - u1);
@@ -171,16 +175,16 @@ export function lineRule(u1: number, s1: number, u2: number, s2: number, ref: Ru
 /** Wrong cells of a rule on this picture. */
 export const wrongOf = (r: Rule) => decide(r).wrong;
 
-/** Steps for a smooth training scrub: 0, then roughly log-spaced up to 5000. */
+/** Steps for a smooth training scrub: 0, then roughly log-spaced up to TRAIN_LAST. */
 export const DENSE_STEPS: number[] = (() => {
   const s = new Set<number>([0]);
-  for (let x = 0; x <= Math.log10(5000) + 1e-9; x += 0.025) s.add(Math.round(10 ** x));
-  [40, 50, 100, 2433, 3000, 5000].forEach((v) => s.add(v));   // 40: ① crosses 50%; 2433: ③ crosses 50%
+  for (let x = 0; x <= Math.log10(TRAIN_LAST) + 1e-9; x += 0.025) s.add(Math.round(10 ** x));
+  [29, 198, 1076, 14089, TRAIN_LAST].forEach((v) => s.add(v));   // 29: ① crosses 50%; 198 and 1076: ② crosses up, then back; 14089: ③ crosses
   return [...s].sort((p, q) => p - q);
 })();
 
 /** Per-pixel cross-entropy: −log of the probability given to the right answer. */
-export const pixelLoss = (pCat: number, y: number) => -Math.log(y ? pCat : 1 - pCat);
+export const pixelLoss = (p: number, y: number) => -Math.log(y ? p : 1 - p);
 
 /** First requested step at which pixel `i` is on the right side of 50%, and stays there for the rest of the run. */
 export function settlesAt(snaps: Snap[], i: number, truth: Map2 = TRUTH8): number {

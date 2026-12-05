@@ -1,24 +1,53 @@
 "use client";
 
-/** Drawing helpers shared by the open-vocabulary essay figures: the picture with a per-cell heat map, name colours,
+/** Drawing helpers shared by the open-vocabulary essay figures: the 국밥 photo with a per-cell heat map, name colours,
  *  an embedding plane with cell dots and a name ray, small curves. */
 
 import { useRef } from "react";
-import { rbox, type Ctx } from "./kit";
-import { drawPicture } from "./yolo-draw";
+import { palette } from "@/components/anomaly/lib";
+import { frame, rbox, type Ctx } from "./kit";
 import { INK, MUTED, clamp, clipTo, disc, pct, rgba, seg, tag, text, textWidth, type Plane } from "./fig-kit";
-import { GRID, RC, degOf, idAt, type CellId, type Name, type V } from "./ov-essay-math";
+import { GRID, IMG, RC, degOf, idAt, type CellId, type Name, type V } from "./ov-essay-math";
 
 /** One colour per name, kept across figures; amber is what the model outputs (scores). */
-export const NCOL: Record<Name, string> = { cat: "#7c3aed", siam: "#db2777", cup: "#0e7fc7", hat: "#a16207" };
+export const NCOL: Record<Name, string> = { gukbap: "#7c3aed", deulkkae: "#db2777", kkak: "#0e7fc7", soju: "#a16207" };
 export const AMBER = "#c27300";
 export const GREEN = "#0f9d6a";
 export const RED = "#e0314f";
 export const GRAY = "#8b93a1";
-/** Cell dots: the cat's cells violet, the cup's sky, the rest gray. */
-export const cellCol = (i: number) => ([4, 5, 8, 9, 12, 13].includes(i) ? NCOL.cat : [11, 15].includes(i) ? NCOL.cup : GRAY);
+/** Cell dots: the 뚝배기's cells violet, the 깍두기 접시's sky, the rest gray. */
+export const cellCol = (i: number) => ([4, 5, 8, 9].includes(i) ? NCOL.gukbap : [2, 6].includes(i) ? NCOL.kkak : GRAY);
 
 export type Pic = { px: number; py: number; s: number };
+
+/* ---- the 국밥 photo, loaded once per page; canvases repaint every frame, so it shows up as soon as it arrives ---- */
+
+const PHOTO_SRC = "/study/gukbap-table.webp";
+let photo: HTMLImageElement | null = null;
+function photoImg() {
+  if (typeof window === "undefined") return null;
+  if (!photo) { photo = new window.Image(); photo.src = PHOTO_SRC; }
+  return photo.complete && photo.naturalWidth > 0 ? photo : null;
+}
+
+/** The photo (256 × 256 photo pixels) drawn into the square L, faded by `fade`. */
+export function drawPicture(ctx: Ctx, L: Pic, o: { fade?: number; loading?: string } = {}) {
+  const img = photoImg();
+  ctx.save();
+  ctx.globalAlpha = o.fade ?? 1;
+  if (img) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, L.px, L.py, L.s, L.s);
+  } else {
+    ctx.fillStyle = "#f1efea"; ctx.fillRect(L.px, L.py, L.s, L.s);
+    if (o.loading) text(ctx, o.loading, L.px + L.s / 2, L.py + L.s / 2, MUTED, 11, "center", 600);
+  }
+  ctx.restore();
+  frame(ctx, L.px, L.py, L.s, L.s, palette.frame, 1);
+}
+/** Photo pixels to canvas pixels for a picture drawn at L. */
+export const photoK = (L: Pic) => L.s / IMG;
 export const cellXY = (L: Pic, i: number) => { const c = L.s / GRID; return [L.px + (i % GRID) * c, L.py + Math.floor(i / GRID) * c, c] as const; };
 
 /** The picture, faded, with every cell tinted by its value in [0, 1] (amber by default). */
@@ -47,7 +76,7 @@ export function gridLines(ctx: Ctx, L: Pic, a = 0.22) {
   ctx.restore();
 }
 
-/** A value in the lower middle of a cell, on a small white pill so it reads over the cat. */
+/** A value in the lower middle of a cell, on a small white pill so it reads over the photo. */
 export function cellVal(ctx: Ctx, L: Pic, i: number, s: string, color: string, size?: number) {
   const [x, y, c] = cellXY(L, i), fs = size ?? (c < 52 ? 11 : 12), w = textWidth(ctx, s, fs, 700) + 8;
   rbox(ctx, x + c / 2 - w / 2, y + c * 0.62 - 8, w, 16, 4, "rgba(255,255,255,0.86)", null);

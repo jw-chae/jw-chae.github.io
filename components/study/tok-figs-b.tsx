@@ -4,18 +4,19 @@
 
 import { useRef, useState } from "react";
 import { Figure } from "./fig-frame";
-import { INK, MUTED, clamp, disc, ease, grip, rgba, seg, span, tag, text, useFig } from "./fig-kit";
-import { catCrop, tint, useCatImage } from "./tok-draw";
+import { INK, MUTED, clamp, disc, ease, grip, rgba, seg, span, tag, text, textWidth, useFig } from "./fig-kit";
+import { mealCrop, tint, useMealImage } from "./tok-draw";
 import { tokFig } from "./tok-essay-copy";
 import { AMBER, BLUE, GRAY, GREEN, LCOL, RED, cell, cellRing, track, useStamp, veil } from "./tok-figs-kit";
 import {
-  ANSWER, CLIP_L, CLOSE_AT, DYSEG_CUT, EYE, FRAMES, IMPORTANCE, KIND, KV_BYTES_PER_TOKEN, PROMPT, PUBLISHED, TEXT, TOY_LAYERS, TRANS, VICUNA,
-  VISUAL, cacheGiB, closedAnchor, cumulative, cutAfter, dist, dtm, keptImportance, layerCost, passes, prefixFor, prefixKV, sameRatio,
-  totalCost, weightsGiB,
+  ANSWER, CLIP_L, DYSEG_CUT, FRAMES, KK, IMPORTANCE, KIND, KV_BYTES_PER_TOKEN, PROMPT, PUBLISHED, TEXT, TOY_LAYERS, TRANS, VICUNA,
+  SERVE_AT, VISUAL, cacheGiB, cumulative, cutAfter, dist, dtm, keptImportance, layerCost, passes, prefixFor, prefixKV, sameRatio,
+  servedAnchor, totalCost, weightsGiB,
 } from "./tok-math";
 
 const pc1 = (v: number) => `${(v * 100).toFixed(1)}%`;
-const closedAt = (f: number) => f >= CLOSE_AT;
+/** Frames before 깍두기 is put on the plate show the bare plate in cell 11. */
+const bareAt = (f: number) => f < SERVE_AT;
 
 /* ------------------------------------------------------------------ */
 /* 04 · Where to cut the visual tokens: drag the scissors along the LLM */
@@ -116,7 +117,7 @@ export function CollapseFig() {
   const [playing, setPlaying] = useState(false);
   const play = useRef({ on: false, t0: 0 });
   const stamp = useStamp();
-  const img = useCatImage();
+  const img = useMealImage();
   const { ref, props } = useFig((ctx, w, h, t, F) => {
     if (w < 200 || h < 120) return;
     const wide = w >= 620;
@@ -131,18 +132,18 @@ export function CollapseFig() {
     const fx = (f: number) => fx0 + f * (fw + gap);
     // the six frames; the ones already folded in are veiled
     for (let f = 0; f < 6; f++) {
-      catCrop(ctx, img.current, fx(f), fy, fw, closedAt(f));
+      mealCrop(ctx, img.current, fx(f), fy, fw, bareAt(f));
       if (f >= n) { ctx.fillStyle = "rgba(250,250,252,0.7)"; ctx.fillRect(fx(f), fy, fw, fw); }
       else if (f > 0) veil(ctx, fx(f), fy, fw, fw, f === n - 1 ? 0.25 + 0.6 * fly : 0.85);
       ctx.save(); ctx.strokeStyle = f === 0 ? AMBER : "rgba(15,23,42,0.25)"; ctx.lineWidth = f === 0 ? 3 : 1; ctx.strokeRect(fx(f) + 0.5, fy + 0.5, fw - 1, fw - 1); ctx.restore();
       tag(ctx, `${f + 1}${T.frame}`, fx(f) + fw / 2, fy - 12, f === 0 ? AMBER : f < n ? INK : MUTED, 11.5, "center", f === 0 ? 800 : 600);
-      if (f >= CLOSE_AT && f < n) cellRing(ctx, cell(EYE, fx(f), fy, fw).x, cell(EYE, fx(f), fy, fw).y, fw / 4, RED, 2);
+      if (f >= SERVE_AT && f < n) cellRing(ctx, cell(KK, fx(f), fy, fw).x, cell(KK, fx(f), fy, fw).y, fw / 4, RED, 2);
     }
 
     // the 16 tokens that remain: frame 1's patches, each with how many tokens it now stands for
     const S = wide ? 168 : 150, ax = wide ? fx0 : x0, ay = fy + fw + (wide ? 52 : 46);
     tag(ctx, T.left, ax, ay - 16, INK, 13, "left", 800);
-    catCrop(ctx, img.current, ax, ay, S);
+    mealCrop(ctx, img.current, ax, ay, S, true);
     const counts = Array(16).fill(1);
     for (let f = 1; f < n; f++) for (let p = 0; p < 16; p++) if (f < n - 1 || fly >= 1) counts[JOIN[f][p]] += 1;
     for (let p = 0; p < 16; p++) {
@@ -154,33 +155,33 @@ export function CollapseFig() {
         text(ctx, s, c.x + c.c - 16, c.y + c.c - 9.5, INK, 11, "center", 800);
       }
     }
-    const brownGotEye = n > CLOSE_AT && (n - 1 > CLOSE_AT || fly >= 1);
-    const jA = JOIN[CLOSE_AT][EYE];
-    if (brownGotEye) { const c = cell(jA, ax, ay, S); cellRing(ctx, c.x, c.y, c.c, RED, 3); }
+    const lost = n > SERVE_AT && (n - 1 > SERVE_AT || fly >= 1);
+    const jA = JOIN[SERVE_AT][KK];
+    if (lost) { const c = cell(jA, ax, ay, S); cellRing(ctx, c.x, c.y, c.c, RED, 3); }
     // the newest frame's patches flying into their anchors
     if (n > 1 && fly < 1) {
       const f = n - 1, small = fw / 4;
       for (let p = 0; p < 16; p++) {
         const a = cell(p, fx(f), fy, fw), b = cell(JOIN[f][p], ax, ay, S), k = fly;
         const x = a.x + (b.x + (S / 4 - small) / 2 - a.x) * k, y = a.y + (b.y + (S / 4 - small) / 2 - a.y) * k;
-        catCrop(ctx, img.current, x, y, small, closedAt(f), p);
-        ctx.save(); ctx.strokeStyle = f >= CLOSE_AT && p === EYE ? RED : "rgba(15,23,42,0.4)"; ctx.lineWidth = f >= CLOSE_AT && p === EYE ? 2.5 : 1; ctx.strokeRect(x, y, small, small); ctx.restore();
+        mealCrop(ctx, img.current, x, y, small, bareAt(f), p);
+        ctx.save(); ctx.strokeStyle = f >= SERVE_AT && p === KK ? RED : "rgba(15,23,42,0.4)"; ctx.lineWidth = f >= SERVE_AT && p === KK ? 2.5 : 1; ctx.strokeRect(x, y, small, small); ctx.restore();
       }
     }
 
     // readouts
     const rx = wide ? ax + S + 30 : x0, ry = wide ? ay + 4 : ay + S + 24;
     tag(ctx, `${T.came} ${16 * n}${T.unit} · ${T.remain} 16${T.unit}`, rx, ry, INK, wide ? 14 : 13, "left", 800);
-    if (brownGotEye) {
+    if (lost) {
       const Z = wide ? 64 : 52, zy = ry + 20;
-      catCrop(ctx, img.current, rx, zy, Z, true, EYE);
+      mealCrop(ctx, img.current, rx, zy, Z, false, KK);
       ctx.save(); ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.strokeRect(rx + 1, zy + 1, Z - 2, Z - 2); ctx.restore();
       seg(ctx, rx + Z + 8, zy + Z / 2, rx + Z + 30, zy + Z / 2, MUTED, 1.4);
-      catCrop(ctx, img.current, rx + Z + 38, zy, Z, false, jA);
+      mealCrop(ctx, img.current, rx + Z + 38, zy, Z, true, jA);
       ctx.save(); ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.strokeRect(rx + Z + 39, zy + 1, Z - 2, Z - 2); ctx.restore();
       const tx = wide ? rx + 2 * Z + 54 : rx, ty = wide ? zy + 12 : zy + Z + 18;
-      tag(ctx, T.closed, tx, ty, RED, 13, "left", 800);
-      tag(ctx, `${T.dist} ${dist(ONE_SEG[jA].v, FRAMES[CLOSE_AT][EYE]).toFixed(2)}`, tx, ty + 22, MUTED, 12, "left", 600);
+      tag(ctx, T.lost, tx, ty, RED, 13, "left", 800);
+      tag(ctx, `${T.dist} ${dist(ONE_SEG[jA].v, FRAMES[SERVE_AT][KK]).toFixed(2)}`, tx, ty + 22, MUTED, 12, "left", 600);
     } else tag(ctx, T.fine, rx, ry + 24, GREEN, 12.5, "left", 700);
 
     track(ctx, F, t, {
@@ -206,14 +207,14 @@ const FIXED_CUT = 3;
 export function SegFig() {
   const T = tokFig.seg;
   const [g, setG] = useState(FIXED_CUT);
-  const img = useCatImage();
+  const img = useMealImage();
   const { ref, props } = useFig((ctx, w, h, t, F) => {
     if (w < 200 || h < 120) return;
     const wide = w >= 620, segs = cutAfter(g), anchors = segs.map((s) => s[0]);
     const x0 = wide ? 24 : 12, gap = wide ? 24 : 8, fw = Math.min(104, (w - 2 * x0 - 5 * gap) / 6), fx0 = (w - (6 * fw + 5 * gap)) / 2, fy = wide ? 58 : 52;
     const fx = (f: number) => fx0 + f * (fw + gap);
     for (let f = 0; f < 6; f++) {
-      catCrop(ctx, img.current, fx(f), fy, fw, closedAt(f));
+      mealCrop(ctx, img.current, fx(f), fy, fw, bareAt(f));
       const an = anchors.includes(f);
       ctx.save(); ctx.strokeStyle = an ? AMBER : "rgba(15,23,42,0.25)"; ctx.lineWidth = an ? 3 : 1; ctx.strokeRect(fx(f) + 0.5, fy + 0.5, fw - 1, fw - 1); ctx.restore();
       tag(ctx, `${f + 1}${T.frame}`, fx(f) + fw / 2, fy - 12, an ? AMBER : MUTED, 11.5, "center", an ? 800 : 600);
@@ -238,16 +239,16 @@ export function SegFig() {
       if (ng !== g) setG(ng);
     } });
 
-    // where the closed eye of frame 4 went
-    const { anchor: a, own } = closedAnchor(segs), d = dist(a.v, FRAMES[CLOSE_AT][EYE]);
+    // where the 깍두기 of frame 4 went
+    const { anchor: a, own } = servedAnchor(segs), d = dist(a.v, FRAMES[SERVE_AT][KK]);
     const py = yb + (wide ? 48 : 44), Z = wide ? 84 : 66;
     seg(ctx, x0, py - 14, w - x0, py - 14, "rgba(15,23,42,0.12)", 1);
-    tag(ctx, T.closed, x0, py + 4, INK, 13, "left", 800);
-    catCrop(ctx, img.current, x0, py + 18, Z, true, EYE);
+    tag(ctx, T.served, x0, py + 4, INK, 13, "left", 800);
+    mealCrop(ctx, img.current, x0, py + 18, Z, false, KK);
     ctx.save(); ctx.strokeStyle = "rgba(15,23,42,0.3)"; ctx.strokeRect(x0 + 0.5, py + 18.5, Z - 1, Z - 1); ctx.restore();
     const jx = x0 + Z + 40;
     seg(ctx, x0 + Z + 8, py + 18 + Z / 2, jx - 8, py + 18 + Z / 2, MUTED, 1.4);
-    catCrop(ctx, img.current, jx, py + 18, Z, closedAt(a.frame), a.patch);
+    mealCrop(ctx, img.current, jx, py + 18, Z, bareAt(a.frame), a.patch);
     ctx.save(); ctx.strokeStyle = own ? GREEN : RED; ctx.lineWidth = 2.5; ctx.strokeRect(jx + 1, py + 19, Z - 2, Z - 2); ctx.restore();
     const tx = wide ? jx + Z + 24 : x0, ty = wide ? py + 30 : py + Z + 40;
     tag(ctx, own ? T.own : `${a.frame + 1}${T.frame} ${T.kinds[KIND[a.patch]]} ${T.anchorTok}`, tx, ty, own ? GREEN : RED, wide ? 14 : 13, "left", 800);
@@ -373,8 +374,9 @@ export function KvSizeFig() {
     tag(ctx, T.weightsName, x0, by - 18, MUTED, 11.5, "left", 600);
     // readouts
     const ry = by + bh + (wide ? 32 : 42);
-    tag(ctx, `${T.cache} ${cg.toFixed(cg < 1 ? 2 : 1)} GiB`, x0, ry, BLUE, wide ? 18 : 16, "left", 800);
-    tag(ctx, `= ${T.batch} ${B} × ${n}${T.tokens} × 512 KiB`, x0 + (wide ? 150 : 0), ry + (wide ? 1 : 24), MUTED, 12, "left", 600);
+    const cacheLabel = `${T.cache} ${cg.toFixed(cg < 1 ? 2 : 1)} GiB`;
+    tag(ctx, cacheLabel, x0, ry, BLUE, wide ? 18 : 16, "left", 800);
+    tag(ctx, `= ${T.batch} ${B} × ${n}${T.tokens} × 512 KiB`, x0 + (wide ? textWidth(ctx, cacheLabel, 18, 800) + 14 : 0), ry + (wide ? 1 : 24), MUTED, 12, "left", 600);
     tag(ctx, `${T.ratio} ${(cg / wg).toFixed(2)}`, w - x0, ry, cg > wg ? RED : INK, 13, "right", 800);
     track(ctx, F, t, {
       id: "b", x: x0 + 6, y: h - 34, w: W - 12, v: B, min: 1, max: 64, step: 1, color: AMBER,

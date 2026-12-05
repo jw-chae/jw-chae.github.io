@@ -8,10 +8,10 @@ import { Figure } from "./fig-frame";
 import type { Ctx } from "./kit";
 import { vlaFig } from "./vla-essay-copy";
 import {
-  BRANCH, COSTS, FLOW_STEPS, GAMMA_STEPS, HZ, MANY, MEAN_RUN, MU_MEAN, MU_OVER, MU_UNDER, BLUE, OVER, PAIRS, PLATE, PUSHED, RATES, RED, SIG, SIG_DCT, SPLIT_TAU, STAY_CURVE, TRAIN_EPS,
+  BOWL_R, BRANCH, CLEAR, COSTS, FLOW_STEPS, GAMMA_STEPS, HZ, LEFT, MANY, MEAN_RUN, MU_MEAN, MU_OVER, MU_UNDER, OVER, PAIRS, POT, PUSHED, RATES, SIG, SIG_DCT, SPLIT_TAU, STAY_CURVE, TRAIN_EPS, TRAY,
   basis, chunkPath, chunkRun, decisions, fastQuant, firstHit, flowAt, mixChunk, naiveTokens, partialSum, positions, sideDensity, sideOf, type P,
 } from "./vla-math";
-import { C, along, arrowPx, box, drawTable, gripper, newClock, path, tableIn, tick, useTableFig, wrapTag, xMark } from "./vla-figkit";
+import { C, along, arrowPx, bowlAt, box, drawTable, gripper, newClock, path, tableIn, tick, useTableFig, wrapTag, xMark } from "./vla-figkit";
 
 const NAMES = vlaFig.names;
 const SEC = vlaFig.sec;
@@ -29,12 +29,12 @@ export function ChunkCountFig() {
   const { ref, props } = useTableFig((ctx, w, h, t, f) => {
     const wide = w >= 620, pts = positions(OVER), N = PAIRS, n = decisions(N, k);
     const L = wide ? tableIn(16, 34, w * 0.6 - 24, h - 50) : tableIn(10, 30, w - 20, (w - 20) / 1.5);
-    drawTable(ctx, L, { names: { ...NAMES, red: "" }, red: PLATE });
+    drawTable(ctx, L, { names: { ...NAMES, left: "" }, left: TRAY });
     // the executed path, one shade per chunk, and the pictures it was planned from
     for (let c = 0; c * k < N; c++) path(ctx, L, pts.slice(c * k, Math.min(N, (c + 1) * k) + 1), CHUNK_SHADES[c % 2], 3.2);
     gripper(ctx, L, pts[N], 0);
     for (let c = 0; c * k < N; c++) { const q = pts[c * k]; disc(ctx, L.X(q[0]), L.Y(q[1]), 5.2, C.cam, "#ffffff", 1.5); }
-    tag(ctx, `k = ${k}`, L.x + 8, L.y + 14, CHUNK_SHADES[0], 13, "left", 800);
+    tag(ctx, `k = ${k}`, L.x + L.w - 8, L.y + L.h - 14, CHUNK_SHADES[0], 13, "right", 800);
 
     // readouts and the curve over k
     const rx = wide ? w * 0.6 + 10 : 14, rw = wide ? w - rx - 20 : w - 28, ry = wide ? 44 : L.y + L.h + 26;
@@ -69,25 +69,26 @@ export function ChunkCountFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 04b · Push the cup: a long chunk keeps going to where it was         */
+/* 04b · Push the bowl: a long chunk keeps going to where it was        */
 /* ------------------------------------------------------------------ */
 
-const PUSH_BOX = { x0: 42, x1: 56, y0: 5, y1: 35 };
-const okCup = (q: P): P => {
+/** Where the customer may slide the bowl: left of the 뚝배기, clear of the tray. */
+const PUSH_BOX = { x0: 4, x1: 18, y0: 5, y1: 30 };
+const okBowl = (q: P): P => {
   const p: P = [clamp(q[0], PUSH_BOX.x0, PUSH_BOX.x1), clamp(q[1], PUSH_BOX.y0, PUSH_BOX.y1)];
   const away = (q: P, c: P, r: number): P => { const dx = q[0] - c[0], dy = q[1] - c[1], d = Math.hypot(dx, dy) || 1; return d < r ? [c[0] + (dx / d) * r, c[1] + (dy / d) * r] : q; };
-  return away(away(p, PLATE, 8), BLUE, 6);   // keep clear of the plate and the blue cup
+  return away(away(p, TRAY, 9), [POT.x, POT.y], CLEAR + BOWL_R);   // keep clear of the tray and the 뚝배기
 };
 
 export function ChunkPushFig() {
   const T = vlaFig.push;
   const [k, setK] = useState(10);
-  const [cup, setCup] = useState<P>([...PUSHED]);
+  const [bowl, setBowl] = useState<P>([...PUSHED]);
   const [step, setStep] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const clock = useRef(newClock());
-  const pushed = Math.hypot(cup[0] - RED[0], cup[1] - RED[1]) > 0.5;
-  const run = chunkRun(k, pushed ? cup : false), base = chunkRun(1, pushed ? cup : false);
+  const pushed = Math.hypot(bowl[0] - LEFT[0], bowl[1] - LEFT[1]) > 0.5;
+  const run = chunkRun(k, pushed ? bowl : false), base = chunkRun(1, pushed ? bowl : false);
   const pts: P[] = [...run.steps.map((s) => s.p), run.end];
   const N = run.steps.length;
   const { ref, props } = useTableFig((ctx, w, h, t, f) => {
@@ -98,17 +99,16 @@ export function ChunkPushFig() {
     const L = wide ? tableIn(16, 34, w * 0.62 - 24, h - 50) : tableIn(10, 30, w - 20, (w - 20) / 1.5);
     const here = along(pts, s);
     const st = run.steps[Math.min(cur, N - 1)];
-    const held = cur < N && Math.hypot(st.cup[0] - st.p[0], st.cup[1] - st.p[1]) < 0.01;
-    const cupNow: P = cur >= N ? run.cupEnd : held ? here : st.cup;
-    drawTable(ctx, L, { names: NAMES, red: null });
-    // the old spot and the push
-    // where the cup stood, and where it will be pushed to
-    const ring = (q: P, a: number) => { ctx.save(); ctx.setLineDash([3, 3]); disc(ctx, L.X(q[0]), L.Y(q[1]), 2.5 * L.k, null, rgba(C.red, a), 1.4); ctx.restore(); };
-    const cx = L.X(cup[0]), cy = L.Y(cup[1]);
+    const held = cur < N && Math.hypot(st.bowl[0] - st.p[0], st.bowl[1] - st.p[1]) < 0.01;
+    const bowlNow: P = cur >= N ? run.bowlEnd : held ? here : st.bowl;
+    drawTable(ctx, L, { names: { ...NAMES, left: "" }, left: null });
+    // where the bowl stood, and where it will be pushed to
+    const ring = (q: P, a: number) => { ctx.save(); ctx.setLineDash([3, 3]); disc(ctx, L.X(q[0]), L.Y(q[1]), BOWL_R * L.k, null, rgba(C.left, a), 1.4); ctx.restore(); };
+    const cx = L.X(bowl[0]), cy = L.Y(bowl[1]);
     if (pushed) {
-      ring(RED, 0.65);
-      ring(cup, 0.9);
-      arrowPx(ctx, L.X(RED[0]), L.Y(RED[1]), L.X(cup[0]) + (L.X(RED[0]) - L.X(cup[0])) * 0.3, L.Y(cup[1]) + (L.Y(RED[1]) - L.Y(cup[1])) * 0.3, rgba(C.red, 0.5), 1.4);
+      ring(LEFT, 0.65);
+      ring(bowl, 0.9);
+      arrowPx(ctx, L.X(LEFT[0]), L.Y(LEFT[1]), L.X(bowl[0]) + (L.X(LEFT[0]) - L.X(bowl[0])) * 0.3, L.Y(bowl[1]) + (L.Y(LEFT[1]) - L.Y(bowl[1])) * 0.3, rgba(C.left, 0.5), 1.4);
     }
     // k = 1 for reference, then this k with the blind steps in red
     path(ctx, L, [...base.steps.map((q) => q.p), base.end], "rgba(31,36,48,0.22)", 1.6, [4, 4]);
@@ -117,19 +117,17 @@ export function ChunkPushFig() {
     run.decided.forEach((d) => { if (d <= cur && d < N) disc(ctx, L.X(pts[d][0]), L.Y(pts[d][1]), 4.6, C.cam, "#ffffff", 1.4); });
     run.airGrasp.forEach((g) => { if (g < cur) xMark(ctx, L.X(pts[g + 1][0]), L.Y(pts[g + 1][1]), 6); });
     if (pushed) {
-      const oRight = L.X(RED[0]) + 2.5 * L.k + 70 > L.x + L.w;
-      tag(ctx, T.old, L.X(RED[0]) + (oRight ? 0 : 2.5 * L.k + 5), L.Y(RED[1]) + (oRight ? -(2.5 * L.k + 12) : -2), rgba(C.red, 0.9), 11.5, oRight ? "center" : "left", 600);
-      const right = cx > L.x + L.w - 170;
-      tag(ctx, T.pushed, cx + (right ? -1 : 1) * (2.5 * L.k + 8), cy + 2, C.red, 12, right ? "right" : "left", 700);
+      tag(ctx, T.old, L.X(LEFT[0]), L.Y(LEFT[1]) - BOWL_R * L.k - 10, rgba(C.left, 0.9), 11.5, "center", 600);
+      tag(ctx, T.pushed, cx + BOWL_R * L.k + 8, cy + 2, C.left, 12, "left", 700);
     }
-    // the cup itself
-    disc(ctx, L.X(cupNow[0]), L.Y(cupNow[1]), 2.5 * L.k, C.red, "rgba(0,0,0,0.25)", 1);
+    // the bowl itself
+    bowlAt(ctx, L, bowlNow, C.left);
     const g = cur > 0 && cur <= N ? run.steps[Math.min(cur, N) - 1].a.g : 0;
     gripper(ctx, L, here, g);
     if (!clock.current.on && step < 0) {
-      grip(ctx, cx, cy, C.red, t, f.fresh && !f.reduce);
-      if (f.fresh) tag(ctx, T.hint, L.x + 10, L.y + L.h - 14, rgba(C.red, 0.9), 12, "left", 700);
-      f.add({ id: "cup", x: cx, y: cy, move: (px, py) => setCup(okCup([L.U(px), L.V(py)])) });
+      grip(ctx, cx, cy, C.left, t, f.fresh && !f.reduce);
+      if (f.fresh) tag(ctx, T.hint, L.x + 10, L.y + L.h - 14, rgba(C.left, 0.9), 12, "left", 700);
+      f.add({ id: "bowl", x: cx, y: cy, move: (px, py) => setBowl(okBowl([L.U(px), L.V(py)])) });
     }
 
     // readouts
@@ -166,7 +164,7 @@ export function ChunkPushFig() {
       </label>
       <div className="ad-ctl ad-seg">
         <button type="button" className={playing ? "on" : ""} onClick={play}>{T.play}</button>
-        <button type="button" onClick={() => { clock.current.want = false; setPlaying(false); setStep(-1); setCup([...PUSHED]); }}>{T.reset}</button>
+        <button type="button" onClick={() => { clock.current.want = false; setPlaying(false); setStep(-1); setBowl([...PUSHED]); }}>{T.reset}</button>
       </div>
     </Figure>
   );
@@ -176,7 +174,7 @@ export function ChunkPushFig() {
 /* 05a · Training pairs: noise and a demonstration on a straight line   */
 /* ------------------------------------------------------------------ */
 
-const FLOW_VIEW: [number, number, number, number] = [9, 47, 5, 35];
+const FLOW_VIEW: [number, number, number, number] = [13, 51, 5, 35];
 
 export function FlowTrainFig() {
   const T = vlaFig.train;
@@ -185,7 +183,7 @@ export function FlowTrainFig() {
   const { ref, props } = useTableFig((ctx, w, h, t, f) => {
     const wide = w >= 620, A = which === 0 ? MU_OVER : MU_UNDER, tt = tau.current;
     const L = wide ? tableIn(16, 20, w * 0.6 - 24, h - 36, FLOW_VIEW) : tableIn(10, 20, w - 20, (w - 20) * 0.79, FLOW_VIEW);
-    drawTable(ctx, L, { clear: 1, red: null, blue: null });
+    drawTable(ctx, L, { clear: 1, left: null, right: null, tray: false });
     const pe = chunkPath(TRAIN_EPS), pa = chunkPath(A), px = chunkPath(mixChunk(TRAIN_EPS, A, tt));
     ctx.save(); ctx.beginPath(); ctx.rect(L.x, L.y, L.w, L.h); ctx.clip();
     pe.forEach((q, i) => seg(ctx, L.X(q[0]), L.Y(q[1]), L.X(pa[i][0]), L.Y(pa[i][1]), "rgba(91,100,116,0.28)", 1));
@@ -203,7 +201,7 @@ export function FlowTrainFig() {
     disc(ctx, L.X(BRANCH[0]), L.Y(BRANCH[1]), 5, C.cam, "#ffffff", 1.4);
     const e = pe[pe.length - 1], a = pa[pa.length - 1];
     tag(ctx, T.eps, L.X(e[0]) + 8, L.Y(e[1]) + 14, C.cam, 12.5, "left", 700);
-    tag(ctx, T.demo, L.X(a[0]) + 8, L.Y(a[1]) + (which === 0 ? -12 : 14), C.gt, 12.5, "left", 700);
+    tag(ctx, T.demo, L.X(a[0]) - 8, L.Y(a[1]) + (which === 0 ? -12 : 14), C.gt, 12.5, "right", 700);
 
     // the τ track and the readouts
     const rx = wide ? w * 0.6 + 8 : 14, rw = wide ? w - rx - 24 : w - 28, ry = wide ? 40 : L.y + L.h + 24;
@@ -280,7 +278,7 @@ export function FlowSampleFig() {
     const tt = tau.current, wide = w >= 620;
     const L = wide ? tableIn(16, 26, w * 0.42 - 16, h - 52, FLOW_VIEW) : tableIn(10, 24, w - 20, (w - 20) * 0.72, FLOW_VIEW);
     // left: the chunks as paths on the table
-    drawTable(ctx, L, { clear: 1, red: null, blue: null });
+    drawTable(ctx, L, { clear: 1, left: null, right: null, tray: false });
     ctx.save(); ctx.beginPath(); ctx.rect(L.x, L.y, L.w, L.h); ctx.clip();
     path(ctx, L, chunkPath(MU_OVER), rgba(C.gt, 0.55), 1.8);
     path(ctx, L, chunkPath(MU_UNDER), rgba(C.gt, 0.55), 1.8, [6, 5]);
@@ -289,11 +287,12 @@ export function FlowSampleFig() {
     if (mean) {
       path(ctx, L, MEAN_PATH.slice(0, MEAN_HIT + 1), C.bad, 2.4, [5, 4], 2.4);
       const q = MEAN_PATH[MEAN_HIT]; xMark(ctx, L.X(q[0]), L.Y(q[1]), 6);
-      tag(ctx, T.meanLabel, L.X(q[0]) - 10, L.Y(q[1]) + 22, C.bad, 12, "right", 700);
+      const tw = textWidth(ctx, T.meanLabel, 12, 700), lx = clamp(L.X(q[0]), L.x + tw / 2 + 4, L.x + L.w - tw / 2 - 4);
+      tag(ctx, T.meanLabel, lx, L.Y(q[1]) + 24, C.bad, 12, "center", 700);
     }
     ctx.restore();
     gripper(ctx, L, BRANCH, 0, INK, 0.45);
-    tag(ctx, T.noise, L.x + 6, L.y + 14, C.out, 12.5, "left", 700);
+    tag(ctx, T.noise, L.x + L.w - 6, L.y + 14, C.out, 12.5, "right", 700);
 
     // right: where each chunk sits between the two ways, against τ
     const px0 = wide ? w * 0.47 : 14, px1 = w - (wide ? 24 : 14), py0 = wide ? 30 : L.y + L.h + 34, py1 = wide ? h - 84 : h - 92;
@@ -424,7 +423,7 @@ export function FastRateFig() {
     else { tag(ctx, a, 14, ry, INK, 12.5, "left", 800); tag(ctx, b, 14, ry + 22, r.zeroDiff ? C.bad : MUTED, 12.5, "left", 800); }
   });
   return (
-    <Figure canvasRef={ref} props={props} h={330} hm={360}>
+    <Figure canvasRef={ref} props={props} h={352} hm={360}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.steps}>
         <span>{T.steps}</span>
         {RATES.map((m, i) => <button key={m} type="button" className={ri === i ? "on" : ""} onClick={() => setRi(i)}>{m}</button>)}
@@ -523,7 +522,7 @@ export function CostFig() {
     const L = wide ? tableIn(16, 34, w * 0.4 - 16, h - 50) : tableIn(10, 30, w - 20, (w - 20) / 1.5);
     drawTable(ctx, L, { names: wide ? NAMES : undefined, clear: 1 });
     const reach = positions(OVER).slice(0, REACH + 1);
-    if (m.hitsVase) {
+    if (m.hitsPot) {
       path(ctx, L, MEAN_RUN.path, C.out, 2.4, undefined, 2.4);
       const e = MEAN_RUN.path[MEAN_RUN.path.length - 1]; xMark(ctx, L.X(e[0]), L.Y(e[1]), 6);
       MEAN_RUN.path.slice(0, -1).forEach((q) => disc(ctx, L.X(q[0]), L.Y(q[1]), 3.6, C.cam, "#ffffff", 1));
@@ -540,7 +539,7 @@ export function CostFig() {
       const y = ry0 + i * rh, on = i === mi;
       if (on) box(ctx, rx - 6, y - 4, rw + 12, rh - 6, rgba(C.out, 0.08), rgba(C.out, 0.35), 1.2, 8);
       tag(ctx, T.methods[i], rx + 4, y + 12, on ? INK : MUTED, 13.5, "left", 800);
-      tag(ctx, c.hitsVase ? T.hit : T.pick, rx + rw - 4, y + 12, c.hitsVase ? C.bad : C.gt, 12, "right", 700);
+      tag(ctx, c.hitsPot ? T.hit : T.pick, rx + rw - 4, y + 12, c.hitsPot ? C.bad : C.gt, 12, "right", 700);
       // a one-second strip: ten step cells, a tick for every forward pass
       const sx0 = rx + 4, sx1 = rx + rw - 4, sy = y + 32, sh = 26, cell = (sx1 - sx0) / HZ;
       for (let s = 0; s < HZ; s++) { ctx.fillStyle = s % 2 ? "rgba(15,23,42,0.035)" : "rgba(15,23,42,0.06)"; ctx.fillRect(sx0 + s * cell, sy, cell, sh); }

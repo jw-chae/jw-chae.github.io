@@ -56,8 +56,8 @@ export const POSITIONS = 56 * 56;
 export const VARIANTS: Step[] = [
   L1,
   conv("해상도 절반", 28, 64, 64, 3),
-  conv("채널 두 배", 56, 128, 128, 3),
-  conv("1×1 커널", 56, 64, 64, 1),
+  conv("channel 두 배", 56, 128, 128, 3),
+  conv("1×1 kernel", 56, 64, 64, 1),
 ];
 
 /* ---- 02 · bytes and time on the hand-set device ---- */

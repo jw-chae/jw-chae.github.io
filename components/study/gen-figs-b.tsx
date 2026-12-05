@@ -1,6 +1,7 @@
 "use client";
 
-/** Generative 03 and 04 as essay figures: two roads at few steps, how each road mixes picture and noise, the training segments, a prompt steering the walk, and cross-attention binding a colour. */
+/** Generative 03 and 04 as essay figures: two roads at few steps, how each road mixes the 국밥 photo and noise, the training segments,
+ *  a prompt steering the walk, and cross-attention binding a colour ("빨간 깍두기와 하얀 밥"). */
 
 import { useRef, useState } from "react";
 import { INK, MUTED, chip, clamp, clipTo, disc, grip, hbar, plane, rgba, seg, tag, text, useFig, vec, type Bounds } from "./fig-kit";
@@ -114,7 +115,7 @@ export function ScheduleFig() {
       tag(ctx, T.hint, X(t) + 16, y0 + 24, ORANGE, 12, "left", 600);
     }
     F.add({ id: "t", x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0 + 24, hh: y1 - y0 + 40, move: (px) => { tv.current = Math.round(clamp(1 - (px - x0) / (x1 - x0), 0, 1) * 100) / 100; } });
-    // the cat on each road at this moment
+    // the 국밥 photo on each road at this moment
     const S = wide ? Math.min(170, (w - x1 - 70) / 2) : Math.floor((w - 32 - 14) / 2), gy = wide ? 66 : y1 + 74, gx = wide ? x1 + 44 : 16;
     ([["curved", T.curved, AVG, ac], ["straight", T.straight, LEARN, as]] as [Road, string, string, number][]).forEach(([kind, name, col, a], i) => {
       const x = gx + i * (S + 14);
@@ -236,9 +237,11 @@ export function SteerFig() {
 /* 04 · Cross-attention: weights stay, the noun's V picks up a colour    */
 /* ------------------------------------------------------------------ */
 
-const RED = [224, 49, 79], BLUE = [42, 111, 214];
-const mixCol = (red: number, a = 1) => `rgba(${RED.map((v, i) => Math.round(v * red + BLUE[i] * (1 - red))).join(",")},${a})`;
-const WORD_COL = ["#e0314f", "#6b7280", "#2a6fd6", "#6b7280"];
+/** Red for 깍두기, a rice white dark enough to read on the white canvas for 밥; a half-and-half mix reads as a dusty pink. */
+const RED = [224, 49, 79], RICE = [188, 176, 152];
+const RICE_INK = "#9a8a6c";
+const mixCol = (red: number, a = 1) => `rgba(${RED.map((v, i) => Math.round(v * red + RICE[i] * (1 - red))).join(",")},${a})`;
+const WORD_COL = ["#e0314f", "#6b7280", RICE_INK, "#6b7280"];
 const PB: Bounds = [-0.1, 1.12, -0.1, 1.12];
 
 export function BindFig() {
@@ -261,7 +264,7 @@ export function BindFig() {
       ctx.save(); ctx.fillStyle = none ? "rgba(15,23,42,0.06)" : mixCol(col[0] / (col[0] + col[1])); ctx.fillRect(sx, y - 2, 24, 22); ctx.restore();
       text(ctx, none ? T.noColour : `(${col[0].toFixed(2)}, ${col[1].toFixed(2)})`, sx + 32, y + 9, none ? MUTED : INK, 11.5, "left", 600);
     });
-    // the (red, blue) plane, zoomed to the size of the sum: weighted V's laid tip to tail, and where the sum points
+    // the (red, white) plane, zoomed to the size of the sum: weighted V's laid tip to tail, and where the sum points
     const sum = b.mixed, L = Math.max(0.06, Math.max(sum[0], sum[1]) * 1.12), pb: Bounds = [PB[0] * L, PB[1] * L, PB[2] * L, PB[3] * L];
     const P = wide ? plane(w * 0.58, 16, w * 0.42 - 24, h - 32, pb) : plane(16, ly + 4 * rh + 20, w - 32, h - (ly + 4 * rh + 20) - 74, pb);
     ctx.save(); clipTo(ctx, P);
@@ -277,15 +280,15 @@ export function BindFig() {
     ctx.restore();
     disc(ctx, P.X(sum[0]), P.Y(sum[1]), 7, mixCol(b.red), "#ffffff", 2);
     tag(ctx, T.red, P.X(top), P.Y(0) - 12, "#e0314f", 12, "right", 700);
-    tag(ctx, T.blue, P.X(0) + 8, P.Y(top) + 4, "#2a6fd6", 12, "left", 700);
+    tag(ctx, T.blue, P.X(0) + 8, P.Y(top) + 4, RICE_INK, 12, "left", 700);
     tag(ctx, T.sum, P.X(sum[0]) + (sum[0] > 0.6 * L ? -12 : 12), P.Y(sum[1]) - 16, INK, 12, sum[0] > 0.6 * L ? "right" : "left", 700);
     tag(ctx, `${T.scale} ${(L * 1.1).toFixed(2)}`, P.X(top), P.Y(0) + 16, MUTED, 11, "right", 600);
-    // what gets drawn: the ball and the box
+    // what gets drawn: the 깍두기 (a cube, seen as a square) and the rice (a round mound)
     const gy = wide ? h - 50 : h - 40, gx = 24;
     if (wide) tag(ctx, T.drawn, gx, gy - 34, MUTED, 12, "left", 600);
     [0, 1].forEach((o) => {
       const x = gx + o * 150, red = all[o].red, on = o === reader;
-      if (o === 0) disc(ctx, x + 16, gy, 15, mixCol(red), on ? ORANGE : "#ffffff", on ? 3 : 1.5);
+      if (o === 1) disc(ctx, x + 16, gy, 15, mixCol(red), on ? ORANGE : "#ffffff", on ? 3 : 1.5);
       else { ctx.save(); ctx.fillStyle = mixCol(red); ctx.fillRect(x + 1, gy - 15, 30, 30); ctx.strokeStyle = on ? ORANGE : "#ffffff"; ctx.lineWidth = on ? 3 : 1.5; ctx.strokeRect(x + 1, gy - 15, 30, 30); ctx.restore(); }
       tag(ctx, `${T.objects[o]} ${T.red} ${Math.round(red * 100)}%`, x + 40, gy, on ? INK : MUTED, 12.5, "left", 700);
     });

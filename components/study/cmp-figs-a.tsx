@@ -1,14 +1,13 @@
 "use client";
 
-/** Compression 01-04 as essays: the label against the teacher's probabilities, temperature, what the student is pushed toward,
+/** Compression 01-04 as essays: the label against the teacher's probabilities on a 국밥 photo, temperature, what the student is pushed toward,
  *  and matching a middle feature. */
 
 import { useRef, useState } from "react";
 import { COL, INK, MUTED, clamp, clipTo, disc, grip, lerp, paper, plane, rgba, seg, span, tag, text, useFig, vec, type Bounds } from "./fig-kit";
 import { Figure } from "./fig-frame";
-import { drawCropMap, drawPhoto } from "./cmp-kit";
-import { ROLE, TRACK, approach, arrowPx, bar, cell, ghost, mn, pc1, sg, useStamp } from "./cmp-figkit";
-import { FEAT_BEST, FEAT_P, FEAT_S, FEAT_T, HARD, LOGIT_STEPS, P_A, Z_A, Z_B, featAt, setShare, softmax, trainLogits } from "./cmp-math";
+import { ROLE, TRACK, approach, arrowPx, bar, cell, drawCropMap, drawPhoto, ghost, mn, pc1, sg, useStamp } from "./cmp-figkit";
+import { CROP_B, FEAT_BEST, FEAT_P, FEAT_S, FEAT_T, HARD, LOGIT_STEPS, P_A, Z_A, Z_B, featAt, setShare, softmax, trainLogits } from "./cmp-math";
 import { cmpFig } from "./cmp-essay-copy";
 
 const N = cmpFig.classes;
@@ -29,20 +28,20 @@ export function LabelFig() {
     const wide = w >= 620;
     // the picture the teacher receives
     const ps = wide ? 196 : 112, px = wide ? 22 : 14, py = wide ? 28 : 14;
-    drawPhoto(ctx, photo, px, py, ps);
+    drawPhoto(ctx, photo, px, py, ps, CROP_B);
     // photo B carries a small map of where it was cut from, as an inset
-    if (photo === 1 && wide) { const m = 50; ctx.save(); ctx.fillStyle = "#ffffff"; ctx.fillRect(px + ps - m - 8, py + 4, m + 4, m + 4); ctx.restore(); drawCropMap(ctx, px + ps - m - 6, py + 6, m); }
+    if (photo === 1 && wide) { const m = 50; ctx.save(); ctx.fillStyle = "#ffffff"; ctx.fillRect(px + ps - m - 8, py + 4, m + 4, m + 4); ctx.restore(); drawCropMap(ctx, px + ps - m - 6, py + 6, m, CROP_B); }
     if (wide) {
       tag(ctx, photo === 0 ? T.capA : T.capB, px, py + ps + 16, INK, 12.5, "left", 700);
     } else {
       const cx = px + ps + 14;
       tag(ctx, photo === 0 ? T.photoA : T.photoB, cx, py + 10, INK, 13, "left", 800);
       tag(ctx, photo === 0 ? T.whole : T.part, cx, py + 30, MUTED, 12);
-      if (photo === 1) { drawCropMap(ctx, cx, py + 46, 56); tag(ctx, T.from, cx + 64, py + 74, MUTED, 11.5); }
+      if (photo === 1) { drawCropMap(ctx, cx, py + 46, 56, CROP_B); tag(ctx, T.from, cx + 64, py + 74, MUTED, 11.5); }
     }
     // three rows: name, label cell, teacher's bar
     const x0 = wide ? px + ps + 44 : 14, y0 = wide ? py + 54 : py + ps + 54, rh = wide ? 58 : 56;
-    const lc = wide ? x0 + 78 : x0 + 60, cs = wide ? 32 : 28, bx = lc + cs + (wide ? 26 : 16), bw = (wide ? w - 86 : w - 58) - bx;
+    const lc = wide ? x0 + 78 : x0 + 70, cs = wide ? 32 : 28, bx = lc + cs + (wide ? 26 : 16), bw = (wide ? w - 86 : w - 58) - bx;
     tag(ctx, T.label, lc + cs / 2, y0 - 32, ROLE.label, 12.5, "center", 800);
     tag(ctx, T.teacher, bx, y0 - 32, ROLE.teacher, 12.5, "left", 800);
     const pA = softmax(Z_A);
@@ -104,26 +103,26 @@ export function TempFig() {
       seg(ctx, X(v), ly - 8, X(v), ly + up + 8, rgba(ROLE.teacher, 0.4), 1);
       tag(ctx, `${N[i]} ${mn(v, 2)}`, X(v), ly + up, INK, 12, "center", 700);
     });
-    // the gap between dog and car: 3 / T
+    // the gap between 순대국 and 설렁탕: 3 / T
     const gy = ly + 38;
     seg(ctx, X(zt[2]), gy, X(zt[1]), gy, rgba(ROLE.teacher, 0.8), 1.6);
     seg(ctx, X(zt[2]), gy - 5, X(zt[2]), gy + 5, rgba(ROLE.teacher, 0.8), 1.6);
     seg(ctx, X(zt[1]), gy - 5, X(zt[1]), gy + 5, rgba(ROLE.teacher, 0.8), 1.6);
     tag(ctx, `${T.gap} 3 ÷ T = ${mn(3 / temp, 2)}`, (X(zt[1]) + X(zt[2])) / 2, gy + 18, ROLE.teacher, 12, "center", 700);
     // right: the teacher's probabilities, with T = 1 as a dashed outline
-    const bx0 = wide ? w * 0.53 : 24 + 52, by0 = wide ? 62 : ly + 110, rh = wide ? 46 : 40, bw = (wide ? w - 80 : w - 70) - bx0;
-    tag(ctx, T.probs, wide ? bx0 - 52 : 14, by0 - 30, INK, 13, "left", 800);
+    const NAME_W = 70, bx0 = wide ? w * 0.53 + 18 : 24 + NAME_W, by0 = wide ? 62 : ly + 110, rh = wide ? 46 : 40, bw = (wide ? w - 80 : w - 70) - bx0;
+    tag(ctx, T.probs, wide ? bx0 - NAME_W : 14, by0 - 30, INK, 13, "left", 800);
     N.forEach((name, i) => {
       const y = by0 + i * rh;
-      tag(ctx, name, bx0 - 52, y, INK, 13, "left", 700);
+      tag(ctx, name, bx0 - NAME_W, y, INK, 13, "left", 700);
       bar(ctx, bx0, y - 9, bw, 18, p[i], rgba(ROLE.teacher, 0.85));
       if (temp > 1.05) ghost(ctx, bx0, y - 9, bw, 18, p1[i], rgba(INK, 0.45));
       tag(ctx, pc1(p[i]), bx0 + p[i] * bw + 8, y, INK, 13, "left", 700);
     });
     // ratios
     const ry = by0 + 3 * rh + (wide ? 4 : 0);
-    tag(ctx, `${T.dogCar} ${(p[1] / p[2]).toFixed(2)}`, wide ? bx0 - 52 : 14, ry, ROLE.teacher, 14, "left", 800);
-    tag(ctx, `${T.catDog} ${(p[0] / p[1]).toFixed(2)}`, wide ? bx0 + bw * 0.45 : w / 2 + 10, ry, MUTED, 13, "left", 700);
+    tag(ctx, `${T.ratio23} ${(p[1] / p[2]).toFixed(2)}`, wide ? bx0 - NAME_W : 14, ry, ROLE.teacher, 14, "left", 800);
+    tag(ctx, `${T.ratio12} ${(p[0] / p[1]).toFixed(2)}`, wide ? bx0 + bw * 0.45 : w / 2 + 10, ry, MUTED, 13, "left", 700);
     if (temp > 1.05) tag(ctx, T.ghost, wide ? w - 22 : w - 14, wide ? ry + 22 : by0 - 30, MUTED, 11.5, "right", 600);
     // the T track at the bottom
     const tx0 = wide ? 70 : 40, tx1 = w - (wide ? 70 : 30), ty = h - 34;
@@ -215,7 +214,7 @@ const RUN = {
 };
 const runOf = (mode: number, T2: boolean) => (mode === 0 ? RUN.hard : mode === 1 ? (T2 ? RUN.soft2 : RUN.soft1) : T2 ? RUN.mix2 : RUN.mix1);
 const LAST = LOGIT_STEPS;
-const DOG_MAX = 0.4;
+const SECOND_MAX = 0.4;
 
 export function TrainFig() {
   const T = cmpFig.train;
@@ -235,7 +234,7 @@ export function TrainFig() {
     } else A.current.pos = step;
     const wide = w >= 620, run = runOf(mode, hot), S = run[step];
     // left: the student's three probabilities at this step, with both targets as pegs
-    const bx0 = wide ? 84 : 66, bw = (wide ? w * 0.44 : w - 70) - bx0, by0 = 56, rh = wide ? 62 : 50;
+    const bx0 = wide ? 90 : 82, bw = (wide ? w * 0.44 : w - 70) - bx0, by0 = 56, rh = wide ? 62 : 50;
     tag(ctx, `${T.student} · ${T.step} ${step}`, 16, 22, INK, 13, "left", 800);
     N.forEach((name, i) => {
       const y = by0 + i * rh;
@@ -247,9 +246,9 @@ export function TrainFig() {
     });
     const ly = by0 + 3 * rh - 8;
     tag(ctx, T.pegs, 16, ly, MUTED, 11.5, "left", 600);
-    // right: the student's dog share over the steps, for all three targets at this temperature
+    // right: the student's 순대국 share over the steps, for all three targets at this temperature
     const cx = wide ? w * 0.53 : 46, cy = wide ? 44 : ly + 56, cw = (wide ? w - 30 : w - 20) - cx, ch = wide ? h - 92 : h - cy - 50;
-    const CX = (s: number) => cx + (s / LAST) * cw, CY = (v: number) => cy + ch - (v / DOG_MAX) * ch;
+    const CX = (s: number) => cx + (s / LAST) * cw, CY = (v: number) => cy + ch - (v / SECOND_MAX) * ch;
     tag(ctx, T.curve, cx, cy - 18, INK, 13, "left", 800);
     ctx.save(); ctx.strokeStyle = "rgba(15,23,42,0.25)"; ctx.lineWidth = 1; ctx.beginPath();
     ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + ch); ctx.lineTo(cx + cw, cy + ch); ctx.stroke(); ctx.restore();

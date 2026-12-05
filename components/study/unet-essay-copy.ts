@@ -323,65 +323,68 @@ export const unetEssay: Record<string, Partial<StudySection>> = {
   },
 };
 
-/** Canvas labels of the essay figures. */
+/** Canvas labels of the essay figures (파 on the 국밥 photo). */
 export const unetFig = {
   cut: {
-    crop: "고양이 그림에서 자른 8×8", answer: "이 기준으로 낸 답", own: "자기 밝기", wide: "구역 평균", catSide: "고양이", bgSide: "배경",
-    cutAt: "기준", hint: "기준선을 끌어보자", wrong: "틀린 픽셀", legend: "빨강: 배경인데 고양이 · 파랑: 고양이인데 배경", by: "무엇을 보고 답하나",
+    crop: "국물 위 파를 자른 8×8", answer: "이 기준으로 낸 답", own: "자기 초록 정도", wide: "구역 평균", catSide: "파", bgSide: "국물",
+    cutAt: "기준", hint: "기준선을 끌어보자", wrong: "틀린 칸", legend: "빨강: 국물인데 파 · 파랑: 파인데 국물", by: "무엇을 보고 답하나",
   },
   plane: {
-    xName: "구역 평균 (넓게 본 숫자)", yName: "자기 밝기 (제자리의 숫자)", pairs: "(구역 평균, 자기 밝기)", names: ["귀 끝", "바로 위 배경", "크림색 털"],
-    say: ["①과 ②가 한 자리에 겹친다", "③이 ②보다 밝다. 정답은 거꾸로다", "세 점이 모두 다른 자리에 있다"],
-    catDot: "정답 고양이", bgDot: "정답 배경", use: "쓰는 숫자", modes: ["구역 평균만", "자기 밝기만", "둘 다"],
+    xName: "구역 평균 (넓게 본 숫자)", yName: "자기 초록 정도 (제자리의 숫자)", pairs: "(구역 평균, 자기 초록 정도)", names: ["진한 파", "옆 국물", "옅은 파"],
+    say: ["①과 ②가 한 줄에 겹친다", "②가 ③보다 초록이다. 정답은 거꾸로다", "세 점이 모두 다른 자리에 있다"],
+    catDot: "정답 파", bgDot: "정답 국물", use: "쓰는 숫자", modes: ["구역 평균만", "자기 초록 정도만", "둘 다"],
   },
   merge: {
-    map: "밝기 feature map", stages: ["사진 8×8", "한 번 줄임 4×4", "두 번 줄임 2×2", "다시 키움 8×8"], short: ["8×8", "4×4", "2×2", "다시 8×8"],
+    map: "초록 정도 feature map", stages: ["사진 8×8", "한 번 줄임 4×4", "두 번 줄임 2×2", "다시 키움 8×8"], short: ["8×8", "4×4", "2×2", "다시 8×8"],
     chart: "①과 ② 자리의 숫자", hint: "끌어서 내려갔다 올라오기", play: "다시 재생",
   },
   where: {
-    block: "①이 든 2×2", pooled: "평균", maxed: "최댓값", back: "다시 키운 2×2", tip: "귀 끝", hint: "다른 칸을 눌러 귀 끝을 옮겨보자",
-    all: "귀 끝을 놓을 수 있는 네 자리와 그때 줄인 숫자", how: "줄이는 방법", avg: "평균", max: "최댓값 (max pooling)",
+    block: "①이 든 2×2", pooled: "평균", maxed: "최댓값", back: "다시 키운 2×2", tip: "파", hint: "다른 칸을 눌러 파를 옮겨보자",
+    all: "파를 놓을 수 있는 네 자리와 그때 줄인 숫자", how: "줄이는 방법", avg: "평균", max: "최댓값 (max pooling)",
   },
   skip8: {
     input: "입력 (encoder)", pool: "줄임", upName: "키움", stack: "올라온 map + 건너온 map", skipOnly: "건너온 map만", decoder: "올라온 map (decoder)",
-    on: "skip 켬", off: "skip 끔", hint: "눌러서 skip 켜기", prob: "고양이일 확률", wrong: "틀린 픽셀", given: "마지막 계산이 받는 것", modes: ["decoder만", "skip만", "둘 다"],
+    on: "skip 켬", off: "skip 끔", hint: "눌러서 skip 켜기", prob: "파일 확률", wrong: "틀린 칸", given: "마지막 계산이 받는 것", modes: ["decoder만", "skip만", "둘 다"],
   },
   line: {
-    xName: "올라온 값 (구역 평균)", yName: "건너온 값 (자기 밝기)", cut: "기준", catSide: "logit > 0 : 고양이", bgSide: "logit < 0 : 배경",
-    hint: "선 끝을 끌어보자", prob: "고양이일 확률", wrong: "틀린 픽셀", reset: "손으로 정한 선으로",
+    xName: "올라온 값 (구역 평균)", yName: "건너온 값 (자기 초록 정도)", cut: "기준", catSide: "logit > 0 : 파", bgSide: "logit < 0 : 국물",
+    hint: "선 끝을 끌어보자", prob: "파일 확률", wrong: "틀린 칸", reset: "손으로 정한 선으로",
   },
   train: {
-    xName: "올라온 값 (구역 평균)", yName: "건너온 값 (자기 밝기)", size: "점 크기: 그 픽셀의 loss", prob: "예측 확률", step: "step", loss: "loss", wrong: "틀린 픽셀",
-    fixed: "64픽셀의 loss가 이 세 숫자를 함께 고친다", chart: "①②③의 고양이 확률", hint: "끌어서 step 옮기기", play: "처음부터 재생",
+    xName: "올라온 값 (구역 평균)", yName: "건너온 값 (자기 초록 정도)", size: "점 크기: 그 칸의 loss", prob: "예측 확률", step: "step", loss: "loss", wrong: "틀린 칸",
+    fixed: "64칸의 loss가 이 세 숫자를 함께 고친다", chart: "①②③이 파일 확률", hint: "끌어서 step 옮기기", play: "처음부터 재생",
   },
   patch: {
-    photo: "24×24 사진 (잡음 섞인 세포)", hint: "끌어서 픽셀 고르기", pred: "patch 평균으로 낸 답", mean: "patch 평균", says: "답", truth: "정답", cell: "세포", bg: "배경",
-    iouHead: "patch 크기별 IoU", sizeAxis: "patch 크기", size: "patch 크기", follow: "따라갈 픽셀", arm: "가는 팔", speck: "잡음 점",
+    photo: "24×24 그릇 (초록 정도)", hint: "끌어서 칸 고르기", pred: "patch 평균으로 낸 답", mean: "patch 평균", says: "답", truth: "정답", cell: "파", bg: "파 아님",
+    iouHead: "patch 크기별 IoU", sizeAxis: "patch 크기", size: "patch 크기", follow: "따라갈 칸", arm: "가는 파 줄기", speck: "청양고추 알갱이",
   },
   field: {
-    rf: "receptive field (이 칸이 본 입력)", rfShort: "receptive field", cell: "이 칸이 맡는 자리", cellShort: "한 칸의 자리", map: "feature map", input: "입력", ch: "채널", level: "단계", bottom: "bottleneck",
+    rf: "receptive field (이 칸이 본 입력)", rfShort: "receptive field", cell: "이 칸이 맡는 자리", cellShort: "한 칸의 자리", map: "feature map", input: "입력", ch: "channel", level: "단계", bottom: "bottleneck",
     pool: "2×2 max pooling", conv: "3×3 conv", legend: "주황: receptive field · 검정: 한 칸이 맡는 자리", play: "처음부터 재생",
   },
-  mask: { small: "줄어든 map", extra: "배경인데 칠함", missed: "고양이인데 빠짐", edge: "다시 키운 윤곽", depth: "줄인 횟수", depths: ["안 줄임", "1번", "2번", "3번"] },
+  mask: {
+    small: "줄어든 map", extra: "아닌데 칠함", missed: "맞는데 빠짐", edge: "다시 키운 윤곽", depth: "줄인 횟수", depths: ["안 줄임", "1번", "2번", "3번"],
+    part: "정답 마스크", parts: ["뚝배기", "파"],
+  },
   stamp: {
     small: "작은 map 4×4", kernel: "kernel (도장 무늬)", noKernel: "bilinear에는 도장이 없다", hint: "칸을 위아래로 끌기", outBil: "bilinear로 키운 8×8", out: "도장을 찍어 키운 8×8",
     orig: "원본 8×8", at1: "① 자리", was: "원본", err: "원본과의 차이 (RMSE)", errNote: "같은 도장이 16칸 모두에 찍힌다", method: "키우는 방법",
     presets: ["복사", "bilinear", "그림의 kernel", "가장 좋은 kernel"],
   },
-  fuse: { photo: "사진", coarse: "아래에서 올라온 map", fine: "skip으로 건너온 map", out: "출력", given: "출력이 받는 것", modes: ["decoder만", "skip만", "둘 다"] },
+  fuse: { photo: "그릇 (초록 정도)", coarse: "아래에서 올라온 map", fine: "skip으로 건너온 map", out: "출력", given: "출력이 받는 것", modes: ["decoder만", "skip만", "둘 다"] },
   walk: {
-    ch: "채널", hint: "끌어서 U를 따라가기", axisH: "상자 높이: feature map 크기 · 너비: 채널 수", play: "처음부터 재생",
+    ch: "channel", hint: "끌어서 U를 따라가기", axisH: "상자 높이: feature map 크기 · 너비: channel 수", play: "처음부터 재생",
     lines: [
-      ["입력 256×256, 3×3 conv 두 번", "64채널. 맨 위 skip connection이 여기서 출발한다"],
-      ["max pooling으로 절반: 128×128", "conv 두 번, 채널은 두 배인 128"],
-      ["64×64", "채널 256"],
-      ["32×32", "채널 512"],
-      ["bottleneck 16×16", "채널 1024. 가장 넓게 보고, 자리는 가장 거칠다"],
-      ["up-conv로 두 배: 32×32, 512채널", "건너온 512를 붙여 1024, conv 두 번으로 다시 512"],
-      ["64×64, 256채널", "건너온 256을 붙여 512, conv로 256"],
-      ["128×128, 128채널", "건너온 128을 붙여 256, conv로 128"],
-      ["256×256, 64채널", "건너온 64를 붙여 128, conv로 64"],
-      ["1×1 conv: 64채널을 2채널로", "픽셀마다 세포 logit과 배경 logit"],
+      ["입력 256×256, 3×3 conv 두 번", "64 channel. 맨 위 skip connection이 여기서 출발한다"],
+      ["max pooling으로 절반: 128×128", "conv 두 번, channel은 두 배인 128"],
+      ["64×64", "channel 256"],
+      ["32×32", "channel 512"],
+      ["bottleneck 16×16", "channel 1024. 가장 넓게 보고, 자리는 가장 거칠다"],
+      ["up-conv로 두 배: 32×32, 512 channel", "건너온 512를 붙여 1024, conv 두 번으로 다시 512"],
+      ["64×64, 256 channel", "건너온 256을 붙여 512, conv로 256"],
+      ["128×128, 128 channel", "건너온 128을 붙여 256, conv로 128"],
+      ["256×256, 64 channel", "건너온 64를 붙여 128, conv로 64"],
+      ["1×1 conv: 64 channel을 2 channel로", "칸마다 파 logit과 국물 logit"],
     ] as [string, string][],
   },
   tile: {
@@ -390,6 +393,6 @@ export const unetFig = {
   },
   warp: {
     before: "원본과 정답 윤곽", after: "일그러뜨린 사진과 정답 윤곽", hint: "격자점을 끌어보자", same: "같은 변위로", biggest: "가장 크게 민 격자점", px: "픽셀",
-    outline: "초록 선: 정답 마스크의 윤곽", paper: "논문: 3×3 격자, 표준편차 10픽셀", sd: "변위 표준편차", again: "무작위로 다시", paperBtn: "논문 설정", reset: "원래대로",
+    outline: "분홍 선: 정답 마스크(파)의 윤곽", paper: "논문: 3×3 격자, 표준편차 10픽셀", sd: "변위 표준편차", again: "무작위로 다시", paperBtn: "논문 설정", reset: "원래대로",
   },
 };

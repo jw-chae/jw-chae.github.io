@@ -1,12 +1,12 @@
 "use client";
 
-/** Drawing helpers for the GNN essay figures: the karate club graph, members coloured by side, small graphs and boxes. */
+/** Drawing helpers for the GNN essay figures: the 34-place broth network, places coloured by side, small graphs and boxes. */
 
 import { INK, MUTED, clamp, disc, rgba, seg, tag, text, textWidth } from "./fig-kit";
 import type { Ctx } from "./kit";
 import { EDGES, LAYOUT, N, type V2 } from "./gnn-essay-math";
 
-/** Mr. Hi's side, John A.'s side, a wrong answer, nothing known yet. */
+/** The 본점 side, the 공장 side, a wrong answer, nothing known yet. (Keys keep the names of the source data's two leaders.) */
 export const C = {
   hi: "#2a6fd6",
   john: "#c27300",
@@ -27,7 +27,7 @@ const mix = (a: string, b: string, t: number) => {
   const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 };
-/** Colour for a share of John A.'s evidence: blue at 0, grey at 0.5, amber at 1. `known` false gives the empty grey. */
+/** Colour for a share of the 공장 evidence: blue at 0, grey at 0.5, amber at 1. `known` false gives the empty grey. */
 export function sideColor(p: number, known = true) {
   if (!known) return "#e3e6eb";
   const t = clamp(Math.abs(p - 0.5) * 2, 0, 1), s = Math.pow(t, 0.55);

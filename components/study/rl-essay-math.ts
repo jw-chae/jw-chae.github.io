@@ -1,6 +1,7 @@
-/** Arithmetic behind the RL study scenes. One 5 × 5 floor seen from above: a robot vacuum starts on the left,
- *  its charging dock is on the right, a stairwell sits right in front of the dock, and furniture blocks three cells.
- *  The wheels slip: an intended move goes through with probability 1 − slip and veers left or right with slip / 2 each.
+/** Arithmetic behind the RL study scenes. One 5 × 5 국밥집 floor seen from above: a serving robot picks up a bowl at the
+ *  kitchen pass on the left, the customer's table is on the right, a boiling stock pot sits right in front of the table,
+ *  and three other tables block cells. Broth on the floor makes the wheels slip: an intended move goes through with
+ *  probability 1 − slip and veers left or right with slip / 2 each.
  *  Every number the chapter quotes is computed here with seeded random numbers, so node reproduces it. Import-free. */
 
 /* ------------------------------------------------------------------ */
@@ -8,7 +9,8 @@
 /* ------------------------------------------------------------------ */
 
 export const ROWS = 5, COLS = 5, NS = ROWS * COLS, NA = 4;
-/** "." floor, "#" furniture, "S" start, "D" dock (+1, ends), "P" stairs (−1, ends). Row 0 is the top. */
+/** "." floor, "#" another table, "S" the kitchen pass (start), "D" the customer's table (+1, ends), "P" the stock pot (−1, ends). Row 0 is the top.
+ *  The names DOCK and PIT are kept from the code's first version. */
 export const LAYOUT = [
   ".....",
   ".##..",
@@ -33,7 +35,7 @@ export const GAMMA = 0.9, SLIP = 0.2, PEN = -0.5, TMAX = 40;
 export type World = { gamma: number; slip: number; pen: number; penCell: number | null };
 export const WORLD: World = { gamma: GAMMA, slip: SLIP, pen: PEN, penCell: null };
 
-/** Where an intended move lands if it goes through: into furniture or off the floor means staying put. */
+/** Where an intended move lands if it goes through: into a table or off the floor means staying put. */
 export function move(s: number, a: number) {
   const [r, c] = rc(s), nr = r + DR[a], nc = c + DC[a];
   if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) return s;
@@ -87,7 +89,7 @@ export const pick = (p: number[], u: number) => { let acc = 0; for (let i = 0; i
 /* Values: Bellman backups and value iteration                         */
 /* ------------------------------------------------------------------ */
 
-/** Q(s, a) = Σ p(s'|s,a) [ r(s') + γ V(s') ], with V = 0 at the dock and the stairs (the episode ends). */
+/** Q(s, a) = Σ p(s'|s,a) [ r(s') + γ V(s') ], with V = 0 at the table and the pot (the episode ends). */
 export function qOf(V: number[], s: number, a: number, w: World) {
   let q = 0;
   for (const o of trans(s, a, w.slip)) q += o.p * (reward(o.s2, w) + (isTerm(o.s2) ? 0 : w.gamma * V[o.s2]));
@@ -241,7 +243,7 @@ export const VISITS = memo(() => [visits(uniformPol(), 7), visits(detPol(RIGHT_O
 /* 02 · Return and discount: the short route against the detour         */
 /* ------------------------------------------------------------------ */
 
-/** The route planned on a floor that never slips (short, past the stairs) and the one planned with slip 0.2 (the detour). */
+/** The route planned on a floor that never slips (short, past the pot) and the one planned with slip 0.2 (the detour). */
 export const POL_SHORT = memo(() => { const w = { ...WORLD, slip: 0 }; return greedyPolicy(vStar(w), w); });
 export const POL_DETOUR = memo(() => POL_STAR());
 /** Expected return from the start of each fixed route-following policy on the slippery floor, for γ on a grid. */
@@ -261,14 +263,14 @@ export const GAMMA_CROSS = memo(() => {
   for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (d(m) > 0) hi = m; else lo = m; }
   return (lo + hi) / 2;
 });
-/** Three single episodes to discount by hand: the short route that made it, the short route that slipped into the stairs, the detour. */
+/** Three single episodes to discount by hand: the short route that made it, the short route that slipped into the pot, the detour. */
 export const EPISODES_3 = [
   { name: "short", path: [idx(2, 0), idx(2, 1), idx(2, 2), idx(3, 2), idx(3, 3), idx(3, 4), DOCK], r: [0, 0, 0, 0, 0, 1] },
   { name: "fall", path: [idx(2, 0), idx(2, 1), idx(2, 2), idx(3, 2), idx(3, 3), PIT], r: [0, 0, 0, 0, -1] },
   { name: "detour", path: [idx(2, 0), idx(1, 0), idx(0, 0), idx(0, 1), idx(0, 2), idx(0, 3), idx(0, 4), idx(1, 4), DOCK], r: [0, 0, 0, 0, 0, 0, 0, 1] },
 ];
 export const returnOf = (r: number[], gamma: number) => returns(r, gamma)[0];
-/** Probability that a policy started at S ends on the stairs (γ = 1, reward 1 for the stairs only). */
+/** Probability that a policy started at S ends at the pot (γ = 1, reward 1 for the pot only). */
 export const pitProb = (pi: Pol, slip = SLIP) => evalPolicy(pi, { ...WORLD, slip, gamma: 1 }, (s2) => (s2 === PIT ? 1 : 0))[START];
 
 /* ------------------------------------------------------------------ */

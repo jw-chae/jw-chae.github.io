@@ -24,7 +24,7 @@ const ALL: V[] = LA_RGB32.flat();
 export const vtxt = (v: V, d = 2) => `[${v.map((x) => fmt(x, d)).join(", ")}]`;
 
 /* ------------------------------------------------------------------ */
-/* 01 · drag over the cat: the cell under the lens is an arrow          */
+/* 01 · drag over the photo: the cell under the lens is an arrow        */
 /* ------------------------------------------------------------------ */
 
 export function CubeFig() {
@@ -37,7 +37,7 @@ export function CubeFig() {
     const S = wide ? Math.min(h - 76, w * 0.32) : Math.min(168, (w - 40) * 0.5), px0 = 16, py0 = wide ? 42 : 34;
     tag(ctx, T.picture, px0, py0 - 16, MUTED, 12, "left", 600);
     ctx.save();
-    ctx.fillStyle = "#fdece2"; ctx.fillRect(px0, py0, S, S);
+    ctx.fillStyle = "#ece7e1"; ctx.fillRect(px0, py0, S, S);
     if (img.current) ctx.drawImage(img.current, px0, py0, S, S);
     ctx.strokeStyle = "rgba(15,23,42,0.08)"; ctx.lineWidth = 1; ctx.beginPath();
     for (let i = 1; i < 32; i++) {
@@ -171,12 +171,12 @@ export function OpsFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 02 · the five compared cells laid out by length and angle to the eye */
+/* 02 · the five compared cells laid out by length and angle to 깍두기  */
 /* ------------------------------------------------------------------ */
 
 const POL = COMPARE.map((k) => polar(EYE, cell(LA_RGB32, k)));
 const A_LEN = norm(EYE);
-const PB: Bounds = [-0.1, 1.82, -0.12, 0.6];
+const PB: Bounds = [-0.1, 1.62, -0.12, 0.98];
 const deg = (r: number) => (r * 180) / Math.PI;
 
 /** The eye's axis, the compared arrows and their coloured tips; returns the tip positions. */
@@ -196,7 +196,9 @@ function polarScene(ctx: CanvasRenderingContext2D, P: ReturnType<typeof plane>, 
     const [x, y] = tips[i], u = cell(LA_RGB32, COMPARE[i]);
     disc(ctx, x, y, 6.5, rgbCss(u), opts.pick === i ? INK : "rgba(15,23,42,0.55)", opts.pick === i ? 2 : 1.2);
     const la = opts.keep === i ? 1 : opts.labels ?? 1;
-    if (la > 0.05) tag(ctx, names[COMPARE[i]], x + 9, y - 13, rgba(opts.pick === i || opts.keep === i ? INK : MUTED, la), 12, "left", 700);
+    // 밥 sits just under 바탕 (both nearly white), so its name goes below its tip
+    const below = COMPARE[i] === "cream";
+    if (la > 0.05) tag(ctx, names[COMPARE[i]], x + 9, below ? y + 15 : y - 13, rgba(opts.pick === i || opts.keep === i ? INK : MUTED, la), 12, "left", 700);
   });
   disc(ctx, P.X(opts.eye), P.Y(0), 6.5, rgbCss(scale(EYE, opts.eye / A_LEN)), EYE_COL, 2.2);
   return tips;
@@ -206,7 +208,7 @@ export function PolarFig() {
   const T = laFig.polar;
   const [pick, setPick] = useState(0);
   const { ref, props } = useFig((ctx, w, h, t, f) => {
-    const wide = w >= 620, ph = wide ? 214 : 140;
+    const wide = w >= 620, ph = wide ? 214 : 170;
     const P = wide ? plane(12, 10, w * 0.6 - 12, ph, PB) : plane(8, 8, w - 16, ph, PB);
     const q = POL[pick];
     // b's projection on the eye's line, the drop, the angle
@@ -219,7 +221,7 @@ export function PolarFig() {
     tag(ctx, T.eyeTip, P.X(A_LEN), P.Y(0) + 18, COL.b, 12.5, "center", 800);
     tag(ctx, T.proj, P.X(q.x / 2), P.Y(0) + 18, COL.win, 12, "center", 700);
     tips.forEach(([x, y], i) => f.add({ id: `c${i}`, x, y, r: 22, tap: () => setPick(i) }));
-    if (f.fresh) { const [x, y] = tips[2]; grip(ctx, x, y, EYE_COL, t, !f.reduce); tag(ctx, T.hint, x - 14, y + 4, EYE_COL, 12, "right", 700); }
+    if (f.fresh) { const [x, y] = tips[1]; grip(ctx, x, y, EYE_COL, t, !f.reduce); tag(ctx, T.hint, x + 16, y + 18, EYE_COL, 12, "left", 700); }
 
     // readouts: the selected product under the plane, all five dot products and angles beside it
     const sy = ph + (wide ? 40 : 30);
@@ -230,7 +232,7 @@ export function PolarFig() {
     const maxDot = Math.max(...POL.map((p) => p.dot)), minAng = Math.min(...POL.map((p) => p.ang));
     const groups: [string, (p: Polar) => number, number, (p: Polar) => string, (p: Polar) => boolean][] = [
       [T.dotCol, (p) => p.dot / 2.3, 0, (p) => fmt(p.dot), (p) => p.dot === maxDot],
-      [T.angCol, (p) => deg(p.ang) / 30, 1, (p) => `${fmt(deg(p.ang), 1)}°`, (p) => p.ang === minAng],
+      [T.angCol, (p) => deg(p.ang) / 36, 1, (p) => `${fmt(deg(p.ang), 1)}°`, (p) => p.ang === minAng],
     ];
     groups.forEach(([name, val, gi, show, best]) => {
       const gx = wide ? rx : rx + gi * (rw / 2 + 6), gy = wide ? ry + gi * 142 : ry, gw = wide ? rw : rw / 2 - 6;
@@ -243,7 +245,7 @@ export function PolarFig() {
       });
     });
   });
-  return <Figure canvasRef={ref} props={props} h={330} hm={400} />;
+  return <Figure canvasRef={ref} props={props} h={330} hm={430} />;
 }
 
 export function ShadeFig() {
@@ -256,7 +258,7 @@ export function ShadeFig() {
     S.last = t;
     S.k = f.reduce ? (unitOn ? 1 : 0) : clamp(S.k + (unitOn ? 1 : -1) * dt * 2.2, 0, 1);
     const k = ease(S.k), wide = w >= 620;
-    const P = wide ? plane(12, 10, w * 0.6 - 12, 214, PB) : plane(8, 8, w - 16, 140, PB);
+    const P = wide ? plane(12, 10, w * 0.6 - 12, 214, PB) : plane(8, 8, w - 16, 170, PB);
     const radii = POL.map((p) => p.len + (1 - p.len) * k), eye = S.c * A_LEN + (1 - S.c * A_LEN) * k;
     if (k > 0.02 && P.k > 0) {
       ctx.save(); ctx.strokeStyle = rgba(COL.b, 0.4 * k); ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]); ctx.beginPath();
@@ -279,7 +281,7 @@ export function ShadeFig() {
     } });
 
     // readouts
-    const rx = wide ? w * 0.6 + 18 : 16, ry = wide ? 30 : 176, rw = w - 16 - rx;
+    const rx = wide ? w * 0.6 + 18 : 16, ry = wide ? 30 : 206, rw = w - 16 - rx;
     text(ctx, `${T.light} × ${fmt(S.c)}`, rx, ry, INK, 15, "left", 800);
     text(ctx, `${T.byDist} ${T.names[COMPARE[near]]}`, rx, ry + 26, COL.win, 13, "left", 800);
     text(ctx, `${T.byAngle} ${T.names[COMPARE[nearest(A_LEN, S.c, POL, true)]]}`, rx, ry + 48, MUTED, 13, "left", 700);
@@ -293,7 +295,7 @@ export function ShadeFig() {
     });
   });
   return (
-    <Figure canvasRef={ref} props={props} h={250} hm={400}>
+    <Figure canvasRef={ref} props={props} h={250} hm={430}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.mode}>
         <span>{T.mode}</span>
         <button type="button" className={!unitOn ? "on" : ""} onClick={() => setUnit(false)}>{T.raw}</button>

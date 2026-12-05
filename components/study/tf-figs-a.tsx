@@ -305,10 +305,11 @@ export function RnnFig() {
     const words = ["I", "love", "cats", ...EXTRA.slice(0, n)], N = words.length;
     const rnnW = rnnWeights(n, lam), attW = attWeights(n), wide = w >= 620;
     // the tokens with their two weights as bars
-    const tx0 = wide ? 112 : 70, tokW = (w - tx0 - 14) / 11, fs = wide ? 14 : 11, bh = wide ? 58 : 46;
-    const yTok = 22, yR = yTok + 18, yA = yR + bh + 16;
+    const tx0 = wide ? 112 : 70, tokW = (w - tx0 - 14) / 11, fs = wide ? 14 : 10.5, bh = wide ? 58 : 46;
+    // on a phone the words no longer fit side by side, so every other word drops half a line
+    const yTok = wide ? 22 : 14, yR = yTok + (wide ? 18 : 30), yA = yR + bh + 16, lift = (i: number) => (!wide && i % 2 ? 13 : 0);
     const rows: [number[], string, string, number][] = [[rnnW, COL.rnn, "RNN", yR], [attW, COL.b, "attention", yA]];
-    words.forEach((wd, i) => text(ctx, wd, tx0 + i * tokW + tokW / 2, yTok, i === 2 ? COL.word[2] : i < 3 ? INK : MUTED, fs, "center", i === 2 ? 800 : 600));
+    words.forEach((wd, i) => text(ctx, wd, tx0 + i * tokW + tokW / 2, yTok + lift(i), i === 2 ? COL.word[2] : i < 3 ? INK : MUTED, fs, "center", i === 2 ? 800 : 600));
     rows.forEach(([ws, col, name, y]) => {
       text(ctx, name, tx0 - 10, y + bh / 2, col, wide ? 13 : 11.5, "right", 800);
       seg(ctx, tx0, y + bh, tx0 + 11 * tokW, y + bh, "rgba(15,23,42,0.2)", 1);
@@ -319,9 +320,9 @@ export function RnnFig() {
       });
     });
     // how the weight on cats changes as words pile up after it
-    const cy = yA + bh + 44, ch = h - cy - 34, cx = wide ? 112 : 46, cw = w - cx - (wide ? 160 : 24);
-    tag(ctx, T.chart, cx, cy - 16, INK, 13, "left", 800);
-    text(ctx, `${T.seq} ${N} · ${T.par} 1`, cx + cw, cy - 16, MUTED, wide ? 12 : 11, "right", 600);
+    const cy = yA + bh + (wide ? 44 : 58), ch = h - cy - 34, cx = wide ? 112 : 46, cw = w - cx - (wide ? 160 : 24);
+    tag(ctx, T.chart, cx, cy - (wide ? 16 : 32), INK, 13, "left", 800);
+    text(ctx, `${T.seq} ${N} · ${T.par} 1`, wide ? cx + cw : cx, cy - (wide ? 16 : 12), MUTED, wide ? 12 : 11, wide ? "right" : "left", 600);
     ctx.save(); ctx.fillStyle = "rgba(15,23,42,0.025)"; ctx.fillRect(cx, cy, cw, ch); ctx.restore();
     seg(ctx, cx, cy + ch, cx + cw, cy + ch, "rgba(15,23,42,0.25)", 1);
     const X = (k: number) => cx + (k / EXTRA.length) * cw, Y = (v: number) => cy + ch - v * ch;
@@ -340,7 +341,7 @@ export function RnnFig() {
     seg(ctx, X(n), cy, X(n), cy + ch, "rgba(15,23,42,0.3)", 1, [3, 3]);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={420} hm={470}>
+    <Figure canvasRef={ref} props={props} h={420} hm={500}>
       <label className="ad-ctl" style={{ flex: "1 1 220px" }}>
         <span>{T.after} <b>{n}</b></span>
         <input type="range" min={0} max={EXTRA.length} step={1} value={n} onChange={(e) => setN(Number(e.target.value))} />

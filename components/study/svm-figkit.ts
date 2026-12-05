@@ -1,12 +1,12 @@
 "use client";
 
-/** Drawing helpers for the SVM figures: cookies, lines and streets in a plane, heat maps and contours of a score, small charts. */
+/** Drawing helpers for the SVM figures: bowls, lines and streets in a plane, heat maps and contours of a score, small charts. */
 
 import { MUTED, SANS, clipTo, disc, seg, tag, useFig, type Bounds, type FigFrame, type Plane } from "./fig-kit";
 import type { Ctx } from "./kit";
 
 export const SC = {
-  good: "#2a6fd6",     // a good cookie, y = −1
+  good: "#2a6fd6",     // a good bowl, y = −1
   bad: "#e0314f",      // a defect, y = +1
   sv: "#c27300",       // support vectors, the thing to look at
   perc: "#7c3aed",     // the perceptron's line
@@ -15,8 +15,8 @@ export const SC = {
 
 type XY = number[];
 
-/** A cookie: good ones are discs, defects are diamonds. `ring` draws the support-vector ring with that line width. */
-export function cookie(ctx: Ctx, P: Plane, p: XY, y: number, o: { r?: number; alpha?: number; ring?: number; ringColor?: string } = {}) {
+/** A bowl: good ones are discs, defects are diamonds. `ring` draws the support-vector ring with that line width. */
+export function bowl(ctx: Ctx, P: Plane, p: XY, y: number, o: { r?: number; alpha?: number; ring?: number; ringColor?: string } = {}) {
   const x = P.X(p[0]), yy = P.Y(p[1]), r = o.r ?? 6.5;
   if (o.ring) disc(ctx, x, yy, r + 5, null, o.ringColor ?? SC.sv, o.ring);
   ctx.save();

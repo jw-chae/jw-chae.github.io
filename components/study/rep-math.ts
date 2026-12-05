@@ -13,7 +13,8 @@ const dotG = (a: Grid, b: Grid) => a.reduce((s, row, i) => s + row.reduce((q, v,
 /* ---- the running example: one 5×5 one-channel image and one block with three branches ---- */
 
 export const N = 5;
-/** The image. Hand-set small integers so every product can be done in the head. */
+/** The order board: 25 tables laid out 5×5, each cell the bowls that table ordered (0 to 3). Hand-set small integers
+ *  so every product can be done in the head; a real network gets a photo or a feature map here and computes the same way. */
 export const X: Grid = [
   [1, 0, 2, 1, 0],
   [2, 1, 3, 0, 1],

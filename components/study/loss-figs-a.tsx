@@ -1,6 +1,7 @@
 "use client";
 
-/** Loss essay figures for 01 (one number, one step), 02 (cross-entropy), 03 (squared error on probabilities), 04 (robust regression). */
+/** Loss essay figures for 01 (one number, one step: the 뚝배기 box width), 02 (cross-entropy), 03 (squared error on probabilities),
+ *  04 (robust regression on five delivery records). */
 
 import { useRef, useState } from "react";
 import {
@@ -9,14 +10,14 @@ import {
 } from "./fig-kit";
 import { Figure } from "./fig-frame";
 import { lossFig } from "./loss-essay-copy";
-import { axes, boxOn, drawAxes, harrow, picAt, pictureOn, plotCurve, sgn, zoomPic, type Ax } from "./loss-figkit";
+import { axes, boxOn, drawAxes, harrow, picAt, pictureOn, plotCurve, sgn, type Ax } from "./loss-figkit";
 import {
-  BAD_LABEL, BATCH_P, GOOD_LABELS, GT_CAT, MSE_OTHERS, STEP_CASES, TWO_ERR, Z0, bestWidth, errBox, gradOf,
+  BAD_LABEL, BATCH_P, GOOD_LABELS, GT_BOWL, MSE_OTHERS, STEP_CASES, TWO_ERR, Z0, bestWidth, errBox, gradOf,
   labelsWith, pushAt, softmax, stepFactor, sumAbs, sumSq, widthBox, widthGrad, widthLoss, widthRun, type RegKind,
 } from "./loss-math";
 
 const GT = COL.win, OUT = COL.q, BAD = COL.neg, SQ = COL.b, AB = COL.word[1];
-const CLS = [COL.win, COL.word[1], COL.word[2]];        // 고양이 (the answer), 개, 컵
+const CLS = [COL.win, COL.word[1], COL.word[2]];        // 순대국 (the answer), 돼지국밥, 깍두기
 const LOADING = lossFig.loading;
 
 /** Animation clock that restarts whenever `key` changes. */
@@ -94,7 +95,7 @@ export function CombineFig() {
     const s = wide ? Math.min(150, h - 230) : 120, L = wide ? picAt(x0, h - s - 16, s) : picAt((w - s) / 2, P.Y(CB[2]) + 96, s);
     pictureOn(ctx, L, LOADING, 0.1);
     ctx.save(); ctx.beginPath(); ctx.rect(L.px, L.py, L.s, L.s); ctx.clip();
-    boxOn(ctx, L, GT_CAT, GT, 2);
+    boxOn(ctx, L, GT_BOWL, GT, 2);
     boxOn(ctx, L, errBox(B[0], B[1]), "rgba(31,36,48,0.55)", 1.4, [4, 3]);
     boxOn(ctx, L, errBox(A[0], A[1]), OUT, 2.4);
     ctx.restore();
@@ -126,7 +127,7 @@ export function SlopeFig() {
     const s = wide ? 196 : 128, P0 = wide ? picAt(18, 22, s) : picAt(12, 12, s);
     pictureOn(ctx, P0, LOADING, 0.08);
     ctx.save(); ctx.beginPath(); ctx.rect(P0.px, P0.py, s, s); ctx.clip();
-    boxOn(ctx, P0, GT_CAT, GT, 2);
+    boxOn(ctx, P0, GT_BOWL, GT, 2);
     boxOn(ctx, P0, widthBox(width), OUT, 2.6);
     ctx.restore();
     const rx = wide ? 18 : s + 26, ry = wide ? s + 52 : 26;
@@ -135,8 +136,8 @@ export function SlopeFig() {
     text(ctx, `${T.grad} ${sgn(g, 0)}`, rx, ry + (wide ? 66 : 60), SQ, wide ? 20 : 17, "left", 800);
     if (!wide) text(ctx, `w = ${fmt(W, 1)}`, rx, ry + 90, MUTED, 12.5, "left", 600);
     // the loss curve
-    const A = wide ? axes(s + 90, 30, w - s - 120, h - 72, [10, 50], [0, 1700]) : axes(48, s + 46, w - 64, h - s - 90, [10, 50], [0, 1700]);
-    drawAxes(ctx, A, [10, 20, 30, 40, 50], [0, 500, 1000, 1500], String, String);
+    const A = wide ? axes(s + 90, 30, w - s - 120, h - 72, [49, 89], [0, 1700]) : axes(48, s + 46, w - 64, h - s - 90, [49, 89], [0, 1700]);
+    drawAxes(ctx, A, [50, 60, 70, 80], [0, 500, 1000, 1500], String, String);
     text(ctx, T.curve, A.x + 8, A.y + 12, INK, 12.5, "left", 700);
     text(ctx, "w", A.x + A.w, A.y + A.h + 30, MUTED, 12, "right", 600);
     plotCurve(ctx, A, (u) => widthLoss(u, H2), INK, 2);
@@ -156,9 +157,9 @@ export function SlopeFig() {
     disc(ctx, bx, byy, 7, OUT, "#ffffff", 2);
     grip(ctx, bx, byy, OUT, t, f.fresh && !f.reduce);
     const side = g < 0 ? -1 : 1, al = side < 0 ? "right" : "left";
-    if (wide) tag(ctx, `w = ${fmt(W, 1)}`, bx + side * 16, byy + 16, OUT, 12.5, al, 700);
-    if (f.fresh) tag(ctx, T.hint, bx + side * 16, byy + (wide ? 36 : 18), rgba(OUT, 0.9), 12, al, 600);
-    f.add({ id: "w", x: bx, y: byy, move: (px) => { wv.current = Math.round(clamp(A.U(px), 11, 49.5) * 10) / 10; } });
+    if (wide) tag(ctx, `w = ${fmt(W, 1)}`, bx + side * 16, Math.min(byy + 16, A.y + A.h - 12), OUT, 12.5, al, 700);
+    if (f.fresh) tag(ctx, T.hint, bx + side * 16, Math.min(byy + (wide ? 36 : 18), A.y + A.h - (wide ? 30 : 12)), rgba(OUT, 0.9), 12, al, 600);
+    f.add({ id: "w", x: bx, y: byy, move: (px) => { wv.current = Math.round(clamp(A.U(px), 50, 88) * 10) / 10; } });
   });
   return <Figure canvasRef={ref} props={props} h={360} hm={470} />;
 }
@@ -180,8 +181,8 @@ export function EtaFig() {
     const wide = w >= 620, c = STEP_CASES[hi], path = widthRun(c, eta, STEPS), fac = stepFactor(c.h, eta);
     const el = f.reduce ? 99 : stamp(String(run), t), shown = run === 0 ? STEPS : Math.min(STEPS, Math.floor(el / 0.3));
     // the loss curve over w with the steps on it
-    const A = wide ? axes(52, 62, w * 0.5 - 70, h - 106, [0, 45], [0, 1600]) : axes(46, 70, w - 62, 180, [0, 45], [0, 1600]);
-    drawAxes(ctx, A, [0, 15, 30, 45], [0, 800, 1600], String, String);
+    const A = wide ? axes(52, 62, w * 0.5 - 70, h - 106, [20, 100], [0, 1600]) : axes(46, 70, w - 62, 180, [20, 100], [0, 1600]);
+    drawAxes(ctx, A, [20, 40, 60, 80, 100], [0, 800, 1600], String, String);
     text(ctx, `${T.curve} (h = ${c.h})`, A.x, A.y - 16, INK, 12.5, "left", 700);
     text(ctx, "w", A.x + A.w, A.y + A.h + 30, MUTED, 12, "right", 600);
     plotCurve(ctx, A, (u) => widthLoss(u, c.h), INK, 1.8);
@@ -199,15 +200,15 @@ export function EtaFig() {
     }
     if (shown > 0 && pin(path[shown]).off) tag(ctx, T.out, A.x + A.w - 4, A.y + 12, BAD, 12, "right", 700);
     // the width written at each step
-    const S = wide ? axes(w * 0.5 + 56, 62, w * 0.5 - 80, h - 106, [0, STEPS], [0, 130]) : axes(46, 316, w - 62, h - 362, [0, STEPS], [0, 130]);
-    drawAxes(ctx, S, [0, 2, 4, 6, 8], [0, 61, 130], String, String);
+    const S = wide ? axes(w * 0.5 + 56, 62, w * 0.5 - 80, h - 106, [0, STEPS], [0, 280]) : axes(46, 316, w - 62, h - 362, [0, STEPS], [0, 280]);
+    drawAxes(ctx, S, [0, 2, 4, 6, 8], [0, 138, 280], String, String);
     text(ctx, T.series, S.x, S.y - 16, INK, 12.5, "left", 700);
     text(ctx, T.step, S.x + S.w, S.y + S.h + 30, MUTED, 12, "right", 600);
-    seg(ctx, S.x, S.Y(61), S.x + S.w, S.Y(61), GT, 1.6, [5, 4]);
-    tag(ctx, T.answer, S.x + S.w - 4, S.Y(61) - 11, GT, 12, "right", 700);
+    seg(ctx, S.x, S.Y(138), S.x + S.w, S.Y(138), GT, 1.6, [5, 4]);
+    tag(ctx, T.answer, S.x + S.w - 4, S.Y(138) - 11, GT, 12, "right", 700);
     let prev: [number, number] | null = null;
     for (let k = 0; k <= shown; k++) {
-      const v = path[k].width, off = v < 0 || v > 130, x = S.X(k), y = S.Y(clamp(v, 0, 130));
+      const v = path[k].width, off = v < 0 || v > 280, x = S.X(k), y = S.Y(clamp(v, 0, 280));
       if (prev) seg(ctx, prev[0], prev[1], x, y, rgba(OUT, 0.55), 1.6);
       disc(ctx, x, y, k === shown ? 6 : 4, off ? BAD : k === 0 ? INK : OUT, "#ffffff", 1.5);
       prev = [x, y];
@@ -328,8 +329,7 @@ export function TowerFig() {
       seg(ctx, x, A.y + A.h, x, y, rgba(TCOL[i], 0.85), 5, undefined, "butt");
       disc(ctx, x, y, 6.5, TCOL[i], "#ffffff", 2);
       grip(ctx, x, y, TCOL[i], t, f.fresh && !f.reduce && i === 0);
-      const right = v < 0.7;
-      tag(ctx, `${T.names[i]} ${fp(v)}`, x + (right ? 14 : -10), y - (right ? 14 : 24), TCOL[i], wide ? 12.5 : 11.5, right ? "left" : "right", 800);
+      tag(ctx, `${T.names[i]} ${fp(v)}`, A.x + A.w - 4, A.y + 12 + i * (wide ? 22 : 19), TCOL[i], wide ? 12.5 : 11.5, "right", 800);
       f.add({ id: `p${i}`, x, y, move: (px) => { ps.current[i] = Math.round(clamp(A.U(px), 0.05, 0.99) * 100) / 100; if (!moved) setMoved(true); } });
     });
     if (f.fresh) tag(ctx, T.hint, A.X(P[0]) + 14, A.Y(nl[0]) + 18, rgba(TCOL[0], 0.95), 12, "left", 600);
@@ -365,7 +365,7 @@ export function TowerFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 03 · Cross-entropy and squared error on the same cat logit            */
+/* 03 · Cross-entropy and squared error on the same 순대국 logit         */
 /* ------------------------------------------------------------------ */
 
 export function PushFig() {
@@ -436,14 +436,14 @@ export function PushFig() {
 /* 03 · Why: softmax is flat in amount but straight in ratio             */
 /* ------------------------------------------------------------------ */
 
-const pCat = (z: number) => softmax([z, ...MSE_OTHERS])[0];
+const pAns = (z: number) => softmax([z, ...MSE_OTHERS])[0];
 const LOG_TICKS = [1, 0.1, 0.01, 0.001];
 
 export function WhyFig() {
   const T = lossFig.why;
   const zc = useRef(-3);
   const { ref, props } = useFig((ctx, w, h, t, f) => {
-    const wide = w >= 620, Z = zc.current, p0 = pCat(Z), p1 = pCat(Z + 1);
+    const wide = w >= 620, Z = zc.current, p0 = pAns(Z), p1 = pAns(Z + 1);
     const pw = wide ? (w - 150) / 2 : w - 64, ph = wide ? h - 130 : 170;
     const A = axes(wide ? 56 : 48, 38, pw, ph, [-6, 4], [0, 1]);
     const B = wide ? axes(A.x + pw + 84, 38, pw, ph, [-6, 4], [-7.5, 0]) : axes(48, A.y + ph + 96, pw, ph, [-6, 4], [-7.5, 0]);
@@ -452,8 +452,8 @@ export function WhyFig() {
     text(ctx, T.lin, A.x, A.y - 18, INK, 12.5, "left", 700);
     text(ctx, T.log, B.x, B.y - 18, INK, 12.5, "left", 700);
     [A, B].forEach((P) => text(ctx, T.zc, P.x + P.w, P.y + P.h + 30, MUTED, 11.5, "right", 600));
-    plotCurve(ctx, A, pCat, INK, 2);
-    plotCurve(ctx, B, (u) => Math.log(pCat(u)), INK, 2);
+    plotCurve(ctx, A, pAns, INK, 2);
+    plotCurve(ctx, B, (u) => Math.log(pAns(u)), INK, 2);
     // the +1 step and what it does in each picture
     const draw = (P: Ax, f0: number, f1: number, s: string, col: string) => {
       const x0 = P.X(Z), x1 = P.X(Z + 1), y0 = P.Y(f0), y1 = P.Y(f1);
@@ -481,12 +481,12 @@ export function WhyFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 04 · Five labels pull one width: squared error, L1, Huber             */
+/* 04 · Five delivery records pull one estimate: squared error, L1, Huber */
 /* ------------------------------------------------------------------ */
 
 const KINDS: RegKind[] = ["sq", "abs", "huber"];
-const FORCE_PX = { sq: 2, abs: 64, huber: 13 };
-const NL: [number, number] = [0, 100];
+const FORCE_PX = { sq: 2.2, abs: 52, huber: 26 };
+const NL: [number, number] = [0, 60];
 
 export function PullFig() {
   const T = lossFig.pull;
@@ -502,35 +502,29 @@ export function PullFig() {
     if (performance.now() - H.est > 180) est.current = f.reduce ? goal : est.current + (goal - est.current) * Math.min(1, dt * 3.2);
     if (Math.abs(est.current - goal) < 0.004) est.current = goal;
     const E = est.current, g = ys.map((y) => gradOf(kind, E - y)), raw = g.reduce((a, b) => a + b, 0);
-    // L1 at a label's own value: that label can pull either way by up to 1, so it absorbs that much of the rest
+    // L1 at a record's own value: that record can pull either way by up to 1, so it absorbs that much of the rest
     const slack = kind === "abs" ? ys.filter((y) => Math.abs(E - y) < 1e-9).length : 0, net = Math.sign(raw) * Math.max(0, Math.abs(raw) - slack);
-    // the cat with the answer and the width the detector writes now
-    const zw = wide ? 230 : w - 24, zh = wide ? h - 40 : 168;
-    const L = zoomPic(ctx, [0, 24, 96, 148], wide ? 14 : 12, wide ? 20 : 10, zw, zh, LOADING);
-    ctx.save(); ctx.beginPath(); ctx.rect(wide ? 14 : 12, wide ? 20 : 10, zw, zh); ctx.clip();
-    boxOn(ctx, L, GT_CAT, GT, 2);
-    boxOn(ctx, L, widthBox(E), OUT, 3);
-    ctx.restore();
-    // the number line, the five labels above it, the width below it
-    const nx = wide ? 300 : 30, nw = wide ? w - nx - 40 : w - 50, ny = wide ? 50 : zh + 50;
+    // the number line, the five records above it, the estimate below it
+    const nx = wide ? 110 : 62, nw = w - nx - (wide ? 50 : 22), ny = wide ? 58 : 56;
     const X = (v: number) => nx + ((v - NL[0]) / (NL[1] - NL[0])) * nw, U = (px: number) => NL[0] + ((px - nx) / nw) * (NL[1] - NL[0]);
-    text(ctx, T.labels, nx, ny - 32, INK, 12.5, "left", 700);
+    text(ctx, T.labels, wide ? nx : 12, ny - 36, INK, 12.5, "left", 700);
     seg(ctx, nx, ny, nx + nw, ny, "rgba(15,23,42,0.4)", 1.4);
-    [0, 20, 40, 60, 80, 100].forEach((v) => { seg(ctx, X(v), ny - 4, X(v), ny + 4, "rgba(15,23,42,0.4)", 1); text(ctx, String(v), X(v), ny + 15, MUTED, 11, "center", 500); });
+    [0, 10, 20, 30, 40, 50, 60].forEach((v) => { seg(ctx, X(v), ny - 4, X(v), ny + 4, "rgba(15,23,42,0.4)", 1); text(ctx, String(v), X(v), ny + 15, MUTED, 11, "center", 500); });
     const stack: Record<number, number> = {};
     GOOD_LABELS.forEach((v) => { const k = (stack[v] = (stack[v] ?? 0) + 1); disc(ctx, X(v), ny - 8 - (k - 1) * 9, 4.5, GT, "#ffffff", 1.2); });
     const bxp = X(bad.current);
     disc(ctx, bxp, ny - 9, 6, BAD, "#ffffff", 1.5);
     grip(ctx, bxp, ny - 9, BAD, t, false);
-    f.add({ id: "bad", x: bxp, y: ny - 9, r: 18, move: (px) => { bad.current = Math.round(clamp(U(px), 0, 100)); if (!moved) setMoved(true); } });
-    const ex = X(E), ey = ny + 34;
-    // one row per label: the pull on the width, toward that label, sized by its gradient
-    const rowY = (i: number) => ey + (wide ? 34 : 54) + i * (wide ? 40 : 30), sc = FORCE_PX[kind];
+    tag(ctx, T.days[4], bxp, ny - 26, BAD, 11.5, "center", 700);
+    f.add({ id: "bad", x: bxp, y: ny - 9, r: 18, move: (px) => { bad.current = Math.round(clamp(U(px), 0, 60)); if (!moved) setMoved(true); } });
+    const ex = X(E), ey = ny + 38;
+    // one row per record: the pull on the estimate, toward that record, sized by its gradient
+    const rowY = (i: number) => ey + (wide ? 40 : 52) + i * (wide ? 34 : 30), sc = FORCE_PX[kind];
     seg(ctx, ex, ny, ex, rowY(5) + 8, rgba(OUT, 0.5), 1.4, [4, 4]);
-    text(ctx, T.force, wide ? nx : 12, ey + (wide ? 10 : 28), MUTED, 11.5, "left", 600);
+    text(ctx, T.force, wide ? nx : 12, ey + (wide ? 18 : 28), MUTED, 11.5, "left", 600);
     ys.forEach((y, i) => {
       const yy = rowY(i), col = i === 4 ? BAD : GT;
-      text(ctx, String(y), nx - 10, yy, col, 12.5, "right", 700);
+      text(ctx, `${T.days[i]} ${y}`, nx - 10, yy, col, 12, "right", 700);
       seg(ctx, X(y), yy - 6, X(y), yy + 6, rgba(col, 0.6), 1.4);
       harrow(ctx, ex, clamp(ex - g[i] * sc, nx - 6, nx + nw + 6), yy, rgba(col, 0.9), 3);
     });
@@ -540,16 +534,17 @@ export function PullFig() {
     else tag(ctx, T.still, ex + 12, ny5, INK, 12, "left", 800);
     disc(ctx, ex, ey, 7, OUT, "#ffffff", 2);
     grip(ctx, ex, ey, OUT, t, f.fresh && !f.reduce);
-    tag(ctx, `${T.est} ${E.toFixed(2)}`, ex + (E > 70 ? -16 : 16), ey, OUT, 13, E > 70 ? "right" : "left", 800);
-    if (f.fresh && wide) tag(ctx, T.hint, ex + (E > 70 ? -16 : 16), ey + 18, MUTED, 11.5, E > 70 ? "right" : "left", 600);
-    f.add({ id: "est", x: ex, y: ey, r: 20, move: (px) => { H.est = performance.now(); est.current = clamp(U(px), 0, 100); } });
+    tag(ctx, `${T.est} ${E.toFixed(1)}${T.unit}`, ex + (E > 42 ? -16 : 16), ey, OUT, 13, E > 42 ? "right" : "left", 800);
+    const estW = textWidth(ctx, `${T.est} ${E.toFixed(1)}${T.unit}`, 13, 800) + 14;
+    if (f.fresh && wide) tag(ctx, T.hint, ex + (E > 42 ? -16 - estW : 16 + estW), ey, MUTED, 11.5, E > 42 ? "right" : "left", 600);
+    f.add({ id: "est", x: ex, y: ey, r: 20, move: (px) => { H.est = performance.now(); est.current = clamp(U(px), 0, 60); } });
     // what the three rules settle on
     const mean = bestWidth("sq", ys), med = bestWidth("abs", ys), hub = bestWidth("huber", ys), sy = h - 16;
-    const s = `${T.mean} ${mean.toFixed(2)}  ·  ${T.median} ${med.toFixed(0)}  ·  Huber ${hub.toFixed(2)}`;
-    text(ctx, s, wide ? nx : w / 2, sy, MUTED, wide ? 12.5 : 11.5, wide ? "left" : "center", 700);
+    const line = `${T.mean} ${mean.toFixed(1)}${T.unit}  ·  ${T.median} ${med.toFixed(0)}${T.unit}  ·  Huber ${hub.toFixed(1)}${T.unit}`;
+    text(ctx, line, wide ? nx : w / 2, sy, MUTED, wide ? 12.5 : 11.5, wide ? "left" : "center", 700);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={400} hm={520}>
+    <Figure canvasRef={ref} props={props} h={360} hm={380}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.kind}>
         <span>{T.kind}</span>
         {T.kinds.map((k, i) => <button key={k} type="button" className={ki === i ? "on" : ""} onClick={() => setKi(i)}>{k}</button>)}

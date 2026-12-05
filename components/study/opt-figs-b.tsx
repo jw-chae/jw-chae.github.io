@@ -3,16 +3,16 @@
 /** Optimization essay figures for 04 (convexity and the linear rate), 05 (condition number) and 06 (SGD). */
 
 import { useRef, useState } from "react";
-import { INK, MUTED, clamp, disc, fmt, grip, plane, rgba, seg, tag, useFig, type Bounds, type Plane } from "./fig-kit";
+import { INK, MUTED, SANS, clamp, disc, fmt, grip, plane, rgba, seg, tag, useFig, type Bounds, type Plane } from "./fig-kit";
 import { Figure } from "./fig-frame";
 import type { Ctx } from "./kit";
 import { optFig } from "./opt-essay-copy";
 import {
-  AGES, MON, N, SD_AGE, START, WEEK, YEAR, add2, batchGrad, dot2, f, fProd, fProdMin, grad, gradI, norm2, pick, rng, runGD, runSGD, stepsTo,
+  BIG, CUPS, MON, N, SD_CUP, SHOT, START, add2, batchGrad, dot2, f, fProd, fProdMin, grad, gradI, norm2, pick, rng, runGD, runSGD, stepsTo,
   sub2, toUnits, unitFit, type Fit, type V2,
 } from "./opt-essay-math";
 import {
-  C, arrowPx, bottom, cX, cY, chartAxes, contourSegs, curve, decades, drawSegs, ellipseAt, ellipses, heat, kitCol, kittens, mapFrame,
+  C, arrowPx, bottom, bowlCol, bowls, cX, cY, chartAxes, contourSegs, curve, decades, drawSegs, ellipseAt, ellipses, heat, mapFrame,
   newClock, pathP, sci, tick, type Box, type Chart,
 } from "./opt-figkit";
 import { MAP_B, lineMap } from "./opt-figs-a";
@@ -24,23 +24,23 @@ const clipRect = (ctx: Ctx, P: Plane) => { ctx.beginPath(); ctx.rect(P.X(P.b[0])
 /* the two-layer map (u, v), shared with 08                             */
 /* ------------------------------------------------------------------ */
 
-export const PROD_B: Bounds = [-1.15, 1.15, -1.15, 1.15];
-export const PROD_LEVELS = Array.from({ length: 13 }, (_, k) => fProdMin + 0.012 * 1.85 ** k);
+export const PROD_B: Bounds = [-2.3, 2.3, -2.3, 2.3];
+export const PROD_LEVELS = Array.from({ length: 13 }, (_, k) => fProdMin + 0.192 * 1.85 ** k);
 export function prodMap(ctx: Ctx, P: Plane, relu: boolean, nu: string, nv: string, small: boolean) {
   const fn = (u: number, v: number) => fProd(u, v, relu);
-  heat(ctx, P, relu ? "prodR" : "prod", fn, fProdMin, fProdMin + 12);
+  heat(ctx, P, relu ? "prodR" : "prod", fn, fProdMin, fProdMin + 192);
   ctx.save();
   clipRect(ctx, P);
   drawSegs(ctx, P, contourSegs(relu ? "prodR" : "prod", PROD_B, fn, PROD_LEVELS, 140, 140), () => "rgba(31,36,48,0.18)", 1);
   ctx.restore();
-  mapFrame(ctx, P, nu, nv, 0.5, small);
+  mapFrame(ctx, P, nu, nv, 1, small);
 }
 
 /* ------------------------------------------------------------------ */
 /* 04a · Convex: every chord lies above the slice                       */
 /* ------------------------------------------------------------------ */
 
-const CH0: Record<number, [V2, V2]> = { 0: [[1.2, 0.0], [-0.3, 0.72]], 1: [[0.7, 0.64], [-0.7, -0.64]] };
+const CH0: Record<number, [V2, V2]> = { 0: [[4.8, 0.0], [-1.2, 2.88]], 1: [[1.4, 1.28], [-1.4, -1.28]] };
 export function ChordFig() {
   const T = optFig.chord;
   const [model, setModel] = useState(0);
@@ -150,13 +150,16 @@ export function PLFig() {
       tag(ctx, label, bx, by, MUTED, 12, "left", 700);
       const ww = clamp(v / Math.max(hgt, 1e-12), 0, 1) * bw;
       ctx.save(); ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(bx, by + 10, bw, 14); ctx.fillStyle = color; ctx.fillRect(bx, by + 10, Math.max(1.5, ww), 14); ctx.restore();
-      tag(ctx, note, bx + Math.min(bw - 4, Math.max(ww + 6, 4)), by + 17, color, 11.5, ww > bw - 90 ? "right" : "left", 800);
+      const inside = ww > bw - 90;
+      if (inside) {
+        ctx.save(); ctx.font = `800 11.5px ${SANS}`; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText(note, bx + ww - 6, by + 17); ctx.restore();
+      } else tag(ctx, note, bx + Math.max(ww + 6, 4), by + 17, color, 11.5, "left", 800);
       by += wide ? 50 : 44;
     };
     const drop = gg / (2 * MON.L), floor = (MON.mu / MON.L) * hgt;
-    bar(T.h, hgt, INK, fmt(hgt, 4));
-    bar(T.drop, drop, C.step, `${fmt(drop, 4)} (${(100 * drop / Math.max(hgt, 1e-12)).toFixed(1)}%)`);
-    bar(T.floor, floor, C.soft, `${fmt(floor, 4)} (${(100 * MON.mu / MON.L).toFixed(1)}%)`);
+    bar(T.h, hgt, INK, fmt(hgt, 3));
+    bar(T.drop, drop, C.step, `${fmt(drop, 3)} (${(100 * drop / Math.max(hgt, 1e-12)).toFixed(1)}%)`);
+    bar(T.floor, floor, C.soft, `${fmt(floor, 3)} (${(100 * MON.mu / MON.L).toFixed(1)}%)`);
 
     // the history of f − f* against the promised line
     const H = hist.current, K = 40;
@@ -188,7 +191,7 @@ export function PLFig() {
 /* 05a · Units reshape the valley                                       */
 /* ------------------------------------------------------------------ */
 
-const S_LO = Math.log(YEAR), S_HI = Math.log(WEEK);
+const S_LO = Math.log(BIG), S_HI = Math.log(SHOT);
 const sOf = (u: number) => Math.exp(S_LO + u * (S_HI - S_LO));
 const uOf = (s: number) => (Math.log(s) - S_LO) / (S_HI - S_LO);
 /** Bounds around the contour of a fit through p0. */
@@ -200,7 +203,7 @@ export function fitBounds(F: Fit, p0: V2, pad = 1.18): Bounds {
 /** A plane fitted around the contour of a fit through p0, same scale on both axes. */
 export const fitView = (F: Fit, p0: V2, x: number, y: number, w: number, h: number, pad = 1.18) => plane(x, y, w, h, fitBounds(F, p0, pad));
 export const niceStep = (span: number) => { const r = span / 4, e = 10 ** Math.floor(Math.log10(r)), m = r / e; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e; };
-const unitName = (s: number, T: { year: string; month: string; week: string; months: string }) => (Math.abs(s - YEAR) < 1e-6 ? T.year : Math.abs(s - 1) < 1e-6 ? T.month : Math.abs(s - WEEK) < 1e-6 ? T.week : `${fmt(1 / s, 2)}${T.months}`);
+const unitName = (s: number, T: { big: string; cup: string; shot: string; ml: string }) => (Math.abs(s - BIG) < 1e-6 ? T.big : Math.abs(s - 1) < 1e-6 ? T.cup : Math.abs(s - SHOT) < 1e-6 ? T.shot : `${Math.round(200 / s)} ${T.ml}`);
 
 export function UnitsFig() {
   const T = optFig.units;
@@ -225,7 +228,7 @@ export function UnitsFig() {
     if (path.length > 400) pathP(ctx, P, path.slice(399), C.step, 1.6);
     ctx.restore();
     const sp = Math.max(niceStep(P.b[1] - P.b[0]), niceStep(P.b[3] - P.b[2]));
-    mapFrame(ctx, P, `${T.bName}`, `${T.wName} (kg / ${unitName(s, T)})`, sp, !wide);
+    mapFrame(ctx, P, `${T.bName}`, `${T.wName} (g / ${unitName(s, T)})`, sp, !wide);
     bottom(ctx, P.X(F.opt[0]), P.Y(F.opt[1]));
     disc(ctx, P.X(p0[0]), P.Y(p0[1]), 5.5, INK, "#ffffff", 2);
     tag(ctx, T.start, P.X(p0[0]) + 10, P.Y(p0[1]) + 14, INK, 12, "left", 700);
@@ -239,17 +242,17 @@ export function UnitsFig() {
     ry += wide ? 32 : 26;
     tag(ctx, `L = ${sci(F.L)}   μ = ${sci(F.mu)}`, rx, ry, INK, 12.5, "left", 700);
     ry += 22;
-    tag(ctx, `f* = ${F.fOpt.toFixed(4)}  ${T.same}`, rx, ry, C.opt, 12, "left", 700);
+    tag(ctx, `f* = ${F.fOpt.toFixed(2)}  ${T.same}`, rx, ry, C.opt, 12, "left", 700);
     ry += 24;
     tag(ctx, need >= 0 ? `${T.need} ${need}` : `${T.need} > 2500`, rx, ry, C.step, 13.5, "left", 800);
     // κ against the unit
-    const G: Chart = { x: rx + 30, y: ry + 34, w: (wide ? w - rx - 24 : w - 28) - 30, h: wide ? h - ry - 84 : 120, x0: YEAR, x1: WEEK, y0: 0.8, y1: 1500, logX: true, logY: true };
-    chartAxes(ctx, G, T.sAxis, "κ", [[YEAR, T.year], [1, T.month], [WEEK, T.week]], [[1, "1"], [10, "10"], [100, "100"], [1000, "1000"]], !wide);
+    const G: Chart = { x: rx + 30, y: ry + 34, w: (wide ? w - rx - 24 : w - 28) - 30, h: wide ? h - ry - 84 : 120, x0: BIG, x1: SHOT, y0: 0.8, y1: 1500, logX: true, logY: true };
+    chartAxes(ctx, G, T.sAxis, "κ", [[BIG, T.big], [1, T.cup], [SHOT, T.shot]], [[1, "1"], [10, "10"], [100, "100"], [1000, "1000"]], !wide);
     const kap = (sv: number, cc: boolean) => unitFit(sv, cc).kappa;
     curve(ctx, G, Array.from({ length: 61 }, (_, i) => { const sv = sOf(i / 60); return [sv, kap(sv, false)] as [number, number]; }), INK, 2);
     curve(ctx, G, Array.from({ length: 61 }, (_, i) => { const sv = sOf(i / 60); return [sv, kap(sv, true)] as [number, number]; }), C.soft, 2, [5, 4]);
     disc(ctx, cX(G, s), cY(G, F.kappa), 5.5, center ? C.soft : INK, "#ffffff", 2);
-    tag(ctx, T.raw, cX(G, WEEK) - 4, cY(G, kap(WEEK, false)) + 14, INK, 11.5, "right", 700);
+    tag(ctx, T.raw, cX(G, SHOT) - 4, cY(G, kap(SHOT, false)) + 14, INK, 11.5, "right", 700);
     tag(ctx, T.cen, cX(G, 1) + 6, cY(G, kap(1, true)) - 10, C.soft, 11.5, "left", 700);
   });
   return (
@@ -259,10 +262,10 @@ export function UnitsFig() {
         <input type="range" min={0} max={1} step={0.005} value={u} onChange={(e) => setU(Number(e.target.value))} />
       </label>
       <div className="ad-ctl ad-seg">
-        {([[YEAR, T.year], [1, T.month], [WEEK, T.week]] as [number, string][]).map(([sv, nm]) => <button key={nm} type="button" className={Math.abs(s - sv) < 1e-6 ? "on" : ""} onClick={() => setU(uOf(sv))}>{nm}</button>)}
+        {([[BIG, T.big], [1, T.cup], [SHOT, T.shot]] as [number, string][]).map(([sv, nm]) => <button key={nm} type="button" className={Math.abs(s - sv) < 1e-6 ? "on" : ""} onClick={() => setU(uOf(sv))}>{nm}</button>)}
       </div>
       <div className="ad-ctl ad-seg"><button type="button" className={center ? "on" : ""} onClick={() => setCenter(!center)}>{T.centerBtn}</button></div>
-      <div className="ad-ctl ad-seg"><button type="button" onClick={() => { setCenter(true); setU(uOf(1 / SD_AGE)); }}>{T.stdBtn}</button></div>
+      <div className="ad-ctl ad-seg"><button type="button" onClick={() => { setCenter(true); setU(uOf(1 / SD_CUP)); }}>{T.stdBtn}</button></div>
     </Figure>
   );
 }
@@ -271,7 +274,7 @@ export function UnitsFig() {
 /* 05b · Each direction shrinks by its own factor |1 − ηλ|              */
 /* ------------------------------------------------------------------ */
 
-const MODE_UNITS: [number, boolean][] = [[WEEK, false], [1, false], [YEAR, false], [1, true]];
+const MODE_UNITS: [number, boolean][] = [[SHOT, false], [1, false], [BIG, false], [1, true]];
 export function ModesFig() {
   const T = optFig.modes;
   const [ui, setUi] = useState(1);
@@ -339,10 +342,10 @@ export function ModesFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 06a · Eight kittens, eight gradients                                 */
+/* 06a · Eight customers, eight gradients                              */
 /* ------------------------------------------------------------------ */
 
-const P_BATCH: V2 = [1.0, 0.42];
+const P_BATCH: V2 = [4.0, 1.68];
 const combos = (n: number, k: number): number[][] => {
   const out: number[][] = [];
   const rec = (s: number, cur: number[]) => { if (cur.length === k) { out.push(cur); return; } for (let i = s; i < n; i++) rec(i + 1, [...cur, i]); };
@@ -371,7 +374,7 @@ export function BatchFig() {
     COMBOS[B].forEach((cmb) => { const q = add2(th, batchGrad(MON, cmb, th), -eta); disc(ctx, P.X(q[0]), P.Y(q[1]), 2.2, rgba(C.sgd, 0.35), null); });
     for (let i = 0; i < N; i++) {
       const q = add2(th, gradI(MON, i, th), -eta), on = idx.includes(i);
-      arrowPx(ctx, cx, cy, P.X(q[0]), P.Y(q[1]), kitCol(i, on ? 0.95 : 0.3), on ? 2 : 1.3);
+      arrowPx(ctx, cx, cy, P.X(q[0]), P.Y(q[1]), bowlCol(i, on ? 0.95 : 0.3), on ? 2 : 1.3);
     }
     const qf = add2(th, g, -eta), qb = add2(th, gb, -eta);
     arrowPx(ctx, cx, cy, P.X(qf[0]), P.Y(qf[1]), C.step, 3.4);
@@ -379,12 +382,12 @@ export function BatchFig() {
     ctx.restore();
     grip(ctx, cx, cy, INK, t, fr.fresh && !fr.reduce);
     disc(ctx, cx, cy, 6, INK, "#ffffff", 2);
-    if (fr.fresh) tag(ctx, T.hint, cx + 14, cy - 18, INK, 12, "left", 700);
+    if (fr.fresh) tag(ctx, T.hint, wide ? cx + 14 : cx - 16, cy - 18, INK, 12, wide ? "left" : "right", 700);
     fr.add({ id: "p", x: cx, y: cy, move: (px, py) => { p.current = clampP([P.U(px), P.V(py)]); } });
 
-    // the kittens of this batch
+    // the bowls of this batch
     const DB: Box = wide ? { x: w * 0.6 + 44, y: 44, w: w * 0.4 - 62, h: h * 0.42 } : { x: 36, y: P.Y(P.b[2]) + 50, w: w - 50, h: 120 };
-    kittens(ctx, DB, th, { xName: T.age, yName: T.kg, resid: false, hi: idx, dim: AGES.map((_, i) => i).filter((i) => !idx.includes(i)), small: !wide });
+    bowls(ctx, DB, th, { xName: T.cup, yName: T.salt, resid: false, hi: idx, dim: CUPS.map((_, i) => i).filter((i) => !idx.includes(i)), small: !wide });
     const agree = Array.from({ length: N }, (_, i) => dot2(gradI(MON, i, th), g) > 0).filter(Boolean).length;
     let vs = 0;
     COMBOS[B].forEach((cmb) => { const d = sub2(batchGrad(MON, cmb, th), g); vs += dot2(d, d); });
@@ -407,7 +410,7 @@ export function BatchFig() {
         {[1, 2, 4, 8].map((b) => <button key={b} type="button" className={B === b ? "on" : ""} onClick={() => setB(b)}>{b}</button>)}
       </div>
       <div className="ad-ctl ad-seg"><button type="button" onClick={() => setSeed(seed + 1)}>{T.redraw}</button></div>
-      <div className="ad-ctl ad-seg"><button type="button" onClick={() => { p.current = [MON.opt[0] + 0.05, MON.opt[1] - 0.012]; }}>{T.nearBtn}</button></div>
+      <div className="ad-ctl ad-seg"><button type="button" onClick={() => { p.current = [MON.opt[0] + 0.2, MON.opt[1] - 0.048]; }}>{T.nearBtn}</button></div>
       <div className="ad-ctl ad-seg"><button type="button" onClick={() => { p.current = [...P_BATCH]; }}>{T.farBtn}</button></div>
     </Figure>
   );
@@ -452,16 +455,16 @@ export function FloorFig() {
     disc(ctx, P.X(c[0]), P.Y(c[1]), 5, C.sgd, "#ffffff", 1.6);
 
     const G: Chart = wide
-      ? { x: w * 0.5 + 50, y: 44, w: w * 0.5 - 72, h: h - 150, x0: 0, x1: SGD_N, y0: 1e-5, y1: 1, logY: true }
-      : { x: 50, y: P.Y(P.b[2]) + 52, w: w - 68, h: 190, x0: 0, x1: SGD_N, y0: 1e-5, y1: 1, logY: true };
-    chartAxes(ctx, G, T.stepAxis, T.gapAxis, [[0, "0"], [200, "200"], [400, "400"], [600, "600"]], decades(1e-5, 1, 1), !wide);
+      ? { x: w * 0.5 + 50, y: 44, w: w * 0.5 - 72, h: h - 150, x0: 0, x1: SGD_N, y0: 1e-4, y1: 10, logY: true }
+      : { x: 50, y: P.Y(P.b[2]) + 52, w: w - 68, h: 190, x0: 0, x1: SGD_N, y0: 1e-4, y1: 10, logY: true };
+    chartAxes(ctx, G, T.stepAxis, T.gapAxis, [[0, "0"], [200, "200"], [400, "400"], [600, "600"]], decades(1e-4, 10, 1), !wide);
     curve(ctx, G, gd.map((q, i) => [i, f(MON, q) - MON.fOpt] as [number, number]), rgba(C.step, 0.6), 1.6, [5, 4]);
     const raw = pts.slice(0, kk + 1).map((q, i) => [i, f(MON, q) - MON.fOpt] as [number, number]);
     curve(ctx, G, raw, rgba(C.sgd, 0.3), 1);
     const W = 40, avg: [number, number][] = [];
     for (let i = W; i < raw.length; i += 4) { let a = 0; for (let j = i - W; j < i; j++) a += raw[j][1]; avg.push([i, a / W]); }
     curve(ctx, G, avg, C.sgd, 2.6);
-    tag(ctx, T.gdRef, cX(G, 150), cY(G, 2e-5), rgba(C.step, 0.9), 11.5, "left", 700);
+    tag(ctx, T.gdRef, cX(G, 150), cY(G, 3e-4), rgba(C.step, 0.9), 11.5, "left", 700);
     const tail = raw.slice(Math.max(0, raw.length - 100));
     const mean = tail.reduce((a, v) => a + v[1], 0) / Math.max(1, tail.length);
     const ry = wide ? h - 66 : G.y + G.h + 46, rx = wide ? G.x : 14;

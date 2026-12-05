@@ -13,6 +13,9 @@ type Example = {question: string; paragraphs: string[]};
 type Section = Example & {
   topic: string; comparison: WorkedComparison; formula?: string; photo?: string; cache?: boolean;
   figures?: string[]; researchHref?: string; notes?: string[]; after?: string[];
+  /** Narration and figures in reading order: each step is paragraphs, a figure, or both (paragraphs first).
+   *  When present, the formula follows the walk instead of preceding the figures. */
+  walk?: {p?: string[]; fig?: string}[];
   questions?: {q: string; a: string[]}[];
 };
 type Lesson = {
@@ -55,10 +58,15 @@ export function ChapterPage({slug,lesson,scenes={}}: {
         {s.paragraphs.slice(s.cache ? 2 : 1).map(p=><p key={p} className="ad-body">{p}</p>)}
         <GukbapLab name={chapter.num+"-"+id}/>
         <KitchenCurve name={slug+"-"+id}/>
-        {s.formula && <Formula tex={s.formula}/>}
+        {s.formula && !s.walk && <Formula tex={s.formula}/>}
       </div>
       {s.figures?.map(key=><div className="st-essay-fig" key={key}>{scenes[key]}</div>)}
+      {s.walk?.map((step,j)=><div key={j}>
+        {step.p && <div className="st-essay-col st-essay-text">{step.p.map(p=><p className="ad-body" key={p}>{p}</p>)}</div>}
+        {step.fig && <div className="st-essay-fig">{scenes[step.fig]}</div>}
+      </div>)}
       <div className="st-essay-col st-essay-text">
+        {s.formula && s.walk && <Formula tex={s.formula}/>}
         {s.after?.map(p=><p className="ad-body" key={p}>{p}</p>)}
         {s.notes?.map(p=><p className="ad-body" key={p}>{p}</p>)}
         {s.questions?.map(d=><details className="st-fold st-fold-sub" key={d.q}><summary>{d.q}</summary><div className="st-fold-body">{d.a.map(p=><p className="ad-body" key={p}>{p}</p>)}</div></details>)}

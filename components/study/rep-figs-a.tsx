@@ -392,14 +392,14 @@ export function FoldFig() {
 /* 03b · While training, the other image in the batch moves our output */
 /* ------------------------------------------------------------------ */
 
-const SHIFTS = [-1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3];
+const SHIFTS = [0, 1, 2, 3];
 const Z_ALL = SHIFTS.flatMap((s) => B3_OTHER(s).flat()).concat(B3_MAP.flat());
 const ZR: [number, number] = [Math.floor(Math.min(...Z_ALL)) - 1, Math.ceil(Math.max(...Z_ALL)) + 1];
 
 export function BatchFig() {
   const T = repFig.batch;
   const [train, setTrain] = useState(true);
-  const [si, setSi] = useState(2);
+  const [si, setSi] = useState(0);
   const glide = useRef({ mu: 0, sd: 1, last: -1 });
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     if (w < 200 || h < 120) return;

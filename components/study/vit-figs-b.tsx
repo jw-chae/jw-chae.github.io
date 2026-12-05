@@ -4,7 +4,6 @@
 
 import { useRef, useState } from "react";
 import { useInView } from "@/components/anomaly/lib";
-import { CAT_HEAD_GRAY_16, CAT_HEAD_PARTS_16, CAT_HEAD_RGB_16 } from "./cat-grids";
 import {
   COL, INK, MUTED, chip, clamp, clipTo, fmt, grip, hbar, lerp, paper, pct, plane, rgba, seg, span, tag, text, textWidth, tipLabel, useFig, vec,
   type Bounds,
@@ -12,18 +11,17 @@ import {
 import type { Ctx } from "./kit";
 import { Figure } from "./fig-frame";
 import { vitFig } from "./vit-essay-copy";
-import { CLASSES, CLS0, KERNEL, ORIG, PG, POS, SWAP, arrange, cellWeights, clsPass, conv3, dist, layer, layersTo, paintOver, posSim, reach } from "./vit-essay-math";
+import { BG, CLASSES, CLS0, KERNEL, ORIG, PG, POS, SWAP, arrange, cellWeights, clsPass, conv3, dist, layer, layersTo, paintOver, posSim, reach } from "./vit-essay-math";
 import { BG_RGB, CLS_COL, MARKS, P_COL, badge, box, chain, photo4, quarter, ringAt, useFollow, useImg, useTween, vfmt, wbar } from "./vit-figs-kit";
-import { spotlight } from "./vit-figs-a";
+import { N32, PARTS32, RGB32, SPOON_Q, spotlight } from "./vit-figs-a";
 
 const Q_COL = COL.q;
-const N16 = 16;
 
 /* ------------------------------------------------------------------ */
 /* 04 · [CLS] has no pixels; it reads the four patches and gives the answer */
 /* ------------------------------------------------------------------ */
 
-const CLS_B: Bounds = [-0.45, 0.75, -0.15, 1.0];
+const CLS_B: Bounds = [-0.45, 0.7, -0.55, 0.75];
 
 export function ClsFig() {
   const T = vitFig.cls;
@@ -62,8 +60,8 @@ export function ClsFig() {
     vec(ctx, pl, [0, 0], CLS0, CLS_COL, 3.2);
     const end = chain(ctx, pl, CLS0, R.vals, R.w, [...P_COL, CLS_COL], chainA, 2.8);
     ctx.restore();
-    tipLabel(ctx, pl, CLS0, `${T.start} [0, 0.5]`, CLS_COL, 12.5, 12);
-    if (chainA(4) > 0.95) ringAt(ctx, pl, end, CLS_COL, `${T.after} ${vfmt(R.out)}`, end[0] > 0.3 ? "left" : "right");
+    tipLabel(ctx, pl, CLS0, `${T.start} ${vfmt(CLS0)}`, CLS_COL, 12.5, 12);
+    if (chainA(4) > 0.95) ringAt(ctx, pl, end, CLS_COL, `${T.after} ${vfmt(R.out)}`, "left");
     // the answer
     const ax = wide ? pl.X(CLS_B[1]) + 26 : 16, ay = wide ? 56 : h - 124, aw = wide ? w - ax - 26 : w - 32;
     tag(ctx, T.answer, ax, ay - 22, INK, 12.5, "left", 700);
@@ -88,10 +86,10 @@ export function ClsFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 05 · Swap the ear and the eye: without positions nothing moves       */
+/* 05 · Swap the bowl's halves: without positions nothing moves         */
 /* ------------------------------------------------------------------ */
 
-const SH_B: Bounds = [-0.5, 0.65, -0.1, 1.0];
+const SH_B: Bounds = [-0.45, 0.6, -0.05, 0.95];
 
 export function ShuffleFig() {
   const T = vitFig.shuffle;
@@ -236,23 +234,23 @@ function panelTitle(ctx: Ctx, s: string, x: number, y: number, color: string) { 
 
 export function ReachFig() {
   const T = vitFig.reach;
-  const q = useRef<number[]>([10, 7]);
+  const q = useRef<number[]>([...SPOON_Q]);
   const [L, setL] = useState(1);
   const img = useImg();
   const { ref, props } = useFig((ctx, w, h, t, f) => {
-    const wide = w >= 620, Q = q.current, wt = cellWeights(CAT_HEAD_PARTS_16, CAT_HEAD_RGB_16, Q[0], Q[1]);
-    const S = wide ? Math.min(h - 84, (w - 80) / 2) : Math.min(w - 24, (h - 170) / 2), c = S / N16;
+    const wide = w >= 620, Q = q.current, wt = cellWeights(PARTS32, RGB32, Q[0], Q[1]);
+    const S = wide ? Math.min(h - 84, (w - 80) / 2) : Math.min(w - 24, (h - 170) / 2), c = S / N32;
     const ax = wide ? (w - 2 * S - 40) / 2 : 12, ay = 34, bx = wide ? ax + S + 40 : 12, by = wide ? ay : ay + S + 74;
     const im = img.current, r = reach(L), lo = Math.floor(r / 2);
     // CNN: only the window survives the veil
     if (im) ctx.drawImage(im, ax, ay, S, S);
     let seen = 0;
-    for (let i = 0; i < N16 * N16; i++) {
-      const rr = Math.floor(i / N16), cc = i % N16, inside = Math.abs(rr - Q[0]) <= lo && Math.abs(cc - Q[1]) <= lo;
+    for (let i = 0; i < N32 * N32; i++) {
+      const rr = Math.floor(i / N32), cc = i % N32, inside = Math.abs(rr - Q[0]) <= lo && Math.abs(cc - Q[1]) <= lo;
       if (inside) seen++;
       else { ctx.fillStyle = "rgba(255,255,255,0.72)"; ctx.fillRect(ax + cc * c, ay + rr * c, c, c); }
     }
-    const x1 = Math.max(0, Q[1] - lo), y1 = Math.max(0, Q[0] - lo), x2 = Math.min(N16, Q[1] + lo + 1), y2 = Math.min(N16, Q[0] + lo + 1);
+    const x1 = Math.max(0, Q[1] - lo), y1 = Math.max(0, Q[0] - lo), x2 = Math.min(N32, Q[1] + lo + 1), y2 = Math.min(N32, Q[0] + lo + 1);
     box(ctx, ax + x1 * c, ay + y1 * c, (x2 - x1) * c, (y2 - y1) * c, COL.b, 2.6);
     box(ctx, ax + Q[1] * c, ay + Q[0] * c, c, c, Q_COL, 2.4);
     panelTitle(ctx, `CNN · 3×3, layer ${L}${T.layer}`, ax, 16, COL.b);
@@ -265,35 +263,38 @@ export function ReachFig() {
       const gx = gx0 + (Q[1] + 0.5) * c, gy = gy0 + (Q[0] + 0.5) * c;
       if (k === 0) grip(ctx, gx, gy, Q_COL, t, f.fresh && !f.reduce);
       f.add({ id: `q${k}`, x: gx, y: gy, r: 22, move: (mx, my) => {
-        const rr = clamp(Math.floor((my - gy0) / c), 0, N16 - 1), cc = clamp(Math.floor((mx - gx0) / c), 0, N16 - 1);
+        const rr = clamp(Math.floor((my - gy0) / c), 0, N32 - 1), cc = clamp(Math.floor((mx - gx0) / c), 0, N32 - 1);
         if (rr !== Q[0] || cc !== Q[1]) q.current = [rr, cc];
       } });
     });
     let full = 0;
-    for (let i = 0; i < N16 * N16; i++) full = Math.max(full, layersTo(Q[0], Q[1], Math.floor(i / N16), i % N16));
+    for (let i = 0; i < N32 * N32; i++) full = Math.max(full, layersTo(Q[0], Q[1], Math.floor(i / N32), i % N32));
     const ty = wide ? ay + S + 22 : by + S + 18;
-    tag(ctx, `${T.sees} ${seen} / 256`, ax, wide ? ty : ay + S + 16, COL.b, 13, "left", 800);
-    tag(ctx, `${T.sees} 256 / 256`, bx, ty, Q_COL, 13, "left", 800);
+    tag(ctx, `${T.sees} ${seen} / ${N32 * N32}`, ax, wide ? ty : ay + S + 16, COL.b, 13, "left", 800);
+    tag(ctx, `${T.sees} ${N32 * N32} / ${N32 * N32}`, bx, ty, Q_COL, 13, "left", 800);
     tag(ctx, `${T.full} ${full}${T.layer}`, ax, wide ? ty + 22 : ay + S + 35, MUTED, 12, "left", 600);
     tag(ctx, T.one, bx, ty + (wide ? 22 : 19), MUTED, 12, "left", 600);
     if (f.fresh) tag(ctx, T.hint, wide ? ax + S : w - 14, wide ? 16 : by - 18, Q_COL, 12, "right", 700);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={440} hm={740}>
+    <Figure canvasRef={ref} props={props} h={470} hm={740}>
       <label className="ad-ctl" style={{ flex: "1 1 240px" }}>
         <span>{vitFig.reach.layers} <b>{L}</b></span>
-        <input type="range" min={1} max={12} step={1} value={L} onChange={(e) => setL(Number(e.target.value))} />
+        <input type="range" min={1} max={30} step={1} value={L} onChange={(e) => setL(Number(e.target.value))} />
       </label>
     </Figure>
   );
 }
 
-/** Paint the right eye's cells with the background colour. */
-const RIGHT_EYE = (r: number, c: number) => CAT_HEAD_PARTS_16[r][c] === "eye" && c >= 10;
-const PARTS_P = paintOver(CAT_HEAD_PARTS_16, CAT_HEAD_PARTS_16, "eye", 10, "bg");
-const RGB_P = paintOver(CAT_HEAD_RGB_16, CAT_HEAD_PARTS_16, "eye", 10, [253 / 255, 236 / 255, 226 / 255]);
-const GRAY_P = paintOver(CAT_HEAD_GRAY_16, CAT_HEAD_PARTS_16, "eye", 10, 0.94);
-const BASE = [10, 7];
+/** The spoon's head: spoon cells (part 8) in rows 0–12 of the 32 × 32 grid. Painting it with the table colour removes it. */
+const SPOON = 8, TABLE = 0, HEAD_LAST_ROW = 12;
+const HEAD = (r: number, c: number) => PARTS32[r][c] === SPOON && r <= HEAD_LAST_ROW;
+const HANDLE = (r: number, c: number) => PARTS32[r][c] === SPOON && r > HEAD_LAST_ROW;
+const GRAY32 = RGB32.map((row) => row.map((v) => 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]));
+const PARTS_P = paintOver(PARTS32, PARTS32, SPOON, HEAD_LAST_ROW, TABLE);
+const RGB_P = paintOver(RGB32, PARTS32, SPOON, HEAD_LAST_ROW, [235 / 255, 230 / 255, 224 / 255]);
+const GRAY_P = paintOver(GRAY32, PARTS32, SPOON, HEAD_LAST_ROW, BG);
+const BASE = SPOON_Q;
 
 export function FixedFig() {
   const T = vitFig.fixed;
@@ -302,21 +303,20 @@ export function FixedFig() {
   const follow = useFollow([0]);
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     const wide = w >= 620, a = follow([painted ? 1 : 0], t, 6, f.reduce)[0];
-    const wt = painted ? cellWeights(PARTS_P, RGB_P, BASE[0], BASE[1]) : cellWeights(CAT_HEAD_PARTS_16, CAT_HEAD_RGB_16, BASE[0], BASE[1]);
-    const w0 = cellWeights(CAT_HEAD_PARTS_16, CAT_HEAD_RGB_16, BASE[0], BASE[1]);
-    const S = wide ? Math.min(h - 96, (w - 80) / 2 - 60) : Math.min(w - 24, (h - 210) / 2), c = S / N16;
+    const wt = painted ? cellWeights(PARTS_P, RGB_P, BASE[0], BASE[1]) : cellWeights(PARTS32, RGB32, BASE[0], BASE[1]);
+    const S = wide ? Math.min(h - 96, (w - 80) / 2 - 60) : Math.min(w - 24, (h - 210) / 2), c = S / N32;
     const ax = wide ? 20 : 12, ay = 34, bx = wide ? w / 2 + 30 : 12, by = wide ? ay : ay + S + 96;
     const im = img.current;
     const paint = (x0: number, y0: number) => {
       ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = BG_RGB;
-      for (let r = 0; r < N16; r++) for (let cc = 0; cc < N16; cc++) if (RIGHT_EYE(r, cc)) ctx.fillRect(x0 + cc * c - 0.5, y0 + r * c - 0.5, c + 1, c + 1);
+      for (let r = 0; r < N32; r++) for (let cc = 0; cc < N32; cc++) if (HEAD(r, cc)) ctx.fillRect(x0 + cc * c - 0.5, y0 + r * c - 0.5, c + 1, c + 1);
       ctx.restore();
     };
     // CNN: the window and its fixed kernel
     if (im) ctx.drawImage(im, ax, ay, S, S);
     paint(ax, ay);
     ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.fillRect(ax, ay, S, S);
-    if (im) ctx.drawImage(im, (BASE[1] - 1) * (im.naturalWidth / N16), (BASE[0] - 1) * (im.naturalWidth / N16), 3 * im.naturalWidth / N16, 3 * im.naturalWidth / N16, ax + (BASE[1] - 1) * c, ay + (BASE[0] - 1) * c, 3 * c, 3 * c);
+    if (im) ctx.drawImage(im, (BASE[1] - 1) * (im.naturalWidth / N32), (BASE[0] - 1) * (im.naturalWidth / N32), 3 * im.naturalWidth / N32, 3 * im.naturalWidth / N32, ax + (BASE[1] - 1) * c, ay + (BASE[0] - 1) * c, 3 * c, 3 * c);
     box(ctx, ax + (BASE[1] - 1) * c, ay + (BASE[0] - 1) * c, 3 * c, 3 * c, COL.b, 2.6);
     panelTitle(ctx, T.cnn, ax, 16, COL.b);
     const kx = wide ? ax + S + 16 : ax + S + 12, ky = ay + 10, kc = wide ? 26 : 22;
@@ -327,7 +327,7 @@ export function FixedFig() {
       ctx.fillRect(x, y, kc - 2, kc - 2);
       text(ctx, v > 0 ? String(v) : v < 0 ? `−${-v}` : "0", x + (kc - 2) / 2, y + (kc - 2) / 2, INK, 12, "center", 700);
     }));
-    const convNow = conv3(painted ? GRAY_P : CAT_HEAD_GRAY_16, BASE[0], BASE[1]);
+    const convNow = conv3(painted ? GRAY_P : GRAY32, BASE[0], BASE[1]);
     if (wide) {
       tag(ctx, T.kSame, kx, ky + 10 + 3 * kc + 12, COL.b, 11.5, "left", 700);
       tag(ctx, `${T.cnnOut} ${fmt(convNow)}`, kx, ky + 10 + 3 * kc + 34, INK, 13, "left", 800);
@@ -339,21 +339,20 @@ export function FixedFig() {
     spotlight(ctx, im, bx, by, S, wt, BASE, 0.7);
     paint(bx, by);
     panelTitle(ctx, T.attn, bx, by - 18, Q_COL);
-    let eyeA = 0, eyeB = 0;
-    w0.forEach((v, i) => { if (RIGHT_EYE(Math.floor(i / N16), i % N16)) eyeA += v; });
-    wt.forEach((v, i) => { if (RIGHT_EYE(Math.floor(i / N16), i % N16) && !painted) eyeB += v; });
-    const self = BASE[0] * N16 + BASE[1];
+    let head = 0, handle = 0;
+    wt.forEach((v, i) => { const r = Math.floor(i / N32), cc = i % N32; if (HEAD(r, cc)) head += v; else if (HANDLE(r, cc)) handle += v; });
     const tx = wide ? bx + S + 16 : bx + S + 14, tyy = by + 10;
-    if (wide || w > 360) {
+    if (wide) {
       tag(ctx, T.eyeW, tx, tyy, MUTED, 11.5, "left", 600);
-      tag(ctx, pct(painted ? eyeB : eyeA), tx, tyy + 22, P_COL[2], 18, "left", 800);
+      tag(ctx, pct(head), tx, tyy + 22, P_COL[1], 18, "left", 800);
       tag(ctx, T.selfW, tx, tyy + 56, MUTED, 11.5, "left", 600);
-      tag(ctx, pct(wt[self]), tx, tyy + 78, Q_COL, 18, "left", 800);
+      tag(ctx, pct(handle), tx, tyy + 78, Q_COL, 18, "left", 800);
     }
     const ty = wide ? ay + S + 24 : by + S + 20;
     tag(ctx, painted ? T.moved : T.hint, wide ? w / 2 : w / 2, wide ? ty + 10 : ty, painted ? Q_COL : MUTED, 12.5, "center", 700);
     if (!wide) {
-      tag(ctx, `${T.eyeW} ${pct(painted ? eyeB : eyeA)} · ${T.selfW} ${pct(wt[self])}`, 12, by + S + 42, INK, 12, "left", 700);
+      tag(ctx, `${T.eyeW} ${pct(head)}`, 12, by + S + 42, INK, 12, "left", 700);
+      tag(ctx, `${T.selfW} ${pct(handle)}`, 12, by + S + 62, INK, 12, "left", 700);
     }
   });
   return (

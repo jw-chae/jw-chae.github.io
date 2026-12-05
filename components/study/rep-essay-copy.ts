@@ -262,29 +262,29 @@ export const repEssay: Record<string, Partial<StudySection>> = {
 /** Every label drawn on the canvases. */
 export const repFig = {
   block: {
-    image: "입력 사진 5×5", pad: "회색 칸은 사진 밖 (zero padding, 0)", b3: "3×3 branch", b1: "1×1 branch", b0: "identity branch",
+    image: "주문판 (그릇 수)", pad: "회색 칸은 가게 밖 (zero padding, 0)", b3: "3×3 branch", b1: "1×1 branch", b0: "identity branch",
     sum: "세 branch의 합", out: "출력 feature map", hint: "주황 창을 끌어 보자", fill: "창이 지나간 자리가 채워진다", clear: "출력 map 비우기", all: "전부 채우기",
   },
   cost: {
     conv3: "3×3 conv", conv1: "1×1 conv", add: "더하기", merged: "합친 3×3 conv", dw3: "3×3 dw", dw1: "1×1 dw", mergedDw: "합친 3×3 dw",
     trained: "branch 셋 그대로", mergedRow: "합친 뒤", compute: "곱셈에 쓴 시간", memory: "메모리를 기다린 시간", maps: "feature map 이동", times: "번",
-    mac: "곱셈", time: "시간", us: "µs", ch: "채널 수 C", kind: "conv 종류", std: "보통 conv", dw: "depthwise conv",
+    mac: "곱셈", time: "시간", us: "µs", ch: "channel 수 C", kind: "conv 종류", std: "보통 conv", dw: "depthwise conv",
     device: "손으로 정한 장치 · 56×56 feature map 한 장",
   },
   merge: {
-    k3: "3×3 branch", k1: "1×1 branch", id: "identity", merged: "합친 kernel", centre: "합친 kernel의 가운데", input: "입력 사진",
+    k3: "3×3 branch", k1: "1×1 branch", id: "identity", merged: "합친 kernel", centre: "합친 kernel의 가운데", input: "주문판",
     sep: "세 branch를 따로 계산해 더함", one: "합친 kernel 하나로", sepShort: "따로 계산해 더함", oneShort: "합친 kernel 하나로",
     gap: "25자리 최대 차이", hint: "칸을 위아래로 끌어 보자", relu: "3×3 branch 안에 ReLU", on: "켬", off: "끔", reset: "kernel 되돌리기", replay: "다시 보기", cut: "ReLU에 잘린 자리",
   },
   fold: {
-    z: "conv 출력 z", y: "BatchNorm 출력", hA: "(μ, β)", hB: "(μ + σ, β + γ)", slope: "기울기 γ/σ", icept: "절편 β − γμ/σ", dots: "사진 25자리의 z",
+    z: "conv 출력 z", y: "BatchNorm 출력", hA: "(μ, β)", hB: "(μ + σ, β + γ)", slope: "기울기 γ/σ", icept: "절편 β − γμ/σ", dots: "식탁 25자리의 z",
     k: "3×3 branch kernel", kf: "접은 kernel", times: "× γ/σ", bias: "bias", viaBn: "conv 뒤에 BatchNorm", viaFold: "접은 kernel + bias",
     centre: "가운데 자리 z = 7", hint: "두 점을 끌어 보자", reset: "처음 값으로",
   },
   batch: {
-    mode: "언제", train: "학습 때", infer: "추론 때", ours: "우리 사진", other: "옆 사진", shift: "옆 사진 밝기",
-    line: "3×3 branch 출력 z, 사진마다 25개", mean: "μ", sd: "σ", fixed: "고정된 μ = 3, σ = 2", stats: "batch 50개에서 구한 μ, σ",
-    out: "우리 사진 가운데의 BatchNorm 출력", z7: "가운데 z = 7 (그대로)",
+    mode: "언제", train: "학습 때", infer: "추론 때", ours: "우리 가게", other: "옆 지점", shift: "옆 지점 식탁마다 추가 주문",
+    line: "3×3 branch 출력 z, 가게마다 25개", mean: "μ", sd: "σ", fixed: "고정된 μ = 3, σ = 2", stats: "batch 50개에서 구한 μ, σ",
+    out: "우리 가게 가운데의 BatchNorm 출력", z7: "가운데 z = 7 (그대로)",
   },
   stack: {
     mode: "모양", train: "학습 때", deploy: "추론 때", layer: "layer", stride: "stride 2", relu: "ReLU", id: "identity",
@@ -308,10 +308,10 @@ export const repFig = {
     hint: "주황 kernel을 끌어 보자", centre: "가운데 자리",
   },
   far: {
-    wide: "넓게 보는 5×5 창", narrow: "좁게 모으는 3×3 창", corner: "모서리", fixed: "고정 3×3 kernel", ls: "LS 식 (장난감)", wts: "LS 가중치", kernel: "고정 kernel",
-    mean: "넓게 본 평균", map: "25자리마다 쓰인 윗줄 가운데 가중치", changed: "모서리 때문에 바뀐 자리", hint: "위아래로 끌어 보자", reset: "모서리 되돌리기", out: "가운데 출력",
+    wide: "넓게 보는 5×5 창", narrow: "좁게 모으는 3×3 창", corner: "구석 식탁", fixed: "고정 3×3 kernel", ls: "LS 식 (장난감)", wts: "LS 가중치", kernel: "고정 kernel",
+    mean: "넓게 본 평균", map: "25자리마다 쓰인 윗줄 가운데 가중치", changed: "구석 식탁 때문에 바뀐 자리", hint: "위아래로 끌어 보자", reset: "구석 식탁 되돌리기", out: "가운데 출력",
   },
   scale: {
-    s: "사진 전체 × s", out: "가운데 자리 출력", fixed: "고정 3×3", ls: "LS 식", line: "LS를 s = 1에서 직선으로 늘렸다면", hint: "끌어 보자",
+    s: "주문판 전체 × s", out: "가운데 자리 출력", fixed: "고정 3×3", ls: "LS 식", line: "LS를 s = 1에서 직선으로 늘렸다면", hint: "끌어 보자",
   },
 };

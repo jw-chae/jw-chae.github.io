@@ -1,11 +1,11 @@
 "use client";
 
-/** Drawing helpers for the pruning essay figures: the cat-head map, weight grids and small charts, all with fig-kit text. */
+/** Drawing helpers for the pruning essay figures: the 국밥 photo map, weight grids and small charts, all with fig-kit text. */
 
 import { useRef } from "react";
 import { INK, MUTED, clamp, rgba, seg, tag, text } from "./fig-kit";
 import type { Ctx } from "./kit";
-import { headImage } from "./prune-kit";
+import { mealImage } from "./prune-kit";
 
 export const WPOS = "#2a6fd6";        // positive weight
 export const WNEG = "#e0314f";        // negative weight, and wrong answers
@@ -35,9 +35,9 @@ export function useEaser(start = 0) {
   };
 }
 
-/** The owner's cat head, 16 x 16 cells; wrong cells washed red, one cell outlined. */
-export function catMap(ctx: Ctx, x: number, y: number, s: number, o: { wrong?: boolean[]; sel?: number | null; selColor?: string; fade?: number } = {}) {
-  const img = headImage(), k = s / 16;
+/** The 국밥 photo cut into 16 x 16 cells; wrong cells washed red, one cell outlined. */
+export function mealMap(ctx: Ctx, x: number, y: number, s: number, o: { wrong?: boolean[]; sel?: number | null; selColor?: string; fade?: number } = {}) {
+  const img = mealImage(), k = s / 16;
   ctx.save();
   if (img) ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, x, y, s, s);
   else { ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(x, y, s, s); }
@@ -60,7 +60,7 @@ export function catMap(ctx: Ctx, x: number, y: number, s: number, o: { wrong?: b
   }
   ctx.restore();
 }
-/** Cell index under a point of a catMap drawn at (x, y, s), or -1. */
+/** Cell index under a point of a mealMap drawn at (x, y, s), or -1. */
 export const cellAt = (px: number, py: number, x: number, y: number, s: number) => {
   const c = Math.floor(((px - x) / s) * 16), r = Math.floor(((py - y) / s) * 16);
   return c >= 0 && c < 16 && r >= 0 && r < 16 ? r * 16 + c : -1;

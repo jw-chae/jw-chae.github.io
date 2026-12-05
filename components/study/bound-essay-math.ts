@@ -62,10 +62,10 @@ export function absDevQuantile(n: number, p: number, level: number) {
 }
 
 /* ------------------------------------------------------------------ */
-/* the 2-D running example: cats and dogs as two Gaussian blobs        */
+/* the 2-D running example: 매운맛 and 순한맛 bowls as two Gaussian blobs */
 /* ------------------------------------------------------------------ */
 
-/** Cats (y = +1) sit around MU, dogs (y = −1) around −MU, both with spread SIG on each axis; each class has probability 1/2. */
+/** Bowls measured as (x₁ redness of the broth, x₂ chili oil on top), both relative to the day's average. 매운맛 (y = +1) sit around MU, 순한맛 (y = −1) around −MU, both with spread SIG on each axis; each class has probability 1/2. */
 export const MU: P2 = [0.7, 0.35];
 export const SIG = 0.75;
 export const N2 = 20;               // training points in the running set
@@ -83,7 +83,7 @@ export function samplePts(n: number, seed: number): Pt[] {
 }
 export const TRAIN: Pt[] = samplePts(N2, SEED2);
 
-/** A line w·x + b = 0; cats are predicted on the side where w·x + b ≥ 0. */
+/** A line w·x + b = 0; 매운맛 is predicted on the side where w·x + b ≥ 0. */
 export type Line = { w: P2; b: number };
 export const predict = (L: Line, x: P2) => (L.w[0] * x[0] + L.w[1] * x[1] + L.b >= 0 ? 1 : -1);
 export const errors = (L: Line, pts: Pt[]) => pts.reduce((s, p) => s + (predict(L, p.x) !== p.y ? 1 : 0), 0);
@@ -100,7 +100,7 @@ export function trueRisk(L: Line) {
 export const BAYES: Line = { w: [MU[0] / Math.hypot(MU[0], MU[1]), MU[1] / Math.hypot(MU[0], MU[1])], b: 0 };
 export const BAYES_RISK = trueRisk(BAYES);
 
-/** Line through two points a → b; the cat side is to the left of a → b. */
+/** Line through two points a → b; the 매운맛 side is to the left of a → b. */
 export function lineThrough(a: P2, b: P2): Line {
   const d: P2 = [b[0] - a[0], b[1] - a[1]], n = Math.hypot(d[0], d[1]) || 1;
   const w: P2 = [-d[1] / n, d[0] / n];
@@ -412,7 +412,7 @@ export function lstsq(A: number[][], y: number[]): number[] {
 }
 
 /* ------------------------------------------------------------------ */
-/* the 1-D running example: 15 noisy points on a curve                  */
+/* the 1-D running example: 15 orders through the day, x = time (open −1, close +1), y = 다대기 spoons wanted over the usual */
 /* ------------------------------------------------------------------ */
 
 export const f1 = (x: number) => Math.sin(Math.PI * x);

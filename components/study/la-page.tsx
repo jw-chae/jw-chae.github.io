@@ -1,7 +1,7 @@
 import { ChapterPage } from "./chapter-page";
 import lesson from "./gukbap/linalg.json";
 import { CubeFig, GridFig, OpsFig, PolarFig, RowFig, ShadeFig } from "./la-figs-a";
-import { ColorFig, FlatFig, FoldFig } from "./la-figs-b";
+import { CollapseFig, ColorFig, FlatFig, FoldFig } from "./la-figs-b";
 import { CloudFig, RsrFig, SpinFig, StackFig } from "./la-figs-c";
 import { AbsFig, SheetFig } from "./la-figs-d";
 
@@ -15,6 +15,7 @@ const scenes = {
   "compose:fold": <FoldFig />,
   "compose:abs": <AbsFig />,
   "compose:color": <ColorFig />,
+  "rank:gray": <CollapseFig />,
   "rank:flat": <FlatFig />,
   "svd:rsr": <RsrFig />,
   "svd:sheet": <SheetFig />,

@@ -1,20 +1,20 @@
 "use client";
 
-/** Drawing helpers for the generalization chapter: the cat/dog plane, lines across it, and small log/linear charts. */
+/** Drawing helpers for the generalization chapter: the 매운맛/순한맛 bowl plane, lines across it, and small log/linear charts. */
 
 import { INK, MUTED, disc, rgba, seg, tag, type Plane } from "./fig-kit";
 import type { Ctx } from "./kit";
 import { MU, SIG, type Line, type P2 } from "./bound-essay-math";
 
 export const C = {
-  cat: "#c27300",       // y = +1
-  dog: "#2a6fd6",       // y = −1
+  pos: "#c27300",       // y = +1, 매운맛
+  neg: "#2a6fd6",       // y = −1, 순한맛
   bad: "#e0314f",       // a wrong answer, a failed bound
   truth: "#0f9d6a",     // true risk, the best line
   bound: "#7c3aed",     // the bound and its band
   line: INK,
 };
-export const labelColor = (y: number) => (y > 0 ? C.cat : C.dog);
+export const labelColor = (y: number) => (y > 0 ? C.pos : C.neg);
 
 /** The true distribution, faintly: 1σ and 2σ circles around each class centre. */
 export function blobs(ctx: Ctx, P: Plane, alpha = 1) {
@@ -31,7 +31,7 @@ export function blobs(ctx: Ctx, P: Plane, alpha = 1) {
   }
 }
 
-/** One labelled point: cats are discs, dogs are squares, so colour is not the only cue. */
+/** One labelled bowl: 매운맛 are discs, 순한맛 are squares, so colour is not the only cue. */
 export function dot(ctx: Ctx, x: number, y: number, label: number, r = 5.5, alpha = 1, ring: string | null = null) {
   const col = rgba(labelColor(label), alpha);
   ctx.save();
@@ -55,7 +55,7 @@ function halfRect(P: Plane, L: Line, side: number): P2[] {
   }
   return out;
 }
-/** Tint the cat side orange and the dog side blue. */
+/** Tint the 매운맛 side orange and the 순한맛 side blue. */
 export function sides(ctx: Ctx, P: Plane, L: Line, alpha = 0.07) {
   for (const s of [1, -1]) {
     const q = halfRect(P, L, s);
@@ -88,6 +88,12 @@ export function drawLine(ctx: Ctx, P: Plane, L: Line, color: string, lw = 2.4, d
 export function frame(ctx: Ctx, P: Plane, color = "rgba(15,23,42,0.16)") {
   const [x0, x1, y0, y1] = P.b;
   ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.strokeRect(P.X(x0), P.Y(y1), (x1 - x0) * P.k, (y1 - y0) * P.k); ctx.restore();
+}
+/** What the two plane axes mean for a bowl: x₁ along the bottom edge, x₂ along the left edge. */
+export function axisNames(ctx: Ctx, P: Plane, x: string, y: string) {
+  const [x0, x1, y0, y1] = P.b;
+  tag(ctx, x + " →", P.X(x1) - 6, P.Y(y0) - 9, MUTED, 11, "right", 700);
+  tag(ctx, "↑ " + y, P.X(x0) + 6, P.Y(y1) + 11, MUTED, 11, "left", 700);
 }
 /** Red cross, for "no line can do this". */
 export function cross(ctx: Ctx, x: number, y: number, r: number, color = C.bad, lw = 2) {

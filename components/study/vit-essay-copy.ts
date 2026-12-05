@@ -305,7 +305,7 @@ export const vitEssay: Record<string, Partial<StudySection>> = {
   },
 };
 
-/** Canvas labels of the essay figures. */
+/** Canvas labels of the essay figures (the 국밥 photo cut into patches). */
 export const vitFig = {
   grid: {
     wash: "선이 너무 많아 면으로 칠했다", hint: "모서리를 끌어 patch 크기 바꾸기", side: "patch 한 변", tokens: "토큰 수 N", pairs: "attention이 비교하는 쌍 N²",
@@ -316,24 +316,23 @@ export const vitFig = {
     row: ["1행 [+ − + −]", "2행 [+ + − −]"], same: "네 patch 모두 같은 E를 쓴다", plane: "토큰 = 숫자 둘 = 화살표 하나", reset: "밝기 되돌리기",
   },
   read: { owner: "Q의 주인:", sum: "칸의 숫자: attention weight (합 100%)", hint: "칸을 눌러 Q의 주인 바꾸기", qk: "어디를 읽나: Q·K", v: "무엇을 가져오나: z + Σ weight × V", out: "attention 출력" },
-  parts: { bg: "배경", cream: "크림색 털", point: "짙은 갈색 털", ear: "귀 안쪽", eye: "눈" },
   map: {
-    hint: "끌고 다니기", query: "Q를 내는 칸", row: "행", col: "열", same: "같은 부위가 받은 weight", reset: "왼쪽 눈으로",
+    hint: "끌고 다니기", query: "Q를 내는 칸", row: "행", col: "열", same: "같은 부위가 받은 weight", reset: "숟가락 손잡이로",
     rings: "query에서 떨어진 칸 수", near: "1칸 이내:", window: "3 × 3 창",
   },
   swap: {
-    photo: "①이 네 patch를 읽는다", painted: "빈 배경", bar: "①의 attention weight", before: "③이 눈일 때", now: "지금 z①′", kept: "(그대로)",
+    photo: "①이 네 patch를 읽는다", painted: "빈 식탁", bar: "①의 attention weight", before: "③이 뚝배기일 때", now: "지금 z①′", kept: "(그대로)",
     zIn: "layer에 들어가기 전 z①", w13: "①이 ③에 준 weight", zOut: "layer를 지난 z①′", empty: "③의 V가 [0, 0]이라 보태는 것이 없다",
-    slider: "③ patch", eye: "눈과 뺨", bg: "빈 배경",
+    slider: "③ patch", eye: "뚝배기 아래쪽", bg: "빈 식탁",
   },
   cls: {
     noPix: "픽셀 없는 토큰", self: "자기", bar: "[CLS]의 attention weight", mean: "평균 pooling이었다면: 25%씩", start: "처음", after: "layer를 지난 [CLS]",
-    answer: "답: [CLS]에 W를 곱하고 softmax", third: "③ patch", eye: "눈과 뺨", bg: "빈 배경", replay: "다시 보기",
+    answer: "답: [CLS]에 W를 곱하고 softmax", third: "③ patch", eye: "뚝배기 아래쪽", bg: "빈 식탁", replay: "다시 보기",
   },
   shuffle: {
-    photo: "귀 조각을 누르면 ①과 ③이 자리를 바꾼다", slot: "자리 ", hint: "귀 조각 누르기", orig: "원래", swap: "맞바꿈", out: "layer를 지난 귀", same: "같은 점",
-    earIn: "귀 토큰", colOrig: "원래 배치", colSwap: "맞바꾼 배치", rowW: "귀가 눈에 준 weight", rowOut: "layer를 지난 귀 토큰", rowCat: "[CLS]의 고양이 확률",
-    gap: "두 배치의 귀 토큰 사이 거리", arr: "배치", pe: "position embedding", off: "없음", on: "더함",
+    photo: "① 조각을 누르면 ①과 ③이 자리를 바꾼다", slot: "자리 ", hint: "① 조각 누르기", orig: "원래", swap: "맞바꿈", out: "layer를 지난 ①", same: "같은 점",
+    earIn: "① 토큰", colOrig: "원래 배치", colSwap: "맞바꾼 배치", rowW: "①이 ③에 준 weight", rowOut: "layer를 지난 ① 토큰", rowCat: "[CLS]의 국밥 확률",
+    gap: "두 배치의 ① 토큰 사이 거리", arr: "배치", pe: "position embedding", off: "없음", on: "더함",
   },
   pos: {
     raster: "번호로는 다음 칸", hint: "끌고 다니기", ref: "기준 칸", row: "행", col: "열", num: "번호", right: "바로 오른쪽 칸", below: "바로 아래 칸",
@@ -341,9 +340,9 @@ export const vitFig = {
   },
   reach: { layer: "개", attn: "Attention · 첫 layer", sees: "보는 칸", full: "이 칸이 전체를 보려면 CNN은 layer", one: "attention은 첫 layer에서 전부", hint: "주황 칸을 끌어 옮기기", layers: "CNN layer 수" },
   fixed: {
-    cnn: "CNN · 3 × 3 창", kernel: "kernel (학습 뒤 고정)", kSame: "사진이 바뀌어도 그대로", cnnOut: "창의 출력", attn: "Attention · 왼쪽 눈의 weight",
-    eyeW: "오른쪽 눈이 받은 weight", selfW: "자기 칸", moved: "kernel은 그대로, attention weight는 다시 나뉜다", hint: "오른쪽 눈을 칠하면 두 쪽은 어떻게 될까",
-    toggle: "오른쪽 눈", keep: "그대로", paint: "배경으로 칠함",
+    cnn: "CNN · 3 × 3 창", kernel: "kernel (학습 뒤 고정)", kSame: "사진이 바뀌어도 그대로", cnnOut: "창의 출력", attn: "Attention · 손잡이 칸의 weight",
+    eyeW: "숟가락 머리가 받은 weight", selfW: "손잡이 칸들이 받은 weight", moved: "kernel은 그대로, attention weight는 다시 나뉜다", hint: "숟가락 머리를 지우면 두 쪽은 어떻게 될까",
+    toggle: "숟가락 머리", keep: "그대로", paint: "식탁색으로 칠함",
   },
   dino: {
     photo: "사진 한 장, crop 둘", teacher: "teacher", tDoes: "global crop · 고치지 않는다", student: "student", sDoes: "local crop · loss가 고친다",
@@ -356,13 +355,14 @@ export const vitFig = {
     ok: "사진마다 다른 차원이 높다", ent: "평균 entropy", centering: "centering", on: "켬", off: "끔", temp: "teacher temperature",
   },
   bank: {
-    clusters: ["껍질", "배경", "그림자"], leakTag: "정상인 척 섞인 결함", test: "검사할 patch", hint: "끌어 보기", score: "anomaly score",
-    scoreIs: "가장 가까운 정상 토큰까지의 거리", bankN: "memory bank 속 토큰", pick: "검사할 patch", ok: "껍질", bad: "깨진 자리",
+    clusters: ["국물", "식탁", "뚝배기 테두리"], leakTag: "정상인 척 섞인 결함", test: "검사할 patch", hint: "끌어 보기", score: "anomaly score",
+    scoreIs: "가장 가까운 정상 토큰까지의 거리", bankN: "memory bank 속 토큰", pick: "검사할 patch", ok: "국물", bad: "금 간 자리",
     leak: "memory bank", clean: "정상만", dirty: "결함이 섞여 들어감",
   },
-  hazel: {
-    test: "검사할 사진", bank: "memory bank: 정상 사진 한 장", bankShort: "memory bank (정상)", loading: "이미지 불러오는 중", hint: "왼쪽 사진의 patch 누르기",
-    feats: "주황: 누른 patch · 초록: 가장 가까운 정상", heads: ["빨강", "초록", "파랑", "거칠기", "경계"],
-    dist: "anomaly score = 가장 가까운 정상까지의 거리", high: "이 사진에서 높은 편", low: "이 사진에서 낮은 편",
+  crack: {
+    test: "검사할 사진: 손잡이에 금 간 뚝배기", testShort: "검사할 사진", bank: "memory bank: 정상 사진 한 장", bankShort: "memory bank (정상)",
+    loading: "사진 불러오는 중", hint: "왼쪽 사진의 patch 누르기", feats: "주황: 누른 patch · 초록: 가장 가까운 정상", heads: ["빨강", "초록", "파랑", "거칠기", "경계"],
+    dist: "anomaly score = 가장 가까운 정상까지의 거리", high: "이 사진에서 높은 편", low: "이 사진에서 낮은 편", median: "이 사진 patch 점수의 중간값",
+    light: "검사 사진의 조명", lights: ["정상과 같게", "15% 밝게"],
   },
 };

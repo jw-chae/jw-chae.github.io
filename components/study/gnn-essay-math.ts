@@ -1,5 +1,8 @@
-/** Numbers behind the GNN essay figures: Zachary's karate club, message passing, a GCN and a GAT trained right here,
- *  Weisfeiler-Lehman colour refinement and a readout over two molecules. Import-free so node can run it. */
+/** Numbers behind the GNN essay figures: a 34-place broth supply network, message passing, a GCN and a GAT trained right here,
+ *  Weisfeiler-Lehman colour refinement and a readout over two molecules. Import-free so node can run it.
+ *  The essay tells the graph as 국밥 places (place 1 = 본점 kitchen, place 34 = 육수 공장, an edge = broth or goods passed
+ *  between two places, the side = whose broth a place runs on). Its edges and sides are Zachary's karate club data unchanged,
+ *  which the chapter says in a fold, so every number is that real graph's number. */
 
 export type Mat = number[][];
 export type V2 = [number, number];

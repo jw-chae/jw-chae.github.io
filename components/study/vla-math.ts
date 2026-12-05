@@ -1,6 +1,7 @@
-/** Arithmetic behind the VLA study scenes. One table seen from above, one two-finger gripper,
- *  a red cup, a blue cup, a vase in the way and a plate. Every number is hand-set for illustration
- *  (centimetres, one step = 0.1 s) and computed here; nothing is measured on a robot. */
+/** Arithmetic behind the VLA study scenes. One 국밥 table seen from above, one two-finger gripper coming in from the
+ *  right, a hot 뚝배기 full of soup in the way, two empty bowls (the left one is the one to clear) and a tray for the
+ *  dishes. Every number is hand-set for illustration (centimetres, one step = 0.1 s) and computed here; nothing is
+ *  measured on a robot. */
 
 export type P = [number, number];
 /** One action: how far the gripper moves this step, and whether it should be closed (1) or open (0) after it. */
@@ -13,21 +14,23 @@ export type Seg = { to: P } | { grip: 0 | 1 };
 export const HZ = 10;          // decisions per second in the toy
 export const STEP = 2;         // the gripper moves at most 2 cm per step
 export const TABLE = { w: 60, h: 40 };
-export const START: P = [8, 20];
-export const VASE = { x: 30, y: 20, r: 5 };
+export const START: P = [54, 20];
+/** The hot 뚝배기 (14 cm across) the gripper must not touch. */
+export const POT = { x: 30, y: 20, r: 7 };
 export const GRIP_R = 2;
-export const CLEAR = VASE.r + GRIP_R;   // the gripper's centre must stay this far from the vase's centre
-export const RED: P = [50, 20];
-export const BLUE: P = [46, 6];
-export const PLATE: P = [38, 34];
-export const CUP_R = 2.5;
-export const PLATE_R = 4.5;
+export const CLEAR = POT.r + GRIP_R;   // the gripper's centre must stay this far from the 뚝배기's centre
+/** The empty bowl on the left (the one the instruction names), the empty bowl on the right, the tray. */
+export const LEFT: P = [8, 20];
+export const RIGHT: P = [48, 33];
+export const TRAY: P = [12, 34];
+export const BOWL_R = 4;
+export const TRAY_W = 14, TRAY_H = 8;
 
 const mirror = (p: P): P => [p[0], TABLE.h - p[1]];
-/** The demonstrator's two ways around the vase: over it (y up) and under it. */
-export const WAY_OVER: P[] = [[16, 20], [28, 29], [32, 29], [44, 20]];
+/** The demonstrator's two ways around the 뚝배기: over it (y up, the far side of the table) and under it. */
+export const WAY_OVER: P[] = [[46, 20], [30, 32], [14, 20]];
 export const WAY_UNDER: P[] = WAY_OVER.map(mirror);
-export const taskSegs = (way: P[], cup: P): Seg[] => [...way.map((to) => ({ to })), { to: cup }, { grip: 1 }, { to: PLATE }, { grip: 0 }];
+export const taskSegs = (way: P[], bowl: P): Seg[] => [...way.map((to) => ({ to })), { to: bowl }, { grip: 1 }, { to: TRAY }, { grip: 0 }];
 
 /** Execute a list of targets at no more than STEP cm per step, recording the picture-time position and the action. */
 export function rollout(start: P, segs: Seg[], g0: 0 | 1 = 0): Run {
@@ -53,22 +56,22 @@ export function rollout(start: P, segs: Seg[], g0: 0 | 1 = 0): Run {
 }
 
 export const positions = (r: Run): P[] => [...r.steps.map((s) => s.p), r.end];
-export const distVase = (p: P) => Math.hypot(p[0] - VASE.x, p[1] - VASE.y);
-export const hitsVase = (p: P) => distVase(p) < CLEAR;
+export const distPot = (p: P) => Math.hypot(p[0] - POT.x, p[1] - POT.y);
+export const hitsPot = (p: P) => distPot(p) < CLEAR;
 
-export const OVER = rollout(START, taskSegs(WAY_OVER, RED));
-export const UNDER = rollout(START, taskSegs(WAY_UNDER, RED));
-export const BLUE_RUN = rollout(START, taskSegs([], BLUE));
+export const OVER = rollout(START, taskSegs(WAY_OVER, LEFT));
+export const UNDER = rollout(START, taskSegs(WAY_UNDER, LEFT));
+export const RIGHT_RUN = rollout(START, taskSegs([], RIGHT));
 
 /* ---- 01 · one step of the loop, and one training example ---- */
 
 export const sqErr = (a: Act, b: Act) => (a.dx - b.dx) ** 2 + (a.dy - b.dy) ** 2;
 /** What an untrained model might say at the first picture (hand-set), against the demonstrator's answer. */
-export const PRED0: Act = { dx: 1.8, dy: 0.3, g: 0 };
+export const PRED0: Act = { dx: -1.8, dy: 0.3, g: 0 };
 export const LOSS0 = sqErr(PRED0, OVER.steps[0].a);
 export const seconds = (r: Run) => r.steps.length / HZ;
 
-/* ---- 02 · two demonstrations part at the vase; the squared error prefers their average ---- */
+/* ---- 02 · two demonstrations part at the 뚝배기; the squared error prefers their average ---- */
 
 /** The step index at which the two demonstrations take different actions from the same picture. */
 export const BRANCH_AT = OVER.steps.findIndex((s, i) => s.a.dy !== UNDER.steps[i].a.dy);
@@ -80,7 +83,7 @@ export const A_MEAN = meanAct(A_OVER, A_UNDER);
 /** Average squared error of one prediction over the two demonstrations at the fork. */
 export const mseVsDemos = (pred: Act) => (sqErr(pred, A_OVER) + sqErr(pred, A_UNDER)) / 2;
 
-/** Follow the average of the two demonstrations step by step until the gripper hits the vase. */
+/** Follow the average of the two demonstrations step by step until the gripper hits the 뚝배기. */
 export function meanRollout(): { path: P[]; hit: number } {
   const path: P[] = [[START[0], START[1]]];
   let p: P = [START[0], START[1]];
@@ -88,7 +91,7 @@ export function meanRollout(): { path: P[]; hit: number } {
     const a = meanAct(OVER.steps[t].a, UNDER.steps[t].a);
     p = [p[0] + a.dx, p[1] + a.dy];
     path.push(p);
-    if (hitsVase(p)) return { path, hit: t };
+    if (hitsPot(p)) return { path, hit: t };
   }
   return { path, hit: -1 };
 }
@@ -105,61 +108,61 @@ export const tokensOf = (a: Act, n = BINS) => [binOf(a.dx, n), binOf(a.dy, n), a
 /** Cross-entropy averaged over the two demonstrations at the fork, if the model puts pOver on the "over" bin. */
 export const ceAtFork = (pOver: number) => (-Math.log(pOver) - Math.log(1 - pOver)) / 2;
 
-/* ---- 04 · action chunking: decide every k steps, and what happens when the cup is pushed ---- */
+/* ---- 04 · action chunking: decide every k steps, and what happens when the bowl is pushed ---- */
 
 export const CHUNKS = [1, 5, 10, 20];
 export const P_OFF = 0.02;   // hand-set chance that one decision leaves the demonstrations
 export const decisions = (n: number, k: number) => Math.ceil(n / k);
 export const stayOn = (n: number) => (1 - P_OFF) ** n;
-export const PUSH_T = 21;           // the cup is pushed just before the picture of step 21
-export const PUSHED: P = [50, 12];
+export const PUSH_T = 21;           // the bowl is pushed just before the picture of step 21
+export const PUSHED: P = [8, 11];   // the customer slides it toward the near edge
 
-type World = { p: P; g: 0 | 1; holding: boolean; cup: P };
-/** The demonstrator's plan from wherever the gripper is: around the vase if not past it, then the cup, the plate. */
+type World = { p: P; g: 0 | 1; holding: boolean; bowl: P };
+/** The demonstrator's plan from wherever the gripper is: the rest of the way over the 뚝배기, then the bowl, the tray. */
 function planFrom(w: World): Seg[] {
-  if (w.holding) return [{ to: PLATE }, { grip: 0 }];
+  if (w.holding) return [{ to: TRAY }, { grip: 0 }];
   const segs: Seg[] = [];
   if (w.g === 1) segs.push({ grip: 0 });
-  if (w.p[0] < WAY_OVER[2][0]) for (const q of WAY_OVER) if (q[0] > w.p[0] + 1e-6) segs.push({ to: q });
-  segs.push({ to: w.cup }, { grip: 1 }, { to: PLATE }, { grip: 0 });
+  for (const q of WAY_OVER) if (q[0] < w.p[0] - 1e-6) segs.push({ to: q });
+  segs.push({ to: w.bowl }, { grip: 1 }, { to: TRAY }, { grip: 0 });
   return segs;
 }
 
-export type ChunkStep = { p: P; a: Act; t: number; blind: boolean; cup: P };
-export type ChunkRun = { steps: ChunkStep[]; end: P; decided: number[]; airGrasp: number[]; done: number; cupEnd: P };
+export type ChunkStep = { p: P; a: Act; t: number; blind: boolean; bowl: P };
+export type ChunkRun = { steps: ChunkStep[]; end: P; decided: number[]; airGrasp: number[]; done: number; bowlEnd: P };
 
 /** Run the demonstrator's plan, but only look at the picture every k steps; in between, play the stored actions.
- *  `push` moves the cup just before the picture of step PUSH_T: true moves it to PUSHED, a point moves it there. */
+ *  `push` moves the bowl just before the picture of step PUSH_T: true moves it to PUSHED, a point moves it there. */
 export function chunkRun(k: number, push: boolean | P, maxT = 90): ChunkRun {
-  const w: World = { p: [START[0], START[1]], g: 0, holding: false, cup: [RED[0], RED[1]] };
+  const w: World = { p: [START[0], START[1]], g: 0, holding: false, bowl: [LEFT[0], LEFT[1]] };
   const to: P | null = push === true ? PUSHED : push === false ? null : push;
   let queue: Act[] = [];
   let last = -1;
   const steps: ChunkStep[] = [], decided: number[] = [], airGrasp: number[] = [];
   let done = -1;
   for (let t = 0; t < maxT; t++) {
-    if (to && t === PUSH_T && !w.holding) w.cup = [to[0], to[1]];
+    if (to && t === PUSH_T && !w.holding) w.bowl = [to[0], to[1]];
     if (t % k === 0) {
       queue = rollout(w.p, planFrom(w), w.g).steps.slice(0, k).map((s) => s.a);
       decided.push(t);
       last = t;
     }
     const a = queue.shift() ?? { dx: 0, dy: 0, g: w.g };
-    steps.push({ p: [w.p[0], w.p[1]], a, t, blind: Boolean(to) && t >= PUSH_T && last < PUSH_T, cup: [w.cup[0], w.cup[1]] });
+    steps.push({ p: [w.p[0], w.p[1]], a, t, blind: Boolean(to) && t >= PUSH_T && last < PUSH_T, bowl: [w.bowl[0], w.bowl[1]] });
     const before = w.g;
     w.p = [w.p[0] + a.dx, w.p[1] + a.dy];
     w.g = a.g;
-    if (w.holding) w.cup = [w.p[0], w.p[1]];
+    if (w.holding) w.bowl = [w.p[0], w.p[1]];
     if (before === 0 && w.g === 1) {
-      if (Math.hypot(w.p[0] - w.cup[0], w.p[1] - w.cup[1]) < 0.5) w.holding = true;
+      if (Math.hypot(w.p[0] - w.bowl[0], w.p[1] - w.bowl[1]) < 0.5) w.holding = true;
       else airGrasp.push(t);
     }
     if (before === 1 && w.g === 0 && w.holding) {
       w.holding = false;
-      if (Math.hypot(w.p[0] - PLATE[0], w.p[1] - PLATE[1]) < 0.5) { done = t + 1; break; }
+      if (Math.hypot(w.p[0] - TRAY[0], w.p[1] - TRAY[1]) < 0.5) { done = t + 1; break; }
     }
   }
-  return { steps, end: w.p, decided, airGrasp, done, cupEnd: w.cup };
+  return { steps, end: w.p, decided, airGrasp, done, bowlEnd: w.bowl };
 }
 
 /* ---- 05 · flow matching: noise becomes one whole chunk of 16 actions ---- */
@@ -218,7 +221,7 @@ export function chunkPath(x: number[], from: P = BRANCH): P[] {
   for (let i = 0; i < H; i++) { const q = out[out.length - 1]; out.push([q[0] + x[2 * i], q[1] + x[2 * i + 1]]); }
   return out;
 }
-export const firstHit = (path: P[]) => path.findIndex(hitsVase);
+export const firstHit = (path: P[]) => path.findIndex(hitsPot);
 
 /* ---- 06 · FAST: a chunk of one action number, rewritten as cosine coefficients ---- */
 
@@ -261,13 +264,13 @@ export const METHODS: Method[] = [
 /** 01 · one demonstration is one training pair per step. */
 export const PAIRS = OVER.steps.length;
 
-/** 02 · keep giving the same answer from `from` for n steps; where does the gripper go, and does it touch the vase? */
+/** 02 · keep giving the same answer from `from` for n steps; where does the gripper go, and does it touch the 뚝배기? */
 export function repeatPath(from: P, a: { dx: number; dy: number }, n = 9): { path: P[]; hit: number } {
   const path: P[] = [[from[0], from[1]]];
   for (let i = 0; i < n; i++) {
     const q = path[path.length - 1], nq: P = [q[0] + a.dx, q[1] + a.dy];
     path.push(nq);
-    if (hitsVase(nq)) return { path, hit: i + 1 };
+    if (hitsPot(nq)) return { path, hit: i + 1 };
   }
   return { path, hit: -1 };
 }
@@ -304,7 +307,7 @@ export function flowAt(s: FlowSample, tau: number) {
 }
 /** Training mixes one noise chunk and one demonstration chunk on a straight line; the target velocity is A − ε. */
 export const mixChunk = (eps: number[], A: number[], tau: number) => eps.map((e, i) => (1 - tau) * e + tau * A[i]);
-export const TRAIN_EPS = noiseChunk(179);   // a draw whose path wanders down and left, clear of both demonstrations
+export const TRAIN_EPS = noiseChunk(179);   // a draw whose path wanders away from both demonstrations
 
 /** 06 · the same smooth turn recorded at a faster control rate (monotone cubic through the eight hand-set values). */
 export function resampleSig(n: number): number[] {
@@ -332,10 +335,10 @@ export const basis = (k: number, x: number) => Math.sqrt((k === 0 ? 1 : 2) / SIG
 export const GAMMA_STEPS = [1, 2, 5, 10, 20, 50, 100];
 
 /** 07 · one second of control in the toy: forward passes of the big model (and how many of them read a new picture), small passes. */
-export type Cost = { key: Method["key"]; big: number; reads: number; small: number; hitsVase: boolean };
+export type Cost = { key: Method["key"]; big: number; reads: number; small: number; hitsPot: boolean };
 export const COSTS: Cost[] = [
-  { key: "reg", big: HZ, reads: HZ, small: 0, hitsVase: true },
-  { key: "tok", big: HZ * 3, reads: HZ, small: 0, hitsVase: false },
-  { key: "flow", big: 1, reads: 1, small: FLOW_STEPS, hitsVase: false },
-  { key: "fast", big: 3 * fastQuant(10).nonzero, reads: 1, small: 0, hitsVase: false },
+  { key: "reg", big: HZ, reads: HZ, small: 0, hitsPot: true },
+  { key: "tok", big: HZ * 3, reads: HZ, small: 0, hitsPot: false },
+  { key: "flow", big: 1, reads: 1, small: FLOW_STEPS, hitsPot: false },
+  { key: "fast", big: 3 * fastQuant(10).nonzero, reads: 1, small: 0, hitsPot: false },
 ];

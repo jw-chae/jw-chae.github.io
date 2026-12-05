@@ -1,7 +1,9 @@
 /** Every word drawn on the generalization chapter's canvases and controls. */
 export const boundFig = {
-  cat: "순한맛",
-  dog: "매운맛",
+  spicy: "매운맛",
+  mild: "순한맛",
+  axisX: "x₁ 국물이 붉은 정도",
+  axisY: "x₂ 고추기름",
   gapLine: {
     hint: "끝점을 끌어 선을 옮겨 보자",
     train: "훈련 오차",
@@ -10,7 +12,7 @@ export const boundFig = {
     wrong: "틀린 훈련 점",
     btn: ["처음 선", "ERM", "진짜 최선의 선"],
     show: "선",
-    catSide: "순한맛이라고 답하는 쪽",
+    spicySide: "매운맛이라고 답하는 쪽",
     note: "진짜 오차는 분포를 아는 우리만 계산할 수 있다",
   },
   gapRedraw: {
@@ -30,7 +32,7 @@ export const boundFig = {
     cur: "지금 δ", ref: "δ = 0.05", need: "필요한 n", exact: "실제 95% 범위 (R = 0.148)",
   },
   unionPick: {
-    k: "후보 선 k", coin: "동전 다시 던지기", coinNote: "라벨은 동전 던지기: 점의 위치와 아무 상관이 없다",
+    k: "후보 선 k", coin: "동전 다시 던지기", coinNote: "라벨은 동전 던지기라 국물과 아무 상관이 없다",
     best: "훈련 오차가 가장 낮은 후보", trainBest: "그 선의 훈련 오차", truth: "진짜 오차 (어떤 선이든)",
     hist: "동전 300번 던졌을 때 가장 낮은 훈련 오차", edge: "union bound가 허락하는 바닥", below0: "0 아래",
     mean: "평균",

@@ -8,14 +8,14 @@ import { Figure } from "./fig-frame";
 import type { Ctx } from "./kit";
 import { vlaFig } from "./vla-essay-copy";
 import {
-  A_MEAN, A_OVER, A_UNDER, BINS, BIN_HI, BIN_LO, BIN_STEPS, BLUE, BLUE_RUN, BRANCH, BRANCH_AT, HZ, MEAN_RUN, MSE_FLOOR, OVER, PAIRS, PRED0, RED, START, UNDER,
+  A_MEAN, A_OVER, A_UNDER, BINS, BIN_HI, BIN_LO, BIN_STEPS, BRANCH, BRANCH_AT, HZ, LEFT, MEAN_RUN, MSE_FLOOR, OVER, PAIRS, PRED0, RIGHT, RIGHT_RUN, START, UNDER,
   binCenter, binOf, binWidth, mseVsDemos, positions, repeatPath, type P,
 } from "./vla-math";
 import { C, along, arrowPx, box, cameraFrame, drawTable, gripper, newClock, path, sg, tableIn, tick, useTableFig, wrapTag, xMark, type TL } from "./vla-figkit";
 
 const NAMES = vlaFig.names;
 const GRIP = vlaFig.grip;
-const REACH = OVER.steps.findIndex((s) => s.a.g === 1);   // the step that closes on the red cup
+const REACH = OVER.steps.findIndex((s) => s.a.g === 1);   // the step that closes on the left bowl
 
 /** A small (Δx, Δy) plane with one action arrow, for readouts. */
 function actionDial(ctx: Ctx, x: number, y: number, s: number, a: { dx: number; dy: number } | null, color: string) {
@@ -38,7 +38,7 @@ export function LoopFig() {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const clock = useRef(newClock());
-  const run = task === 0 ? OVER : BLUE_RUN;
+  const run = task === 0 ? OVER : RIGHT_RUN;
   const N = run.steps.length;
   const { ref, props } = useTableFig((ctx, w, h, t) => {
     const pts = positions(run);
@@ -50,11 +50,11 @@ export function LoopFig() {
     const cur = Math.min(N, Math.floor(s)), frac = s - cur;
     const grasp = run.steps.findIndex((st) => st.a.g === 1);
     const here = along(pts, s), held = cur > grasp;
-    const cupAt: P = held ? here : task === 0 ? RED : BLUE;
+    const bowlNow: P = held ? here : task === 0 ? LEFT : RIGHT;
     const a = cur < N ? run.steps[cur].a : null;
     const gPrev = cur > 0 ? run.steps[cur - 1].a.g : 0, gNow = a ? lerp(gPrev, a.g, on ? frac : 0) : gPrev;
     const flash = on ? Math.max(0, 1 - frac * 3) : 0;
-    const objs = { red: task === 0 ? cupAt : RED, blue: task === 1 ? cupAt : BLUE };
+    const objs = { left: task === 0 ? bowlNow : LEFT, right: task === 1 ? bowlNow : RIGHT };
 
     drawTable(ctx, L, { names: NAMES, ...objs });
     cameraFrame(ctx, L, flash, T.cam);
@@ -135,7 +135,8 @@ export function LoopFig() {
 /* 01b · Behavior cloning: the loss is the square on the gap            */
 /* ------------------------------------------------------------------ */
 
-const LOSS_B: Bounds = [-0.4, 2.7, -1.05, 1.05];
+const LOSS_B: Bounds = [-2.7, 0.4, -1.05, 1.05];
+const A0: P = [OVER.steps[0].a.dx, OVER.steps[0].a.dy];   // the demonstrator's first answer, 2 cm to the left
 
 export function LossFig() {
   const T = vlaFig.loss;
@@ -152,14 +153,14 @@ export function LossFig() {
     path(ctx, L, pts, rgba(C.gt, 0.35), 1.4);
     pts.slice(0, PAIRS).forEach((q, i) => disc(ctx, L.X(q[0]), L.Y(q[1]), i === 0 ? 4.5 : 2.4, rgba(C.gt, i === 0 ? 1 : 0.65)));
     disc(ctx, L.X(START[0]), L.Y(START[1]), 9, null, C.cam, 1.6);
-    tag(ctx, T.first, L.X(START[0]), L.Y(START[1]) - 17, C.cam, 12, "left", 700);
-    if (wide) seg(ctx, L.X(START[0]) + 10, L.Y(START[1]), P.X(-0.4), P.Y(0), rgba(C.cam, 0.25), 1, [4, 4]);
+    tag(ctx, T.first, L.X(START[0]), L.Y(START[1]) - 17, C.cam, 12, "right", 700);
+    if (wide) seg(ctx, L.X(START[0]) + 10, L.Y(START[1]), P.X(LOSS_B[0]), P.Y(0), rgba(C.cam, 0.25), 1, [4, 4]);
 
     // the action plane of the first picture
     ctx.save(); clipTo(ctx, P); paper(ctx, P, 0.5); ctx.restore();
-    tag(ctx, T.plane, P.X(-0.38), P.Y(1.05) + 12, MUTED, 12, "left", 600);
-    tag(ctx, "Δx", P.X(2.68), P.Y(0) + 12, MUTED, 11.5, "right", 600);
-    const A: P = [2, 0], Q = pr.current, gx = A[0] - Q[0], gy = A[1] - Q[1], e2 = gx * gx + gy * gy;
+    tag(ctx, T.plane, P.X(LOSS_B[0]) + 4, P.Y(1.05) + 12, MUTED, 12, "left", 600);
+    tag(ctx, "Δx", P.X(LOSS_B[0]) + 4, P.Y(0) + 12, MUTED, 11.5, "left", 600);
+    const A: P = A0, Q = pr.current, gx = A[0] - Q[0], gy = A[1] - Q[1], e2 = gx * gx + gy * gy;
     if (e2 > 1e-4) {
       // the square on the gap: its area is the loss
       let nx = -gy, ny = gx;
@@ -176,14 +177,14 @@ export function LossFig() {
     }
     vec(ctx, P, [0, 0], A, C.gt, 3.4);
     vec(ctx, P, [0, 0], Q, C.out, 3.4);
-    tag(ctx, `${T.demo} (+2.00, 0.00)`, P.X(1), P.Y(0) + (Q[1] < -0.12 ? -16 : 18), C.gt, 12.5, "center", 700);
+    tag(ctx, `${T.demo} (${sg(A[0])}, ${sg(A[1])})`, P.X(A[0] / 2), P.Y(0) + (Q[1] < -0.12 ? -16 : 18), C.gt, 12.5, "center", 700);
     const qx = P.X(Q[0]), qy = P.Y(Q[1]);
-    tag(ctx, `${T.pred} (${sg(Q[0])}, ${sg(Q[1])})`, qx - 14, qy + (Q[1] >= 0 ? -20 : 20), C.out, 12.5, "right", 700);
+    tag(ctx, `${T.pred} (${sg(Q[0])}, ${sg(Q[1])})`, qx + 14, qy + (Q[1] >= 0 ? -20 : 20), C.out, 12.5, "left", 700);
     grip(ctx, qx, qy, C.out, t, f.fresh && !f.reduce);
-    if (f.fresh) tag(ctx, T.hint, qx - 14, qy + (Q[1] >= 0 ? -42 : 42), rgba(C.out, 0.9), 12, "right", 600);
+    if (f.fresh) tag(ctx, T.hint, qx + 14, qy + (Q[1] >= 0 ? -42 : 42), rgba(C.out, 0.9), 12, "left", 600);
     f.add({ id: "q", x: qx, y: qy, move: (px, py) => {
-      let u = clamp(P.U(px), -0.3, 2.62), v = clamp(P.V(py), -0.98, 0.98);
-      if (Math.hypot(u - 2, v) < 0.05) { u = 2; v = 0; }
+      let u = clamp(P.U(px), -2.62, 0.3), v = clamp(P.V(py), -0.98, 0.98);
+      if (Math.hypot(u - A0[0], v - A0[1]) < 0.05) { u = A0[0]; v = A0[1]; }
       pr.current = [u, v];
       if (!moved) setMoved(true);
     } });
@@ -211,11 +212,11 @@ export function LossFig() {
 /* 02a · Two answers for one picture: the bowl of the squared error     */
 /* ------------------------------------------------------------------ */
 
-const MSE_B: Bounds = [-0.25, 2.95, -1.7, 1.7];
-const MSE_START: P = [2.3, 0.8];
+const MSE_B: Bounds = [-2.95, 0.25, -1.7, 1.7];
+const MSE_START: P = [-2.3, 0.8];
 const RINGS = [1.6, 2.0, 2.88, 4.0];
 
-/** The two demonstrations around the vase, up to the moment they close on the cup. */
+/** The two demonstrations around the 뚝배기, up to the moment they close on the bowl. */
 function drawDemos(ctx: Ctx, L: TL, alpha = 1) {
   path(ctx, L, positions(OVER).slice(0, REACH + 1), rgba(C.gt, 0.85 * alpha), 2);
   path(ctx, L, positions(UNDER).slice(0, REACH + 1), rgba(C.gt, 0.85 * alpha), 2, [6, 5]);
@@ -223,7 +224,7 @@ function drawDemos(ctx: Ctx, L: TL, alpha = 1) {
 
 function forkDot(ctx: Ctx, L: TL, label?: string) {
   disc(ctx, L.X(BRANCH[0]), L.Y(BRANCH[1]), 5, C.cam, "#ffffff", 1.4);
-  if (label) tag(ctx, label, L.X(BRANCH[0]) - 9, L.Y(BRANCH[1]) - 13, C.cam, 12, "right", 700);
+  if (label) tag(ctx, label, L.X(BRANCH[0]) + 9, L.Y(BRANCH[1]) - 13, C.cam, 12, "left", 700);
 }
 
 export function MseFig() {
@@ -244,7 +245,7 @@ export function MseFig() {
     if (hit) { const e = ray.path[ray.path.length - 1]; xMark(ctx, L.X(e[0]), L.Y(e[1]), 6); }
     forkDot(ctx, L, T.fork);
 
-    // the plane of answers at the fork, with the bowl of the mean squared error
+    // the plane of answers at the fork, with the bowl-shaped mean squared error
     ctx.save(); clipTo(ctx, P); paper(ctx, P, 0.5);
     RINGS.forEach((lv) => {
       const r = Math.sqrt(lv - MSE_FLOOR);
@@ -252,27 +253,27 @@ export function MseFig() {
     });
     ctx.restore();
     RINGS.forEach((lv) => {
-      const r = Math.sqrt(lv - MSE_FLOOR), x = P.X(A_MEAN.dx - r * 0.72), y = P.Y(-r * 0.69);
-      if (x > P.X(MSE_B[0]) + 12 && y < P.Y(MSE_B[2]) - 8) tag(ctx, fmt(lv, 2), x, y, rgba(C.out, 0.8), 11, "center", 700);
+      const r = Math.sqrt(lv - MSE_FLOOR), x = P.X(A_MEAN.dx + r * 0.72), y = P.Y(-r * 0.69);
+      if (x < P.X(MSE_B[1]) - 12 && y < P.Y(MSE_B[2]) - 8) tag(ctx, fmt(lv, 2), x, y, rgba(C.out, 0.8), 11, "center", 700);
     });
     tag(ctx, T.plane, P.X(MSE_B[0]) + 4, P.Y(MSE_B[3]) + 12, MUTED, 12, "left", 600);
     seg(ctx, P.X(A_MEAN.dx) - 6, P.Y(0), P.X(A_MEAN.dx) + 6, P.Y(0), C.out, 1.6);
     seg(ctx, P.X(A_MEAN.dx), P.Y(0) - 6, P.X(A_MEAN.dx), P.Y(0) + 6, C.out, 1.6);
-    tag(ctx, T.min, P.X(A_MEAN.dx) + 9, P.Y(0) + 13, rgba(C.out, 0.95), 11.5, "left", 700);
+    tag(ctx, T.min, P.X(A_MEAN.dx) - 9, P.Y(0) + 13, rgba(C.out, 0.95), 11.5, "right", 700);
     // the two demonstrations' answers
     [A_OVER, A_UNDER].forEach((d) => seg(ctx, P.X(a[0]), P.Y(a[1]), P.X(d.dx), P.Y(d.dy), rgba(C.gt, 0.7), 1.4, [4, 4]));
     disc(ctx, P.X(A_OVER.dx), P.Y(A_OVER.dy), 6, C.gt, "#ffffff", 1.4);
     disc(ctx, P.X(A_UNDER.dx), P.Y(A_UNDER.dy), 6, C.gt, "#ffffff", 1.4);
-    tag(ctx, T.up, P.X(A_OVER.dx) - 12, P.Y(A_OVER.dy) - 4, C.gt, 12.5, "right", 700);
-    tag(ctx, T.down, P.X(A_UNDER.dx) - 12, P.Y(A_UNDER.dy) + 4, C.gt, 12.5, "right", 700);
+    tag(ctx, T.up, P.X(A_OVER.dx) + 12, P.Y(A_OVER.dy) - 4, C.gt, 12.5, "left", 700);
+    tag(ctx, T.down, P.X(A_UNDER.dx) + 12, P.Y(A_UNDER.dy) + 4, C.gt, 12.5, "left", 700);
     vec(ctx, P, [0, 0], a, C.out, 3);
     const x = P.X(a[0]), y = P.Y(a[1]);
     grip(ctx, x, y, C.out, t, f.fresh && !f.reduce);
-    const flip = x + 130 > w, lx = flip ? x - 16 : x + 16, al = flip ? "right" : "left";
+    const flip = x - 130 > P.X(MSE_B[0]), lx = flip ? x - 16 : x + 16, al = flip ? "right" : "left";
     tag(ctx, T.answer, lx, y + (a[1] > 1.35 ? 16 : -16), C.out, 12.5, al, 700);
     if (f.fresh) tag(ctx, T.hint, lx, y + (a[1] > 1.35 ? 34 : 6), rgba(C.out, 0.9), 12, al, 600);
     f.add({ id: "a", x, y, move: (px, py) => {
-      let u = clamp(P.U(px), -0.1, 2.85), v = clamp(P.V(py), -1.6, 1.6);
+      let u = clamp(P.U(px), -2.85, 0.1), v = clamp(P.V(py), -1.6, 1.6);
       for (const s of [A_OVER, A_UNDER, A_MEAN]) if (Math.hypot(u - s.dx, v - s.dy) < 0.07) { u = s.dx; v = s.dy; }
       ah.current = [u, v];
       if (!moved) setMoved(true);
@@ -294,7 +295,7 @@ export function MseFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 02b · Follow the mean into the vase, or draw one way                 */
+/* 02b · Follow the mean into the 뚝배기, or draw one way              */
 /* ------------------------------------------------------------------ */
 
 export function RollFig() {
@@ -324,14 +325,14 @@ export function RollFig() {
     forkDot(ctx, L);
     if (pol === 1) {
       // the two probabilities at the fork
-      const bx = L.X(BRANCH[0]) - 12, by = L.Y(BRANCH[1]), bw = wide ? 34 : 26;
+      const bx = L.X(BRANCH[0]) + 12, by = L.Y(BRANCH[1]), bw = wide ? 34 : 26;
       [0, 1].forEach((i) => {
         const y = by + (i === 0 ? -22 : 22), chosen = i === way && s > 4;
-        ctx.fillStyle = "rgba(15,23,42,0.07)"; ctx.fillRect(bx - bw, y - 6, bw, 12);
-        ctx.fillStyle = chosen ? C.out : rgba(C.out, 0.45); ctx.fillRect(bx - bw * 0.5, y - 6, bw * 0.5, 12);
-        tag(ctx, wide ? `${i === 0 ? T.up : T.down} 50%` : "50%", bx - bw - 5, y, chosen ? C.out : MUTED, wide ? 12 : 11, "right", 700);
+        ctx.fillStyle = "rgba(15,23,42,0.07)"; ctx.fillRect(bx, y - 6, bw, 12);
+        ctx.fillStyle = chosen ? C.out : rgba(C.out, 0.45); ctx.fillRect(bx, y - 6, bw * 0.5, 12);
+        tag(ctx, wide ? `${i === 0 ? T.up : T.down} 50%` : "50%", bx + bw + 5, y, chosen ? C.out : MUTED, wide ? 12 : 11, "left", 700);
       });
-    } else tag(ctx, "Δy = 0", L.X(BRANCH[0]) - 10, L.Y(BRANCH[1]) + 18, C.out, 12, "right", 700);
+    } else tag(ctx, "Δy = 0", L.X(BRANCH[0]) + 10, L.Y(BRANCH[1]) + 18, C.out, 12, "left", 700);
 
     // readout
     const rx = wide ? w * 0.66 + 4 : 14, ry = wide ? 54 : L.y + L.h + 28, rw = wide ? w - rx - 16 : w - 28;

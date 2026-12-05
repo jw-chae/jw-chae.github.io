@@ -21,13 +21,13 @@ const CAT: Grid = { n: CAT40_N, d: CAT40 };
 const MN = CAT40_N - 2;
 const VMAP = conv(CAT, WALK_KERNEL);
 const VS = mapScale(WALK_KERNEL);
-/** The intro sweeps one row of windows across the eyes and stops on the right outline of the face. */
-const INTRO_ROW = 22, INTRO_END = 35;
+/** The intro sweeps one row of windows across the middle of the 뚝배기 and stops on its right outline (value 2.17). */
+const INTRO_ROW = 19, INTRO_END = 22;
 const signCol = (v: number, quiet = 0.15) => (Math.abs(v) < quiet ? MUTED : v > 0 ? BLUE : RED);
 const plus = (v: number) => (v > 0.005 ? `+${fmt(v)}` : fmt(v));
 
 /* ------------------------------------------------------------------ */
-/* 01 · Drag a magnifier over the cat; each spot writes one number      */
+/* 01 · Drag a magnifier over the meal; each spot writes one number     */
 /* ------------------------------------------------------------------ */
 
 export function ScanFig() {
@@ -178,8 +178,10 @@ export function CellMathFig() {
       text(ctx, v.toFixed(2), wx + (q + 0.5) * pc, wy + (u + 0.5) * pc, v > 0.55 ? INK : "#ffffff", 11, "center", 600);
     }
     box(ctx, wx - 1, wy - 1, 3 * pc + 2, 3 * pc + 2, ORANGE, 2.6);
-    grip(ctx, wx + 1.5 * pc, wy - 12, ORANGE, t, f.fresh && !f.reduce);
-    if (f.fresh) tag(ctx, T.hint, wx + 1.5 * pc - 16, wy - 34, ORANGE, 12, "right", 700);
+    // the grip sits above the window, or below it when the window touches the top row (the title is up there)
+    const gy = r > 0 ? wy - 12 : wy + 3 * pc + 12;
+    grip(ctx, wx + 1.5 * pc, gy, ORANGE, t, f.fresh && !f.reduce);
+    if (f.fresh) tag(ctx, T.hint, wx + 1.5 * pc - 16, r > 0 ? wy - 34 : gy + 22, ORANGE, 12, "right", 700);
     f.add({
       id: "win", x: wx + 1.5 * pc, y: wy + 1.5 * pc, w: 3 * pc, hh: 3 * pc,
       move: (qx, qy) => {
@@ -417,7 +419,7 @@ export function TrainFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 03 · The kernel learned from bars, laid on the cat                   */
+/* 03 · The kernel learned from bars, laid on the meal photo            */
 /* ------------------------------------------------------------------ */
 
 const LEARNED = [WALK_KERNEL, HIST[0][KERNEL_STEPS].k, HIST[1][KERNEL_STEPS].k];

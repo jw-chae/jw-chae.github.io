@@ -1,6 +1,6 @@
-/** Arithmetic behind the token-reduction study scenes: a 4×4 crop of the owner's Siamese cat with a [CLS] token, pruning and merging on it,
- *  the cost of a layer, a toy video of the same cat closing its eye, a KV cache and a per-layer cache budget. Every number the chapter quotes
- *  is computed here. Import-free so node can run it. */
+/** Arithmetic behind the token-reduction study scenes: a 4×4 crop of the 국밥 table photo with a [CLS] token, pruning and merging on it,
+ *  the cost of a layer, a toy video of the same table in which 깍두기 is put on the empty plate, a KV cache and a per-layer cache budget.
+ *  Every number the chapter quotes is computed here. Import-free so node can run it. */
 
 export const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
 export const norm = (a: number[]) => Math.sqrt(dot(a, a));
@@ -15,45 +15,46 @@ const mean = (vs: number[][], w?: number[]) => {
   return vs[0].map((_, d) => vs.reduce((s, v, i) => s + ws[i] * v[d], 0) / tot);
 };
 
-/* ---- the running example: the owner's Siamese cat, a 4 × 4 crop with one blue eye in it ---- */
+/* ---- the running example: a 4 × 4 crop of the 국밥 table with eight cells of bare white tablecloth and one cell of 깍두기 ---- */
 
 export const GRID = 4;
-/** Where the 16 patches come from: public/study/cat-square.png (512 × 512), the square x 158..318, y 79..239, cut into 40 px cells.
- *  The crop runs from the left ear down to the chest; the eye on the viewer's left sits whole in cell 7. */
-export const CROP = { x: 158, y: 79, size: 160 };
-export type Kind = "bg" | "brown" | "cream" | "eye" | "closed";
-/** What each patch mostly shows, read off the picture in reading order. Used for names and colours only, never in a calculation
- *  (except to pick the background patches in identicalCheck). */
+/** Where the 16 patches come from: public/study/gukbap-table.webp (256 × 256), the square x 64..160, y 8..104, cut into 24 px cells.
+ *  The crop runs from the bare tablecloth above the 뚝배기 down into its rim and soup; the 깍두기 on the plate fills cell 11. */
+export const CROP = { x: 64, y: 8, size: 96 };
+export type Kind = "table" | "bowl" | "soup" | "plate" | "kkak" | "bare";
+/** What each patch mostly shows, read off meal-parts.json (parts64 inside each cell) in reading order. Used for names and colours only,
+ *  never in a calculation (except to pick one kind's patches in identicalCheck). Cell 10 is 89% tablecloth with the 뚝배기 rim in a corner. */
 export const KIND: Kind[] = [
-  "bg", "bg", "brown", "brown",
-  "bg", "bg", "brown", "eye",
-  "bg", "bg", "bg", "cream",
-  "bg", "cream", "cream", "cream",
+  "table", "table", "table", "table",
+  "table", "table", "table", "plate",
+  "bowl", "bowl", "table", "kkak",
+  "soup", "soup", "bowl", "plate",
 ];
-/** Measured from the crop, two decimals: each cell's mean brightness 0.299 R + 0.587 G + 0.114 B and its blueness B − R (channels 0..1,
- *  block means over the 40 × 40 pixels). Measured with a Python script; the same block means cat-grids.ts uses. */
-export const LUM = [0.94, 0.85, 0.48, 0.51, 0.95, 0.95, 0.67, 0.31, 0.95, 0.95, 0.9, 0.74, 0.94, 0.89, 0.85, 0.88];
-export const BLUE = [-0.1, -0.13, -0.27, -0.27, -0.1, -0.1, -0.21, -0.09, -0.1, -0.1, -0.14, -0.31, -0.11, -0.2, -0.29, -0.26];
-/** The closed eye: the eye (an ellipse in cat-square.png) painted over in the mean colour of the fur ring just outside it
- *  (1.15 < ((x − cx)/rx)² + ((y − cy)/ry)² < 1.8), with a 2 px lid line along the lower arc of the box cx ± (rx − 3), cy − 7 .. cy + 4 from 15° to 165°, then cell 7
- *  measured the same way. The scenes draw the same ellipse and arc. */
-export const EYE_SHAPE = { cx: 296.5, cy: 131.5, rx: 17.5, ry: 11.5, fill: "rgb(99,61,43)", line: "rgb(38,22,18)" };
-export const CLOSED_CELL = { lum: 0.26, blue: -0.21 };
+/** Measured from the crop, two decimals: each cell's mean brightness 0.299 R + 0.587 G + 0.114 B and its redness R − B (channels 0..1),
+ *  the mean of the 3 × 3 blocks of meal-grids.json rgb32 that make up the cell. */
+export const LUM = [0.91, 0.91, 0.92, 0.92, 0.91, 0.91, 0.92, 0.81, 0.45, 0.5, 0.8, 0.64, 0.67, 0.65, 0.46, 0.7];
+export const RED = [0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.14, 0.08, 0.06, 0.04, 0.37, 0.17, 0.16, 0.09, 0.16];
+/** The plate before 깍두기 is put on it: in cell 11 the ellipse below (256-px coordinates, clipped to the cell) is painted in the plate's
+ *  own white, rgb(222, 213, 209), the mean of the plate pixels with saturation under 0.15. The cell, measured the same way with that paint,
+ *  reads brightness 0.84 and redness 0.06. The scenes paint the same ellipse. */
+export const BARE_SHAPE = { cx: 152.5, cy: 68, rx: 10.5, ry: 14, fill: "rgb(222,213,209)" };
+export const BARE_CELL = { lum: 0.84, red: 0.06 };
 
 const avg = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
 const sd = (a: number[]) => { const m = avg(a); return Math.sqrt(avg(a.map((v) => (v - m) ** 2))); };
 /** The two numbers are put on one scale: subtract the mean of the 16 cells and divide by their standard deviation (computed once on
- *  the open-eye crop and reused for every frame). */
-export const NORM = { lum: [avg(LUM), sd(LUM)], blue: [avg(BLUE), sd(BLUE)] };
-export const embed = (lum: number, blue: number) => [(lum - NORM.lum[0]) / NORM.lum[1], (blue - NORM.blue[0]) / NORM.blue[1]];
-/** Patch vectors: [brightness, blueness] after that scaling. Derived from the measured cells, not hand-set. */
-export const X: number[][] = LUM.map((l, i) => embed(l, BLUE[i]));
-export const CLOSED = embed(CLOSED_CELL.lum, CLOSED_CELL.blue);
-export const EYE = 7;
+ *  the crop with 깍두기 and reused for every frame). */
+export const NORM = { lum: [avg(LUM), sd(LUM)], red: [avg(RED), sd(RED)] };
+export const embed = (lum: number, red: number) => [(lum - NORM.lum[0]) / NORM.lum[1], (red - NORM.red[0]) / NORM.red[1]];
+/** Patch vectors: [brightness, redness] after that scaling. Derived from the measured cells, not hand-set. */
+export const X: number[][] = LUM.map((l, i) => embed(l, RED[i]));
+export const BARE = embed(BARE_CELL.lum, BARE_CELL.red);
+/** The one 깍두기 cell. */
+export const KK = 11;
 /** The [CLS] vector entering the layer and the query it reads with: hand-set. [CLS] starts at the mean of the cells, [0, 0], and its query
- *  points to "darker and less blue", which in this crop is the brown and cream fur. K and V are the token vectors themselves. */
+ *  points to "darker, a little less red", which in this crop is the 뚝배기 rim and the soup. K and V are the token vectors themselves. */
 export const CLS = [0, 0];
-export const Q_CLS = [-0.5, -1];
+export const Q_CLS = [-1, -0.2];
 
 /** A token in the row: its vector, how many patches it stands for, and which ones. */
 export type Token = { v: number[]; s: number; members: number[] };
@@ -164,8 +165,8 @@ export function bipartite(r: number, start: Token[] = patches()): { edges: Edge[
 }
 
 /** If the merged patches were exactly alike, proportional attention would give [CLS] exactly the same read. The patches of one kind
- *  (the three brown ones by default) replaced by copies of their mean, read separately and as one token of size n: */
-export function identicalCheck(kind: Kind = "brown"): { separate: number[]; merged: number[]; one: number[]; n: number } {
+ *  (the three 뚝배기 ones by default) replaced by copies of their mean, read separately and as one token of size n: */
+export function identicalCheck(kind: Kind = "bowl"): { separate: number[]; merged: number[]; one: number[]; n: number } {
   const ids = KIND.map((k, i) => (k === kind ? i : -1)).filter((i) => i >= 0);
   const one = mean(ids.map((i) => X[i]));
   const copies = ids.map((i) => ({ v: one, s: 1, members: [i] }));
@@ -192,18 +193,18 @@ export function prefill(mode: CutMode, keep: number): Prefill {
   return { enc, early, late, total: enc + early + late };
 }
 
-/* ---- 05 · a toy video for FastVID: the same crop for six frames, the cat closes its eye from frame 4 ---- */
+/* ---- 05 · a toy video for FastVID: the same crop for six frames, 깍두기 is put on the empty plate from frame 4 ---- */
 
-/** Frame index (0-based) from which the eye is closed. */
-export const CLOSE_AT = 3;
-/** Six frames of 16 patch vectors. Frames 1–3 are the crop; from frame 4 cell 7 is the closed eye. A hand-set drift of 0.01 per frame
- *  in the first number stands in for sensor noise, so neighbouring frames are never exactly equal. */
+/** Frame index (0-based) from which 깍두기 is on the plate. */
+export const SERVE_AT = 3;
+/** Six frames of 16 patch vectors. In frames 1–3 cell 11 is the bare plate; from frame 4 the crop as photographed, 깍두기 included.
+ *  A hand-set drift of 0.01 per frame in the first number stands in for sensor noise, so neighbouring frames are never exactly equal. */
 export const FRAMES: number[][][] = Array.from({ length: 6 }, (_, f) => X.map((v, i) => {
-  const u = f >= CLOSE_AT && i === EYE ? CLOSED : v;
+  const u = f < SERVE_AT && i === KK ? BARE : v;
   return [u[0] + 0.01 * f * ((i % 3) - 1), u[1]];
 }));
-export const frameKinds = (f: number): Kind[] => KIND.map((k, i) => (f >= CLOSE_AT && i === EYE ? "closed" : k));
-/** One summary vector per frame: its 16 patch vectors laid end to end, 32 numbers. (The average would be [0, 0] for the open-eye crop,
+export const frameKinds = (f: number): Kind[] => KIND.map((k, i) => (f < SERVE_AT && i === KK ? "bare" : k));
+/** One summary vector per frame: its 16 patch vectors laid end to end, 32 numbers. (The average would be [0, 0] for the photographed crop,
  *  since the patch vectors were centred on it, and a cosine needs a direction.) */
 export const FEAT = FRAMES.map((fr) => fr.flat());
 /** Similarity of each frame with the next one (5 transitions for 6 frames). */
@@ -237,10 +238,10 @@ export function dtm(seg: number[], beta = 0.6): Anchor[] {
   }));
   return anchors.map((a) => (a.from.length === 0 ? a : { ...a, v: a.v.map((x, d) => beta * x + (1 - beta) * mean(a.from.map((q) => FRAMES[q.frame][q.patch]))[d]) }));
 }
-/** Where the closed eye of frame 4 went under the given segments: its anchor (its own, if frame 4 starts a segment). */
-export function closedAnchor(segs: number[][]): { anchor: Anchor; own: boolean } {
-  const seg = segs.find((s) => s.includes(CLOSE_AT))!, an = dtm(seg), own = seg[0] === CLOSE_AT;
-  return { anchor: own ? an[EYE] : an.find((q) => q.from.some((r) => r.frame === CLOSE_AT && r.patch === EYE))!, own };
+/** Where the 깍두기 of frame 4 went under the given segments: its anchor (its own, if frame 4 starts a segment). */
+export function servedAnchor(segs: number[][]): { anchor: Anchor; own: boolean } {
+  const seg = segs.find((s) => s.includes(SERVE_AT))!, an = dtm(seg), own = seg[0] === SERVE_AT;
+  return { anchor: own ? an[KK] : an.find((q) => q.from.some((r) => r.frame === SERVE_AT && r.patch === KK))!, own };
 }
 
 /* ---- 06 · a toy video for TempMe: four still frames, merged inside each frame or also across frames ---- */

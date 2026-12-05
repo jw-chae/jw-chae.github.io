@@ -10,7 +10,7 @@ import {
 import type { Ctx } from "./kit";
 import { Figure } from "./fig-frame";
 import { skipFig } from "./skip-essay-copy";
-import { A_COL, B_COL, GREY, RED, TOKEN, approach, box, diamond, polyline, vfmt } from "./skip-figkit";
+import { A_COL, B_COL, ERR, GREY, TOKEN, approach, axisNames, box, diamond, polyline, vfmt } from "./skip-figkit";
 import {
   BEST7, BLOBS, BLOB_SD, GUIDE, SCHEDULES, START, STEPS, branchError, cosine, everyN, guidedError, meanDev, norm, schedOf, smoothStudy, smoothWalk,
   sub, tAt, velocity, walk, type Vec,
@@ -24,7 +24,7 @@ const MAXC = Math.max(...CHANGE);
 const EST = FULL.xs.slice(0, STEPS).map((x, k) => velocity(x, tAt(k)));
 const endDev = (xs: Vec[]) => norm(sub(xs[STEPS], FULL.xs[STEPS]));
 const mixAB = (b: number) => {
-  const a = [42, 111, 214], c = [124, 58, 237];
+  const a = [42, 111, 214], c = [214, 64, 43];
   return `rgb(${a.map((v, i) => Math.round(lerp(v, c[i], b))).join(",")})`;
 };
 
@@ -32,7 +32,7 @@ function blobs(ctx: Ctx, P: Plane, names = true) {
   BLOBS.forEach((m, i) => {
     const col = i === 0 ? A_COL : B_COL;
     disc(ctx, P.X(m[0]), P.Y(m[1]), 2 * BLOB_SD * P.k, rgba(col, 0.1), rgba(col, 0.45), 1.2);
-    if (names) tag(ctx, i === 0 ? "A" : "B", P.X(m[0]), P.Y(m[1]), col, 16, "center", 800);
+    if (names) tag(ctx, i === 0 ? skipFig.blob.clearShort : skipFig.blob.redShort, P.X(m[0]), P.Y(m[1]), col, 14, "center", 800);
   });
 }
 const pts = (P: Plane, xs: Vec[]): [number, number][] => xs.map((p) => [P.X(p[0]), P.Y(p[1])]);
@@ -57,14 +57,14 @@ function pathPlane(ctx: Ctx, P: Plane, inside: () => void) {
   ctx.strokeStyle = "rgba(15,23,42,0.18)";
   ctx.strokeRect(P.X(ZB[0]) + 0.5, P.Y(ZB[3]) + 0.5, (ZB[1] - ZB[0]) * P.k - 1, (ZB[3] - ZB[2]) * P.k - 1);
   ctx.restore();
-  tag(ctx, "B", P.X(0.82), P.Y(ZB[2]) - 14, B_COL, 15, "center", 800);
+  tag(ctx, skipFig.blob.red, P.X(0.82), P.Y(ZB[2]) - 14, B_COL, 13, "center", 800);
   const ax = P.X(ZB[0]) + 30, ay = P.Y(ZB[3]) + 30;
   vec(ctx, ID, [ax, ay], [ax - 18, ay - 18], A_COL, 2);
-  tag(ctx, "A", ax + 4, ay + 6, A_COL, 14, "left", 800);
+  tag(ctx, skipFig.blob.clear, ax + 4, ay + 6, A_COL, 13, "left", 800);
 }
 function endMarks(ctx: Ctx, P: Plane, mine: Vec, color: string, label?: string) {
   const ref = FULL.xs[STEPS];
-  seg(ctx, P.X(ref[0]), P.Y(ref[1]), P.X(mine[0]), P.Y(mine[1]), rgba(RED, 0.8), 1.4, [4, 3]);
+  seg(ctx, P.X(ref[0]), P.Y(ref[1]), P.X(mine[0]), P.Y(mine[1]), rgba(ERR, 0.8), 1.4, [4, 3]);
   diamond(ctx, P.X(ref[0]), P.Y(ref[1]), 7, GREY, "#ffffff", 1.4);
   diamond(ctx, P.X(mine[0]), P.Y(mine[1]), 7, color, "#ffffff", 1.4);
   if (label) tag(ctx, label, P.X(mine[0]) + 11, P.Y(mine[1]) + 2, color, 12, "left", 700);
@@ -109,6 +109,7 @@ export function DriftFig() {
     vec(ctx, P, x, tip, TOKEN, 3);
     disc(ctx, P.X(x[0]), P.Y(x[1]), 5.5, INK, "#ffffff", 1.6);
     ctx.restore();
+    axisNames(ctx, P, T.axisX, T.axisY);
     tag(ctx, T.guess, P.X(e.x0[0]) + 12, P.Y(e.x0[1]) + 16, gc, 12, "left", 700);
     tag(ctx, T.v, P.X(tip[0]) + (tip[0] < x[0] ? -10 : 10), P.Y(tip[1]) - 10, TOKEN, 13, tip[0] < x[0] ? "right" : "left", 800);
     if (k > 0) tag(ctx, T.start, P.X(START[0]) + 10, P.Y(START[1]) - 12, MUTED, 11.5, "left", 600);
@@ -120,7 +121,7 @@ export function DriftFig() {
     if (k) tag(ctx, `${T.change} ${CHANGE[k].toFixed(3)}`, x0 + (wide ? 0 : cw * 0.55), y0 + (wide ? 50 : 26), INK, 13, "left", 700);
     const ys = y0 + (wide ? 82 : 56);
     tag(ctx, T.share, x0, ys, MUTED, 12, "left", 700);
-    shareBar(ctx, x0, ys + 12, cw, 22, e.shares, [A_COL, B_COL], ["A", "B"]);
+    shareBar(ctx, x0, ys + 12, cw, 22, e.shares, [A_COL, B_COL], [skipFig.blob.clearShort, skipFig.blob.redShort]);
 
     // the change from the step before, one bar per step
     const cy = wide ? h - 40 : h - 30, ch = wide ? Math.min(150, cy - ys - 74) : 110, slot = cw / STEPS;
@@ -171,7 +172,7 @@ export function ReuseFig() {
     const x0 = wide ? w * 0.5 + 8 : 12, cw = wide ? w - x0 - 20 : w - 24, y0 = wide ? 34 : P.Y(ZB[2]) + 24;
     tag(ctx, `${T.calls} ${wk.calls} / ${STEPS}`, x0, y0, INK, wide ? 16 : 14, "left", 800);
     tag(ctx, `${(STEPS / wk.calls).toFixed(2)}${T.speed}`, x0 + (wide ? 0 : cw), y0 + (wide ? 26 : 0), TOKEN, wide ? 15 : 13.5, wide ? "left" : "right", 800);
-    tag(ctx, `${T.dev} ${R.dev.toFixed(3)}`, x0, y0 + (wide ? 54 : 26), ni ? RED : MUTED, wide ? 16 : 14, "left", 800);
+    tag(ctx, `${T.dev} ${R.dev.toFixed(3)}`, x0, y0 + (wide ? 54 : 26), ni ? ERR : MUTED, wide ? 16 : 14, "left", 800);
     if (wide) legend(ctx, x0, y0 + 86, [[T.full, GREY, 2.4], [T.path, INK, 2.2]]);
 
     // the trade: mean end deviation over 200 starts against calls
@@ -179,12 +180,12 @@ export function ReuseFig() {
     tag(ctx, T.chart, x0, gy0 - 14, MUTED, 11.5, "left", 700);
     seg(ctx, gx0, gy1, gx1, gy1, "rgba(15,23,42,0.25)", 1);
     const PX = (i: number) => gx0 + (i / (INTERVALS.length - 1)) * (gx1 - gx0), PY = (m: number) => gy1 - (m / MAXMEAN) * (gy1 - gy0 - 10);
-    polyline(ctx, REUSE.map((r, i) => [PX(i), PY(r.mean)]), rgba(RED, 0.6), 1.8);
+    polyline(ctx, REUSE.map((r, i) => [PX(i), PY(r.mean)]), rgba(ERR, 0.6), 1.8);
     REUSE.forEach((r, i) => {
       const on = i === ni;
-      disc(ctx, PX(i), PY(r.mean), on ? 6 : 4.5, on ? RED : "#ffffff", RED, 1.6);
+      disc(ctx, PX(i), PY(r.mean), on ? 6 : 4.5, on ? ERR : "#ffffff", ERR, 1.6);
       text(ctx, `${r.wk.calls}${T.times}`, PX(i), gy1 + 22, on ? INK : MUTED, 11, "center", on ? 800 : 600);
-      if (on && i > 0) tag(ctx, r.mean.toFixed(3), PX(i) + (i === INTERVALS.length - 1 ? -10 : 10), PY(r.mean) - 12, RED, 12, i === INTERVALS.length - 1 ? "right" : "left", 800);
+      if (on && i > 0) tag(ctx, r.mean.toFixed(3), PX(i) + (i === INTERVALS.length - 1 ? -10 : 10), PY(r.mean) - 12, ERR, 12, i === INTERVALS.length - 1 ? "right" : "left", 800);
       f.add({ id: `n${i}`, x: PX(i), y: PY(r.mean), r: 16, tap: () => setNi(i) });
     });
     const cur = REUSE[ni];
@@ -225,7 +226,7 @@ export function WhereFig() {
     tag(ctx, T.start, P.X(START[0]) + 10, P.Y(START[1]) - 10, MUTED, 11.5, "left", 600);
     const x0 = wide ? w * 0.5 + 8 : 12, cw = wide ? w - x0 - 20 : w - 24, y0 = wide ? 34 : P.Y(ZB[2]) + 24;
     tag(ctx, `${T.calls} ${wk.calls} / ${STEPS}`, x0, y0, INK, wide ? 16 : 14, "left", 800);
-    tag(ctx, `${T.dev} ${dev.toFixed(3)}`, x0 + (wide ? 0 : cw), y0 + (wide ? 28 : 0), RED, wide ? 16 : 14, wide ? "left" : "right", 800);
+    tag(ctx, `${T.dev} ${dev.toFixed(3)}`, x0 + (wide ? 0 : cw), y0 + (wide ? 28 : 0), ERR, wide ? 16 : 14, wide ? "left" : "right", 800);
 
     // the change bars with the call strip under them
     const slot = cw / STEPS, cellY = h - 52, cellH = 26, by = cellY - 10, bh = wide ? Math.min(150, by - y0 - 90) : 96;
@@ -292,14 +293,14 @@ export function CfgFig() {
     paper(ctx, P, 0.5);
     vec(ctx, P, [0, 0], a, rgba(INK, 0.38), 2.4);
     vec(ctx, P, a, [a[0] + s * Cc[0], a[1] + s * Cc[1]], rgba(A_COL, 0.45), 2.4);
-    vec(ctx, P, [0, 0], dp, RED, 3.6);
+    vec(ctx, P, [0, 0], dp, ERR, 3.6);
     vec(ctx, P, [0, 0], U, INK, 3);
     vec(ctx, P, [0, 0], Cc, A_COL, 3);
     ctx.restore();
     const an = Math.hypot(a[0], a[1]) || 1, off: Vec = [(-a[1] / an) * 0.24, (a[0] / an) * 0.24], bc: Vec = [s * Cc[0], s * Cc[1]];
     if (an * P.k > 56) tag(ctx, T.sdu, P.X(a[0] * 0.8 - off[0] * 1.3), P.Y(a[1] * 0.8 - off[1] * 1.3), MUTED, 12, "center", 700);
     if (Math.hypot(bc[0], bc[1]) * P.k > 56) tag(ctx, T.sdc, P.X(a[0] + bc[0] * 0.5 + off[0]), P.Y(a[1] + bc[1] * 0.5 + off[1]), rgba(A_COL, 0.85), 12, "center", 700);
-    if (norm(dp) > 0.12) tipLabel(ctx, P, dp, T.dp, RED, 15, 14);
+    if (norm(dp) > 0.12) tipLabel(ctx, P, dp, T.dp, ERR, 15, 14);
     tipLabel(ctx, P, U, T.du, INK, 15, 14);
     const cx = P.X(Cc[0]), cy = P.Y(Cc[1]);
     grip(ctx, cx, cy, A_COL, t, f.fresh && !f.reduce);
@@ -318,8 +319,8 @@ export function CfgFig() {
     tag(ctx, `${T.head}   ${T.formula}`, x0, y0, INK, wide ? 14 : 13, "left", 800);
     tag(ctx, `‖δu‖ ${norm(U).toFixed(2)}   ‖δc‖ ${norm(Cc).toFixed(2)}`, x0, y0 + lh + 4, INK, 13, "left", 600);
     tag(ctx, `${T.mean} ${mean.toFixed(2)}`, x0, y0 + 2 * lh + 4, MUTED, 13, "left", 600);
-    tag(ctx, `${T.np} ${norm(dp).toFixed(2)}`, x0, y0 + 3 * lh + 4, RED, 13.5, "left", 700);
-    tag(ctx, `${T.ratio} ${ratio < 0.1 ? ratio.toFixed(3) : ratio.toFixed(2)}${T.times}`, x0, y0 + 4 * lh + 16, RED, wide ? 26 : 20, "left", 800);
+    tag(ctx, `${T.np} ${norm(dp).toFixed(2)}`, x0, y0 + 3 * lh + 4, ERR, 13.5, "left", 700);
+    tag(ctx, `${T.ratio} ${ratio < 0.1 ? ratio.toFixed(3) : ratio.toFixed(2)}${T.times}`, x0, y0 + 4 * lh + 16, ERR, wide ? 26 : 20, "left", 800);
     tag(ctx, `${T.cos} ${cosine(U, Cc).toFixed(2)}`, x0, y0 + 5 * lh + 30, MUTED, 12.5, "left", 600);
     if (preset !== "drag") {
       const r = REAL[preset];
@@ -377,7 +378,7 @@ export function SpreadFig() {
     // the stale proposals: a staircase that jumps only at the calls
     const stairPts: [number, number][] = [[X(0), Y(STAIR[0])]];
     for (let j = 1; j < STEPS; j++) { stairPts.push([X(j), Y(STAIR[j - 1])]); stairPts.push([X(j), Y(STAIR[j])]); }
-    polyline(ctx, stairPts, rgba(RED, 1 - 0.55 * a), 2);
+    polyline(ctx, stairPts, rgba(ERR, 1 - 0.55 * a), 2);
     if (a > 0.01) {
       ANCH.forEach((b, i) => {
         if (i === 0) return;
@@ -389,7 +390,7 @@ export function SpreadFig() {
     }
     ANCH.forEach((b) => disc(ctx, X(b), Y(FIXED[b]), 4.5, TOKEN, "#ffffff", 1.4));
     tag(ctx, T.comp, x0, wide ? 18 : 16, MUTED, 12, "left", 700);
-    const items: [string, string, number][] = [[T.truth, GREY, 2.2], [T.stair, RED, 2]];
+    const items: [string, string, number][] = [[T.truth, GREY, 2.2], [T.stair, ERR, 2]];
     if (stage) items.push([T.fixed, TOKEN, 2.6]);
     const lx = wide ? x1 - 150 : x0;
     items.forEach(([name, col, lw], i) => {
@@ -428,30 +429,30 @@ export function WalkFig() {
     const P = wide ? plane(14, 14, w * 0.5 - 20, h - 28, ZB) : plane(10, 10, w - 20, h - 262, ZB);
     pathPlane(ctx, P, () => {
       polyline(ctx, pts(P, FULL.xs), GREY, 2.4);
-      polyline(ctx, pts(P, fw.xs), RED, 2);
+      polyline(ctx, pts(P, fw.xs), ERR, 2);
       polyline(ctx, pts(P, sm.xs), TOKEN, 2.6);
       const ref = FULL.xs[STEPS];
       diamond(ctx, P.X(ref[0]), P.Y(ref[1]), 7, GREY, "#ffffff", 1.4);
-      diamond(ctx, P.X(fw.xs[STEPS][0]), P.Y(fw.xs[STEPS][1]), 7, RED, "#ffffff", 1.4);
+      diamond(ctx, P.X(fw.xs[STEPS][0]), P.Y(fw.xs[STEPS][1]), 7, ERR, "#ffffff", 1.4);
       diamond(ctx, P.X(sm.xs[STEPS][0]), P.Y(sm.xs[STEPS][1]), 7, TOKEN, "#ffffff", 1.4);
     });
     const x0 = wide ? w * 0.5 + 8 : 12, cw = wide ? w - x0 - 20 : w - 24, y0 = wide ? 34 : P.Y(ZB[2]) + 24, lh = wide ? 28 : 24;
     const dR = endDev(fw.xs), dF = endDev(sm.xs);
     tag(ctx, `${T.calls} ${sm.calls} / ${STEPS}`, x0, y0, INK, wide ? 16 : 14, "left", 800);
-    tag(ctx, `${T.reuse} ${T.dev} ${dR.toFixed(3)}`, x0, y0 + lh, RED, wide ? 15 : 13.5, "left", 800);
+    tag(ctx, `${T.reuse} ${T.dev} ${dR.toFixed(3)}`, x0, y0 + lh, ERR, wide ? 15 : 13.5, "left", 800);
     tag(ctx, `${T.fixed} ${T.dev} ${dF.toFixed(3)}`, x0, y0 + 2 * lh, TOKEN, wide ? 15 : 13.5, "left", 800);
     tag(ctx, `${T.better} ${study.better} / 200`, x0, y0 + 3 * lh + 4, MUTED, 12, "left", 700);
-    if (wide) legend(ctx, x0, y0 + 4 * lh + 18, [[T.full, GREY, 2.4], [T.reuse, RED, 2], [T.fixed, TOKEN, 2.6]]);
+    if (wide) legend(ctx, x0, y0 + 4 * lh + 18, [[T.full, GREY, 2.4], [T.reuse, ERR, 2], [T.fixed, TOKEN, 2.6]]);
 
     // which steps are calls, and which come after the last call
     const slot = cw / STEPS, cy = h - 54, chh = 26, last = Math.floor((STEPS - 1) / g) * g;
     box(ctx, x0, cy - 20, 12, 12, TOKEN, TOKEN, 1, 2);
     tag(ctx, T.anchors, x0 + 18, cy - 14, MUTED, 11.5, "left", 600);
-    box(ctx, x0 + 96, cy - 20, 12, 12, rgba(RED, 0.16), RED, 1, 2);
+    box(ctx, x0 + 96, cy - 20, 12, 12, rgba(ERR, 0.16), ERR, 1, 2);
     tag(ctx, T.tail, x0 + 114, cy - 14, MUTED, 11.5, "left", 600);
     for (let k = 0; k < STEPS; k++) {
       const on = k % g === 0, tail = k > last;
-      box(ctx, x0 + k * slot + 1, cy, slot - 2, chh, on ? TOKEN : tail ? rgba(RED, 0.16) : "#ffffff", on ? TOKEN : tail ? RED : "rgba(15,23,42,0.25)", 1, 3);
+      box(ctx, x0 + k * slot + 1, cy, slot - 2, chh, on ? TOKEN : tail ? rgba(ERR, 0.16) : "#ffffff", on ? TOKEN : tail ? ERR : "rgba(15,23,42,0.25)", 1, 3);
     }
     [0, 5, 10, 15].forEach((k) => text(ctx, String(k), x0 + (k + 0.5) * slot, cy + chh + 12, MUTED, 11, "center", 600));
   });

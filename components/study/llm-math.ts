@@ -1,5 +1,5 @@
-/** A tiny language model and a tiny tokenizer for the LLM study scenes.
- *  Both are computed from the small corpora below, so every probability on screen is a real count. */
+/** A tiny language model and a tiny tokenizer for the LLM study scenes, both read off a 국밥집 menu board.
+ *  Both are computed from the small corpora below, so every probability on screen is a real count. Import-free so node can run it. */
 
 function mulberry(seed: number) {
   let a = seed >>> 0;
@@ -12,23 +12,20 @@ function mulberry(seed: number) {
   };
 }
 
-/* ---- the corpus: fourteen short sentences, particles split off as their own tokens ---- */
+/* ---- the corpus: the eleven notes on one 국밥집 menu board, particles split off as their own tokens ---- */
 
 export const CORPUS: string[][] = [
-  "고양이 는 생선 을 좋아한다 .",
-  "고양이 는 낮잠 을 좋아한다 .",
-  "강아지 는 산책 을 좋아한다 .",
-  "강아지 는 공 을 물어온다 .",
-  "고양이 는 소파 에서 잔다 .",
-  "강아지 는 마당 에서 뛴다 .",
-  "새 는 하늘 을 난다 .",
-  "새 는 나무 에서 운다 .",
-  "물고기 는 물 에서 헤엄친다 .",
-  "고양이 는 새 를 쫓는다 .",
-  "강아지 는 고양이 를 쫓는다 .",
-  "아이 는 강아지 를 좋아한다 .",
-  "아이 는 마당 에서 뛴다 .",
-  "아이 는 공 을 던진다 .",
+  "국밥 에 공깃밥 은 포함 .",
+  "수육 에 공깃밥 은 별도 .",
+  "수육 에 새우젓 은 무료 .",
+  "순대 에 새우젓 은 무료 .",
+  "국밥 에 국물 은 리필 .",
+  "국밥 에 깍두기 는 리필 .",
+  "수육 에 깍두기 는 리필 .",
+  "순대 에 깍두기 는 리필 .",
+  "국밥 에 다대기 는 셀프 .",
+  "수육 에 양파 는 셀프 .",
+  "국밥 에 곱빼기 는 추가 .",
 ].map((s) => s.split(" "));
 
 const START = "<s>";
@@ -146,9 +143,12 @@ export function trainedDist(prev: string, step: number): Dist {
     .sort((a, b) => b.p - a.p || a.token.localeCompare(b.token));
 }
 
-/* ---- byte-pair encoding on the classic four-word corpus ---- */
+/* ---- byte-pair encoding on four menu words, one syllable per starting piece ---- */
 
-export const BPE_WORDS: [string, number][] = [["low", 5], ["lower", 2], ["newest", 6], ["widest", 3]];
+/** How often each menu word appears in the text the tokenizer learns from. Syllables are the starting pieces (a real tokenizer starts from bytes). */
+export const BPE_WORDS: [string, number][] = [["국밥", 5], ["국물", 2], ["순대국밥", 6], ["돼지국밥", 3]];
+/** Every merge the four words allow; after the last one each word is a single token. */
+export const BPE_MAX = 8;
 export type BpePair = { a: string; b: string; count: number };
 export type BpeState = { merges: [string, string][]; words: { word: string; freq: number; pieces: string[] }[]; vocab: string[]; counts: BpePair[][] };
 

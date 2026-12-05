@@ -10,7 +10,7 @@ import {
   BAYES_TH, DD_PMAX, MEMO_COIN_SEED, N1, N2, PRIOR_S, R_MAX, READ_SETS, READ_TEST, SET1, TRAIN, TRAIN1, angErr, angRisk, coinLabels, confTerm, ddCurve, erm,
   marginLoss, marginN, marginTerm, margins, memoNet, mnFit, pacBayes, radLines20, readPacBayes, readSets, samplePts, testBound, vcN, vcTerm, type Line,
 } from "./bound-essay-math";
-import { C, axes, bar, blobs, chart, clipChart, comma, dot, drawLine, frame, polyline } from "./bound-figkit";
+import { C, axes, axisNames, bar, blobs, chart, clipChart, comma, dot, drawLine, frame, polyline } from "./bound-figkit";
 import { B2 } from "./bound-figs-a";
 import { fn, oneD, oneDFrame, pt1 } from "./bound-figs-b";
 
@@ -36,8 +36,8 @@ function regionImage(mode: number) {
   const im = x.createImageData(W, H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const u = B2[0] + ((i + 0.5) / W) * (B2[1] - B2[0]), v = B2[3] - ((j + 0.5) / H) * (B2[3] - B2[2]);
-    const cat = m.net.f([u, v]) >= 0, k = 4 * (j * W + i);
-    im.data[k] = cat ? 194 : 42; im.data[k + 1] = cat ? 115 : 111; im.data[k + 2] = cat ? 0 : 214; im.data[k + 3] = 40;
+    const pos = m.net.f([u, v]) >= 0, k = 4 * (j * W + i);
+    im.data[k] = pos ? 194 : 42; im.data[k + 1] = pos ? 115 : 111; im.data[k + 2] = pos ? 0 : 214; im.data[k + 3] = 40;
   }
   x.putImageData(im, 0, 0);
   m.img = c;
@@ -56,6 +56,7 @@ export function MemoFig() {
     if (img) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(img, P.X(B2[0]), P.Y(B2[3]), (B2[1] - B2[0]) * P.k, (B2[3] - B2[2]) * P.k); ctx.restore(); }
     ctx.save(); clipTo(ctx, P); blobs(ctx, P, 0.6); ctx.restore();
     frame(ctx, P);
+    axisNames(ctx, P, F.axisX, F.axisY);
     TRAIN.forEach((p, i) => dot(ctx, P.X(p.x[0]), P.Y(p.x[1]), labels[i], 5.4, 1, labels[i] !== p.y ? rgba(INK, 0.7) : null));
     const x0 = wide ? w * 0.56 + 24 : 14, y0 = wide ? 44 : P.Y(B2[2]) + 30, bw = wide ? w - x0 - 70 : w - 90;
     tag(ctx, `${T.train}  ${Math.round(m.net.trainE * N2)}/${N2}`, x0, y0, INK, 13.5, "left", 800);
@@ -99,10 +100,10 @@ export function DdCurveFig() {
     const wide = w >= 620, cv = dd(n);
     const P = wide ? oneD(16, 14, w * 0.38 - 16, h - 44) : oneD(10, 10, w - 20, 190);
     oneDFrame(ctx, P);
-    const out = fn(ctx, P, g, C.cat, 2.6);
+    const out = fn(ctx, P, g, C.pos, 2.6);
     pts.forEach((q) => pt1(ctx, P, q.x, q.y, n > 20 ? 3 : 3.6));
     if (out) tag(ctx, F.degree.off, P.x + P.w - 6, P.y + 14, C.bad, 12, "right", 700);
-    tag(ctx, T.fit, P.x + 6, P.y + 12, C.cat, 12, "left", 700);
+    tag(ctx, T.fit, P.x + 6, P.y + 12, C.pos, 12, "left", 700);
     const A = wide ? chart(w * 0.38 + 70, 30, w * 0.62 - 94, h - 82, 1, DD_PMAX, 0.01, YMAX, true, true) : chart(56, P.y + P.h + 52, w - 76, h - P.y - P.h - 132, 1, DD_PMAX, 0.01, YMAX, true, true);
     ctx.save(); ctx.fillStyle = "rgba(124,58,237,0.05)"; ctx.fillRect(A.X(n), A.y, A.x + A.w - A.X(n), A.h); ctx.restore();
     axes(ctx, A, [1, 3, 10, 30, 100], [0.01, 0.1, 1, 10, 100, 1000, 1e4], (v) => String(v), (v) => (v < 1 ? String(v) : comma(v)), T.x, T.y);
@@ -149,23 +150,23 @@ export function DdNormFig() {
     const wide = w >= 620, cv = dd(N1, s), other = dd(N1, 1 - s);
     const P = wide ? oneD(16, 14, w * 0.38 - 16, h - 44) : oneD(10, 10, w - 20, 190);
     oneDFrame(ctx, P);
-    const out = fn(ctx, P, g, C.cat, 2.6);
+    const out = fn(ctx, P, g, C.pos, 2.6);
     TRAIN1.forEach((q) => pt1(ctx, P, q.x, q.y));
     if (out) tag(ctx, F.degree.off, P.x + P.w - 6, P.y + 14, C.bad, 12, "right", 700);
-    tag(ctx, T.fit, P.x + 6, P.y + 12, C.cat, 12, "left", 700);
+    tag(ctx, T.fit, P.x + 6, P.y + 12, C.pos, 12, "left", 700);
     const A = wide ? chart(w * 0.38 + 70, 30, w * 0.62 - 94, h - 82, 1, DD_PMAX, 0.1, 1000, true, true) : chart(56, P.y + P.h + 52, w - 76, h - P.y - P.h - 132, 1, DD_PMAX, 0.1, 1000, true, true);
     axes(ctx, A, [1, 3, 10, 30, 100], [0.1, 1, 10, 100, 1000], (v) => String(v), (v) => (v < 1 ? String(v) : comma(v)), T.x, T.y);
     const ps = cv.map((c) => c.p);
     ctx.save(); clipChart(ctx, A, 3);
-    polyline(ctx, A, ps, other.map((c) => c.norm), rgba(C.cat, 0.25), 1.6, [4, 4]);
-    polyline(ctx, A, ps, cv.map((c) => c.norm), C.cat, 2.6);
+    polyline(ctx, A, ps, other.map((c) => c.norm), rgba(C.pos, 0.25), 1.6, [4, 4]);
+    polyline(ctx, A, ps, cv.map((c) => c.norm), C.pos, 2.6);
     ctx.restore();
     seg(ctx, A.X(N1), A.y, A.X(N1), A.y + A.h, C.bound, 1.6, [5, 4]);
     tag(ctx, "p = n", A.X(N1) + 5, A.y + A.h - 12, C.bound, 12, "left", 800);
     seg(ctx, A.X(p), A.y, A.X(p), A.y + A.h, rgba(INK, 0.35), 1.2, [3, 4]);
     const c = cv[p - 1];
     const rx = wide ? A.x + 10 : 14, ry = wide ? A.y + 10 : A.y + A.h + 44;
-    tag(ctx, `p = ${p}   ${T.norm} ${c.norm < 100 ? fmt(c.norm, 2) : comma(c.norm)}`, rx, ry, C.cat, 13, "left", 800);
+    tag(ctx, `p = ${p}   ${T.norm} ${c.norm < 100 ? fmt(c.norm, 2) : comma(c.norm)}`, rx, ry, C.pos, 13, "left", 800);
     tag(ctx, `${T.test} ${c.test < 100 ? fmt(c.test, 3) : comma(c.test)}`, rx, ry + 20, C.truth, 13, "left", 800);
   });
   return (
@@ -217,8 +218,8 @@ export function MarginFig() {
     TRAIN.forEach((p, i) => dot(ctx, P.X(p.x[0]), P.Y(p.x[1]), p.y, 5.2, 1, mg[i] < 0 ? C.bad : mg[i] < g ? C.bound : null));
     // handle on the normal, 1.3 from the origin
     const hx = P.X(1.3 * wv[0]), hy = P.Y(1.3 * wv[1]);
-    seg(ctx, P.X(0), P.Y(0), hx, hy, rgba(C.cat, 0.6), 1.6);
-    grip(ctx, hx, hy, C.cat, t, f.fresh && !f.reduce);
+    seg(ctx, P.X(0), P.Y(0), hx, hy, rgba(C.pos, 0.6), 1.6);
+    grip(ctx, hx, hy, C.pos, t, f.fresh && !f.reduce);
     f.add({ id: "th", x: hx, y: hy, move: (px, py) => { const u = P.U(px), v = P.V(py); if (Math.hypot(u, v) > 0.3) th.current = Math.atan2(v, u); } });
     if (f.fresh) { const right = hx + 16 + textWidth(ctx, T.hint, 12.5, 700) < w - 6; tag(ctx, T.hint, right ? hx + 16 : hx - 16, hy - 16, INK, 12.5, right ? "left" : "right", 700); }
     // readouts

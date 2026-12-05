@@ -1,14 +1,14 @@
-/** Drawing helpers for the trees chapter: the (minutes, area) table plane, leaf boxes, small charts, a tree diagram. */
+/** Drawing helpers for the trees chapter: the (rain, temperature) ledger plane, leaf boxes, small charts, a tree diagram. */
 
 import { useRef } from "react";
 import { INK, MUTED, SANS, disc, rgba, seg, tag, text, useFig, type FigFrame } from "./fig-kit";
 import type { Ctx } from "./kit";
-import type { Box, TNode } from "./tree-essay-math";
+import { DOM, type Box, type TNode } from "./tree-essay-math";
 
 /** One colour per role, kept across the chapter's figures. */
 export const C = {
-  rich: "#d9480f",       // expensive (7억 이상)
-  cheap: "#2a6fd6",      // cheap
+  rich: "#d9480f",       // a busy day (140그릇 이상)
+  cheap: "#2a6fd6",      // a slow day
   tree: "#0f9d6a",       // the tree side (boosted trees)
   kern: "#7c3aed",       // the smooth, rotation-invariant side (kernel regression)
   gold: "#c27300",       // the thing the reader moves
@@ -21,8 +21,8 @@ export type TP = {
   x: number; y: number; w: number; h: number; d: [number, number, number, number];
   X: (u: number) => number; Y: (v: number) => number; U: (px: number) => number; V: (py: number) => number;
 };
-/** A plane with independent scales on the two axes (minutes and m² do not share a unit). */
-export function tablePlane(x: number, y: number, w: number, h: number, d: [number, number, number, number] = [0, 21, 35, 135]): TP {
+/** A plane with independent scales on the two axes (mm and °C do not share a unit). */
+export function tablePlane(x: number, y: number, w: number, h: number, d: [number, number, number, number] = DOM): TP {
   const kx = w / (d[1] - d[0]), ky = h / (d[3] - d[2]);
   return { x, y, w, h, d, X: (u) => x + (u - d[0]) * kx, Y: (v) => y + h - (v - d[2]) * ky, U: (px) => d[0] + (px - x) / kx, V: (py) => d[2] + (y + h - py) / ky };
 }
@@ -48,12 +48,16 @@ export function axes(ctx: Ctx, P: TP, o: { xt: number[]; yt: number[]; xl?: stri
   if (o.yl) text(ctx, o.yl, P.x + 2, P.y - 10, MUTED, size, "left", 600);
 }
 
-/** The table's own axes: minutes to the station, and floor area. */
+/** Where a split line can sit on each column (a little past the ledger's values), and the ticks of a threshold axis. */
+export const LO = [-0.5, -5.5], HI = [19.5, 22.5], XT = [[0, 5, 10, 15], [-5, 5, 15]];
+/** Minus signs on tick labels. */
+export const minus = (v: number) => (v < 0 ? `−${-v}` : String(v));
+/** The ledger's own axes: rain in mm, and temperature in °C. */
 export function tableAxes(ctx: Ctx, P: TP, xl: string, yl: string, compact = false) {
-  axes(ctx, P, { xt: compact ? [5, 10, 15, 20] : [1, 5, 10, 15, 20], yt: compact ? [60, 90, 120] : [40, 60, 80, 100, 120], xl, yl });
+  axes(ctx, P, { xt: compact ? [0, 10, 20] : [0, 5, 10, 15, 20], yt: compact ? [0, 10, 20] : [-5, 0, 5, 10, 15, 20], xl, yl, fy: minus });
 }
 
-/** Apartments as dots: filled when expensive, outlined when cheap (colour carries the class twice). */
+/** Days as dots: filled when busy, outlined when slow (colour carries the class twice). */
 export function dots(ctx: Ctx, P: TP, X: number[][], y: number[], o: { r?: (i: number) => number; alpha?: (i: number) => number; ring?: (i: number) => boolean } = {}) {
   X.forEach((x, i) => {
     const r = o.r ? o.r(i) : 4.6, a = o.alpha ? o.alpha(i) : 1, cx = P.X(x[0]), cy = P.Y(x[1]);

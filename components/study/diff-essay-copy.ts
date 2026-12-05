@@ -324,39 +324,39 @@ export const diffFig = {
     s1: "첫 잡음 σ₁", s2: "둘째 잡음 σ₂", shape: "잡음 모양", gauss: "가우시안", flat: "균등", again: "다시 뽑기",
   },
   post: {
-    a: "A (−1)", b: "B (+1)", x: "관측값 x =", hint: "끌어서 옮기기", shares: "x를 본 뒤의 몫 (사후 확률)",
+    a: "A 뚝배기 (−1)", b: "B 접시 (+1)", x: "관측값 x =", hint: "끌어서 옮기기", shares: "x를 본 뒤의 몫 (사후 확률)",
     rule: "사전 확률 × 가능도", shareA: "A의 몫", answer: "가중 평균", sigma: "잡음 크기 σ", prior: "사전 확률 P(A)", reset: "처음 값으로",
   },
   mse: { ans: "답", hint: "끌어서 옮기기", bowl: "이 답의 MSE", pickB: "+1로 답하면", min: "가장 작은 곳", toB: "+1로 답하기", toBest: "가중 평균으로 답하기" },
   photo: {
-    loading: "이미지 불러오는 중", cell: "동그라미 친 픽셀의 빨강 값", coefs: "두 계수", signal: "원본 계수 √ᾱ", noise: "잡음 계수 √(1−ᾱ)",
-    pixels: "숫자 15,552개의 값을 센 것", bell: "가우시안", play: "재생", pause: "멈춤", step: "timestep t", image: "사진", hazelnut: "헤이즐넛", leather: "가죽",
+    cell: "동그라미 친 칸의 빨강 값", coefs: "두 계수", signal: "원본 계수 √ᾱ", noise: "잡음 계수 √(1−ᾱ)",
+    pixels: "숫자 3,072개의 값을 센 것", bell: "가우시안", play: "재생", pause: "멈춤", step: "timestep t", image: "사진", orig: "원래 사진", flip: "좌우 뒤집은 사진",
   },
   cloud: {
-    ring: "표준 가우시안", follow: "3번 그림에서 출발한 점", signal: "원본 계수 √ᾱ", noise: "잡음 계수 √(1−ᾱ)",
+    ring: "표준 가우시안", follow: "3번 사진에서 출발한 점", signal: "원본 계수 √ᾱ", noise: "잡음 계수 √(1−ᾱ)",
     note1: "점마다 잡음을 하나씩 뽑아 두고", note2: "x_t = √ᾱ·x₀ + √(1−ᾱ)·ε", note3: "로 t를 바로 건너뛴다",
-    play: "재생", pause: "멈춤", step: "timestep t", data: "데이터", datas: ["여섯 점", "나선", "얼굴"],
+    play: "재생", pause: "멈춤", step: "timestep t", data: "데이터", datas: ["여섯 장", "나선", "얼굴"],
   },
   make: {
-    clean: "3번 그림", noiseArrow: "뽑은 잡음 ×", noisy: "섞인 점 x_t", guess: "원본 추정", guessNoise: "예측한 잡음", gap: "차이", signal: "원본 계수", input: "받는 것:",
+    clean: "3번 사진", noiseArrow: "뽑은 잡음 ×", noisy: "섞인 점 x_t", guess: "원본 추정", guessNoise: "예측한 잡음", gap: "차이", signal: "원본 계수", input: "받는 것:",
     steps: ["원본 고르기", "줄이기", "잡음 섞기", "신경망에 넣기", "답 받기", "채점"], next: "다음 단계", restart: "처음부터", again: "잡음 다시 뽑기", first: "처음 잡음으로",
   },
-  why: { hint: "끌어서 옮기기", shares: "이 점이 각 그림에서 왔을 몫", answer: "예측한 잡음", x0: "원본 추정", noisy: "섞인 점", scale: "잡음 계수", reset: "처음 자리로" },
-  field: { mid: "여섯 그림의 평균", chart: "가장 좋은 답의 평균 loss", note1: "화살표: 그 자리의 점을 넣었을 때", note2: "원본 추정이 가리키는 방향", play: "재생", pause: "멈춤", step: "timestep t" },
+  why: { hint: "끌어서 옮기기", shares: "이 점이 각 사진에서 왔을 몫", answer: "예측한 잡음", x0: "원본 추정", noisy: "섞인 점", scale: "잡음 계수", reset: "처음 자리로" },
+  field: { mid: "여섯 장의 평균", chart: "가장 좋은 답의 평균 loss", note1: "화살표: 그 자리의 점을 넣었을 때", note2: "원본 추정이 가리키는 방향", play: "재생", pause: "멈춤", step: "timestep t" },
   walk: {
-    landed: "번 그림에 도착", allOff: "다 빼면 닿는 곳", calls: "신경망 호출", cut: "빼기: 예측한 잡음 ×", grow: "키우기: ×", fresh: "새 잡음 ×",
+    landed: "번 사진에 도착", allOff: "다 빼면 닿는 곳", calls: "신경망 호출", cut: "빼기: 예측한 잡음 ×", grow: "키우기: ×", fresh: "새 잡음 ×",
     noFresh: "마지막 step: 새 잡음 없음", partArrow: "일부만 빼기", freshArrow: "새 잡음", now: "지금 점", next: "다음 점", play: "재생", pause: "멈춤", one: "한 step", again: "잡음 다시 뽑기", step: "timestep t",
   },
   crowd: {
-    twice: "두 장", walkers: ["DDPM", "새 잡음 없이", "DDIM"], how: "걷는 법", data: "데이터", datas: ["여섯 점", "3번이 두 장", "나선", "얼굴"],
-    counts: "그림마다 도착한 수", countsShort: "도착한 수 (1번부터)", wait: "걷는 중", dist: "데이터까지 평균 거리", replay: "다시 재생",
+    twice: "두 장", walkers: ["DDPM", "새 잡음 없이", "DDIM"], how: "걷는 법", data: "데이터", datas: ["여섯 장", "3번이 두 장", "나선", "얼굴"],
+    counts: "사진마다 도착한 수", countsShort: "도착한 수 (1번부터)", wait: "걷는 중", dist: "데이터까지 평균 거리", replay: "다시 재생",
   },
   gmix: {
-    req: ["고리", "막대"], unMark: "조건 없이", coMark: "조건:", finalMark: "최종", point: "지금 점", hint: "끌어서 옮기기", same: "w와 무관",
+    req: ["파 듬뿍", "파 빼고"], unMark: "조건 없이", coMark: "조건:", finalMark: "최종", point: "지금 점", hint: "끌어서 옮기기", same: "w와 무관",
     calls: "신경망은 step마다 두 번 부른다", w: "guidance scale w", ask: "요청", reset: "점 되돌리기",
   },
   gbend: {
-    ignore: "요청 무시", exact: "요청대로", strong: "과장", broken: "지나침", hit: "에 도착한 비율", req: ["고리", "막대"],
-    leg1: "선 색: 그 점이 도착한 모양", leg2: "빨강: 어디에도 못 닿음", w: "guidance scale w", ask: "요청",
+    ignore: "요청 무시", exact: "요청대로", strong: "과장", broken: "지나침", hit: "에 도착한 비율", req: ["파 듬뿍", "파 빼고"],
+    leg1: "선 색: 그 점이 도착한 무리", leg2: "빨강: 어디에도 못 닿음", w: "guidance scale w", ask: "요청",
   },
 };

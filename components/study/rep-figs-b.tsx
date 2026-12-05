@@ -437,7 +437,7 @@ export function FarFig() {
     } });
 
     // the two ways to get the centre output
-    const mx = wide ? ix + 5 * ic + 50 : 16, my = wide ? 52 : iy + 5 * ic + 70, kc = wide ? 28 : 24;
+    const mx = wide ? ix + 5 * ic + 50 : 16, my = wide ? 52 : iy + 5 * ic + 84, kc = wide ? 28 : 24;
     const panel = (g: Grid, x: number, y: number, name: string, col: string, val: number, hi: boolean) => {
       cap(ctx, name, x, y - 12, col, 12.5);
       grid(ctx, g, x, y, kc, { frame: col, fill: (r, c) => (hi && r === 0 && c === 1 ? rgba(AMB, 0.3) : signTint(g[r][c])), label: (r, c) => num(g[r][c], 2), size: g === K3 ? undefined : 11 });
@@ -462,7 +462,7 @@ export function FarFig() {
   });
   const props2 = { ...props, onPointerDown: (e: Parameters<typeof props.onPointerDown>[0]) => { vd.reset(); props.onPointerDown(e); } };
   return (
-    <Figure canvasRef={ref} props={props2} h={330} hm={720}>
+    <Figure canvasRef={ref} props={props2} h={330} hm={734}>
       {edited ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { v.current = X[0][0]; setEdited(false); }}>{T.reset}</button></div> : null}
     </Figure>
   );

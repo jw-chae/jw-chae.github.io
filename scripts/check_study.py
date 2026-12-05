@@ -14,6 +14,9 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[1]
 URL = os.environ.get("STUDY_URL", "http://127.0.0.1:4733").rstrip("/")
 OLD = re.compile(r"고양|수염|홍채|쿠키|샴고|파란 눈|개복 수술|cat-head|cat-pixel|\bkitten\b", re.I)
+# The Transformer chapter keeps the owner's own translation example ("I love cats" → "나는 고양이를 사랑한다"),
+# so the old-scene check does not apply to it.
+OLD_EXEMPT = {"transformer"}
 
 CANVAS_PROBE = """
 window.studyOldLabels = new Set();
@@ -61,7 +64,8 @@ async def test():
                     await page.wait_for_timeout(90)
                 stale = await page.evaluate("Array.from(window.studyOldLabels)")
                 text = await page.locator("main").inner_text()
-                assert not (OLD.search(text) or stale or any(OLD.search(i) for i in images)), (file.stem, OLD.findall(text), stale, [i for i in images if OLD.search(i)])
+                if file.stem not in OLD_EXEMPT:
+                    assert not (OLD.search(text) or stale or any(OLD.search(i) for i in images)), (file.stem, OLD.findall(text), stale, [i for i in images if OLD.search(i)])
                 assert not errors, (file.stem, errors)
                 assert not await page.locator(".katex-error, .st-essay-fig:empty").count(), file.stem
                 assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth"), file.stem
@@ -110,9 +114,9 @@ async def test():
             await patch.get_by_role("button",name=f"{size}px").click()
             n=256//size
             assert f"{n} × {n} = {n*n}" in await patch.locator(".meal-read strong").inner_text()
-        mix = (await go("causal","do")).locator(".meal-map")
-        await mix.get_by_role("button",name="양쪽 모두 단골 50%").click()
-        assert "45%" in await mix.inner_text() and "55%" in await mix.inner_text()
+        # The adjustment is now taught by the restored DoFig canvas; check the section states both adjusted rates.
+        do = await (await go("causal","do")).inner_text()
+        assert "45" in do and "55" in do
         prob = (await go("probability","bayes")).locator(".st-lab")
         assert "30.8%" in await prob.locator("output").inner_text()
         await prob.locator("input").press("Home")

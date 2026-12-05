@@ -9,14 +9,14 @@ import {
 } from "./fig-kit";
 import { Figure } from "./fig-frame";
 import { llmFig } from "./llm-essay-copy";
-import { BPE_WORDS, CORPUS, MODELS, VOCAB, bpe, bpeEncode, contextHits, modelK, nextDist, teacherForcing, vocabDist } from "./lm-math";
+import { BPE_MAX, BPE_WORDS, CORPUS, MODELS, VOCAB, bpe, bpeEncode, contextHits, modelK, nextDist, teacherForcing, vocabDist } from "./llm-math";
 
 /* ------------------------------------------------------------------ */
 /* shared bits                                                          */
 /* ------------------------------------------------------------------ */
 
-/** One colour per candidate after "에서", kept in every figure; the answer 잔다 is the green one. */
-export const TOKC: Record<string, string> = { 뛴다: "#2a6fd6", 잔다: COL.win, 운다: "#7c3aed", 헤엄친다: "#0891b2" };
+/** One colour per candidate after "은", kept in every figure; the answer 포함 is the green one. */
+export const TOKC: Record<string, string> = { 무료: "#2a6fd6", 포함: COL.win, 별도: "#7c3aed", 리필: "#0891b2" };
 export const TAIL = COL.neg;
 export const tokColor = (t: string) => TOKC[t] ?? "#8b93a1";
 
@@ -44,7 +44,7 @@ export function flow(ctx: Ctx, toks: string[], x0: number, y0: number, maxW: num
 }
 
 /** Korean text from tokens: particles and the full stop attach to the word before them. */
-const GLUE = new Set(["는", "을", "를", "에서", "."]);
+const GLUE = new Set(["은", "는", "에", "."]);
 export const joinKo = (toks: string[]) => toks.reduce((s, t, i) => (i === 0 ? t : GLUE.has(t) ? s + t : `${s} ${t}`), "");
 
 /** Inline spans of text in different colours on one baseline. */
@@ -58,16 +58,18 @@ function spans(ctx: Ctx, parts: { s: string; c: string; wgt?: number }[], x: num
 /* 01 · One blank: 28 probabilities, a needle that samples, the answer  */
 /* ------------------------------------------------------------------ */
 
-const HISTORY = ["고양이", "는", "소파", "에서"];
-const ANSWER = "잔다";
+const HISTORY = ["국밥", "에", "공깃밥", "은"];
+const ANSWER = "포함";
+/** Where the needle starts: inside 별도's slice [0.6, 0.8), so the top token, the drawn one and the answer are three different tokens. */
+const U0 = 0.73;
 const OUT01 = vocabDist(MODELS[1], HISTORY);
 const RANK01 = nextDist(MODELS[1], HISTORY);
 
 export function BlankFig() {
   const T = llmFig.blank;
   const [mode, setMode] = useState<"write" | "train">("write");
-  const u = useRef(0.87);
-  const spin = useRef<{ from: number; to: number; t0: number; go: boolean }>({ from: 0.87, to: 0.87, t0: 0, go: false });
+  const u = useRef(U0);
+  const spin = useRef<{ from: number; to: number; t0: number; go: boolean }>({ from: U0, to: U0, t0: 0, go: false });
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     const wide = w >= 620, train = mode === "train";
     // the needle: a roulette spin when thrown, otherwise wherever it was dragged
@@ -166,7 +168,7 @@ export function BlankFig() {
 /* 02 · How far back the model reads: drag the window's left edge       */
 /* ------------------------------------------------------------------ */
 
-const ROWS02 = ["뛴다", "잔다", "운다", "헤엄친다"];
+const ROWS02 = ["무료", "포함", "별도", "리필"];
 
 export function WindowFig() {
   const T = llmFig.window;
@@ -223,7 +225,7 @@ export function WindowFig() {
       tag(ctx, T.noNumber, bx + lw + (bw - lw - 48) / 2, my + 12, COL.neg, 12, "center", 600);
     }
 
-    // the evidence: every place in the fourteen sentences where this context occurs
+    // the evidence: every place in the eleven menu notes where this context occurs
     const ex = wide ? w * 0.53 : 16, ey = wide ? by : by + 8 + 4 * rh + 26;
     const ctxStr = hist.slice(4 - k).join(" ");
     tag(ctx, `${T.row} "${ctxStr}"  ·  ${T.cases} ${hits.length}${T.times}`, ex, ey - 14, hits.length ? INK : COL.neg, wide ? 12.5 : 12, "left", 800);
@@ -253,10 +255,12 @@ export function WindowFig() {
 /* 03 · BPE: merge the most frequent neighbouring pair, again and again */
 /* ------------------------------------------------------------------ */
 
-const MAX_MERGE = 15;
+const MAX_MERGE = BPE_MAX;
 const BPE_ALL = Array.from({ length: MAX_MERGE + 1 }, (_, s) => bpe(s));
 const TOKENS = BPE_ALL.map((b) => b.words.reduce((a, wd) => a + wd.freq * wd.pieces.length, 0));
 const VSIZE = BPE_ALL.map((b) => b.vocab.length);
+/** Chart ceilings a little above the largest value of each curve. */
+const TOK_TOP = Math.ceil((TOKENS[0] * 1.1) / 10) * 10, VOC_TOP = Math.ceil((VSIZE[MAX_MERGE] * 1.25) / 5) * 5;
 
 export function BpeFig() {
   const T = llmFig.bpe;
@@ -304,7 +308,7 @@ export function BpeFig() {
     // the trade: vocabulary grows by one per merge, the text gets shorter
     const C = wide ? { x: w * 0.65, y: 52, w: w * 0.35 - 30, h: h - 110 } : { x: 34, y: uy2 + 64, w: w - 70, h: h - uy2 - 106 };
     tag(ctx, T.trade, C.x - (wide ? 0 : 18), C.y - 30, INK, 12.5, "left", 800);
-    const X = (i: number) => C.x + (i / MAX_MERGE) * C.w, Yt = (v: number) => C.y + C.h - (v / 100) * C.h, Yv = (v: number) => C.y + C.h - (v / 30) * C.h;
+    const X = (i: number) => C.x + (i / MAX_MERGE) * C.w, Yt = (v: number) => C.y + C.h - (v / TOK_TOP) * C.h, Yv = (v: number) => C.y + C.h - (v / VOC_TOP) * C.h;
     seg(ctx, C.x, C.y + C.h, C.x + C.w, C.y + C.h, "rgba(15,23,42,0.25)", 1);
     ctx.save(); ctx.lineWidth = 2.2;
     ctx.strokeStyle = rgba(COL.b, 0.85); ctx.beginPath(); TOKENS.forEach((v, i) => (i ? ctx.lineTo(X(i), Yt(v)) : ctx.moveTo(X(i), Yt(v)))); ctx.stroke();
@@ -342,7 +346,7 @@ export function BpeFig() {
 /* 04a · Shift the sentence by one: every position becomes a problem    */
 /* ------------------------------------------------------------------ */
 
-const SENT = ["고양이", "는", "소파", "에서", "잔다", "."];
+const SENT = ["국밥", "에", "공깃밥", "은", "포함", "."];
 
 export function ShiftFig() {
   const T = llmFig.shift;

@@ -122,7 +122,7 @@ export function OutlierFig() {
     N.forEach((name, r) => {
       const y = ys[r], row = tq.rows[r];
       if (wide) { tag(ctx, `${name} 행`, 16, y - 8, INK, 13, "left", 800); tag(ctx, `s ${row.scale.toFixed(3)}`, 16, y + 12, ROLE.teacher, 12, "left", 700); }
-      else { tag(ctx, `${name} 행`, ax0, y - 34, INK, 12.5, "left", 800); tag(ctx, `s ${row.scale.toFixed(3)}`, ax0 + 64, y - 34, ROLE.teacher, 12, "left", 700); }
+      else { tag(ctx, `${name} 행`, ax0, y - 34, INK, 12.5, "left", 800); tag(ctx, `s ${row.scale.toFixed(3)}`, ax0 + 86, y - 34, ROLE.teacher, 12, "left", 700); }
       seg(ctx, X(-0.6), y, X(3.1), y, "rgba(15,23,42,0.25)", 1);
       const qmax = 2 ** (bits - 1) - 1, levels = Array.from({ length: 2 * qmax + 1 }, (_, k) => (k - qmax) * row.scale);
       ticks(ctx, X, levels, y, ROLE.teacher, -0.6, 3.1);
@@ -298,7 +298,7 @@ export function QatTrainFig() {
     const mv = sn.master[0][4];
     disc(ctx, LX(mv), ly, 6, ROLE.student, "#ffffff", 1.5);
     tag(ctx, `float ${mv.toFixed(3)} · ${T.code} ${sn.codes[0][4]} · ŵ ${(sn.codes[0][4] * S).toFixed(3)}`, 16, ly + 44, INK, 12, "left", 700);
-    // photo A's dog share: float, PTQ, now
+    // photo A's 순대국 share: float, PTQ, now
     const by = ly + (wide ? 86 : 92), bx = 16 + 54, bw = (wide ? w * 0.46 : w - 60) - bx;
     tag(ctx, T.probs, 16, by - 20, INK, 12.5, "left", 800);
     [[T.float, PROBS_A[1], "rgba(91,100,116,0.6)"], [T.ptq, s0.probsA[1], rgba(COL.neg, 0.7)], [T.now, sn.probsA[1], rgba(ROLE.student, 0.85)]].forEach(([name, p, col], k) => {

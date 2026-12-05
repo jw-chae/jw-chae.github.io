@@ -5,13 +5,13 @@
 import { useState } from "react";
 import { INK, MUTED, clamp, disc, fmt, grip, lerp, rgba, seg, span, tag, text, textWidth, useFig } from "./fig-kit";
 import { Figure } from "./fig-frame";
-import { pruneFig } from "./prune-essay-copy";
+import { ORDINAL, pruneFig } from "./prune-essay-copy";
 import {
-  AMB, GREY, GRN, VIO, WNEG, WPOS, bx, by, catMap, chartFrame, pc1, poly, readout, useEaser, useStamp, wGrid, type Box,
+  AMB, GREY, GRN, VIO, WNEG, WPOS, bx, by, chartFrame, mealMap, pc1, poly, readout, useEaser, useStamp, wGrid, type Box,
 } from "./prune-fig-util";
 import {
-  BG_CELL, CUT_MAX, CUT_NETS, CUT_STATS, DENSE, DL_W1, EYE_CELL, HEAD_LABEL, HEAD_RGB, HESS_W1, ITERATIVE, MAG_ORDER_W1, MARGIN_MAG, OBD_ORDER_W1,
-  RETRAIN, SAL_W1, TICKET_ROWS, W1_FLAT, colourOf, magMask, pass, unitOf,
+  CELL_LABEL, CELL_RGB, CUT_MAX, CUT_NETS, CUT_STATS, DENSE, DL_W1, HESS_W1, ITERATIVE, MAG_ORDER_W1, MARGIN_MAG, OBD_ORDER_W1, RETRAIN,
+  SAL_W1, TABLE_CELL, TICKET_ROWS, TRACK_CELL, W1MAX, W1_FLAT, W2MAX, classCount, colourOf, magMask, pass, unitOf,
 } from "./prune-math";
 
 type Ord = "mag" | "obd";
@@ -22,17 +22,18 @@ export const wname = (f: number) => `${unitOf(f) + 1}${RGB[colourOf(f)]}`;
 const N8 = 8;
 const transpose = (M: number[][]) => M[0].map((_, j) => M.map((r) => r[j]));
 const W1T = transpose(DENSE.W1);
+const NRARE = classCount[4];
 
 /** The 8 x 3 first layer, rows = units (wide) or transposed with columns = units (phone). */
 function drawW1(ctx: CanvasRenderingContext2D, x: number, y: number, cw: number, ch: number, flipped: boolean, mask: number[][], mark: (f: number) => string | null, numbers = true) {
   if (!flipped) {
     RGB.forEach((c, j) => text(ctx, c, x + j * cw + cw / 2, y - 10, MUTED, 11.5, "center", 700));
     for (let i = 0; i < N8; i++) text(ctx, `${i + 1}`, x - 12, y + i * ch + ch / 2, MUTED, 11.5, "center", 700);
-    wGrid(ctx, DENSE.W1, x, y, cw, ch, { mask, numbers, max: 7.1, mark: (r, c) => mark(r * 3 + c) });
+    wGrid(ctx, DENSE.W1, x, y, cw, ch, { mask, numbers, max: W1MAX, mark: (r, c) => mark(r * 3 + c) });
   } else {
     for (let i = 0; i < N8; i++) text(ctx, `${i + 1}`, x + i * cw + cw / 2, y - 10, MUTED, 11.5, "center", 700);
     RGB.forEach((c, j) => text(ctx, c, x - 12, y + j * ch + ch / 2, MUTED, 11.5, "center", 700));
-    wGrid(ctx, W1T, x, y, cw, ch, { mask: transpose(mask), numbers, max: 7.1, mark: (r, c) => mark(c * 3 + r) });
+    wGrid(ctx, W1T, x, y, cw, ch, { mask: transpose(mask), numbers, max: W1MAX, mark: (r, c) => mark(c * 3 + r) });
   }
 }
 
@@ -64,18 +65,18 @@ export function CutFig() {
     if (nextS) tag(ctx, `${T.next}  ${nextS}`, wide ? 24 : w / 2 + 6, wide ? gy1 + 38 : gy1 + 18, ORD_COL[ord], 12, "left", 700);
 
     tag(ctx, T.map, m.x, wide ? 22 : 20, INK, 13, "left", 800);
-    catMap(ctx, m.x, m.y, m.s, { wrong: st.wrong, fade });
+    mealMap(ctx, m.x, m.y, m.s, { wrong: st.wrong, fade });
 
     // readouts
     const ry = wide ? 40 : 44;
     readout(ctx, T.right, `${st.correct} / 256`, rx, ry, st.correct < 200 ? WNEG : INK, wide ? 24 : 20);
     readout(ctx, T.loss, fmt(st.loss, 3), wide ? rx + 170 : rx, wide ? ry : ry + 58, st.loss > 0.5 ? WNEG : INK, wide ? 24 : 20);
-    if (wide) readout(ctx, T.eye, `${st.eye} / 11`, rx + 300, ry, INK, 24);
-    else readout(ctx, T.eye, `${st.eye} / 11`, rx, ry + 116, INK, 20);
+    if (wide) readout(ctx, pruneFig.rareOf, `${st.rare} / ${NRARE}`, rx + 300, ry, INK, 24);
+    else readout(ctx, pruneFig.rareOf, `${st.rare} / ${NRARE}`, rx, ry + 116, INK, 20);
 
     // accuracy against the number cut, both orders
-    const A: Box = wide ? { x: rx + 34, y: 136, w: w - rx - 60, h: 170, x0: 0, x1: CUT_MAX, y0: 0.3, y1: 1 } : { x: 44, y: 388, w: w - 60, h: h - 388 - 38, x0: 0, x1: CUT_MAX, y0: 0.3, y1: 1 };
-    chartFrame(ctx, A, [0.4, 0.7, 1], (v) => `${Math.round(v * 100)}%`, [0, 4, 8, 12]);
+    const A: Box = wide ? { x: rx + 34, y: 136, w: w - rx - 60, h: 170, x0: 0, x1: CUT_MAX, y0: 0.2, y1: 1 } : { x: 44, y: 388, w: w - 60, h: h - 388 - 38, x0: 0, x1: CUT_MAX, y0: 0.2, y1: 1 };
+    chartFrame(ctx, A, [0.25, 0.5, 0.75, 1], (v) => `${Math.round(v * 100)}%`, [0, 4, 8, 12]);
     tag(ctx, T.axisX, A.x + A.w, A.y + A.h + 30, MUTED, 11.5, "right", 600);
     (["obd", "mag"] as Ord[]).sort((a) => (a === ord ? 1 : -1)).forEach((o) => {
       const on = o === ord, pts = CUT_STATS[o].map((s, i) => [bx(A, i), by(A, s.correct / 256)]);
@@ -117,30 +118,32 @@ export function CutFig() {
 /* 01 · one cell's margin, cut by cut                                   */
 /* ------------------------------------------------------------------ */
 
-const FIFTH = MAG_ORDER_W1[4];              // 6G, the cut that flips the background
-const U6 = unitOf(FIFTH);
+/** The cut that flips the table cell: the first k at which its margin goes below zero (k = 9, 5G). */
+export const FLIP_K = MARGIN_MAG[TABLE_CELL].findIndex((v) => v < 0);
+const FLIP = MAG_ORDER_W1[FLIP_K - 1];
+const UF = unitOf(FLIP);
 
 export function MarginFig() {
   const T = pruneFig.margin;
-  const [sel, setSel] = useState(BG_CELL);
+  const [sel, setSel] = useState(TABLE_CELL);
   const stamp = useStamp();
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     const wide = w >= 620;
     const m = wide ? { x: 24, y: 50, s: 260 } : { x: 12, y: 40, s: 168 };
     tag(ctx, T.pick, m.x, wide ? 22 : 20, INK, 13, "left", 800);
-    catMap(ctx, m.x, m.y, m.s, { sel, selColor: AMB });
+    mealMap(ctx, m.x, m.y, m.s, { sel, selColor: AMB });
     const kk = m.s / 16;
     for (let i = 0; i < 256; i++) {
       const r = Math.floor(i / 16), c = i % 16;
       f.add({ id: `c${i}`, x: m.x + c * kk + kk / 2, y: m.y + r * kk + kk / 2, w: kk, hh: kk, tap: () => setSel(i) });
     }
     // the chosen cell's facts
-    const truth = HEAD_LABEL[sel], ms = MARGIN_MAG[sel];
+    const truth = CELL_LABEL[sel], ms = MARGIN_MAG[sel];
     const rx = wide ? 330 : 194;
     tag(ctx, `${T.truth}  ${pruneFig.parts[truth]}`, rx, wide ? 22 : 50, INK, 13, "left", 800);
     if (!wide) {
       readout(ctx, T.m0, fmt(ms[0]), rx, 80, INK, 18);
-      readout(ctx, T.m5, fmt(ms[5]), rx, 132, ms[5] < 0 ? WNEG : INK, 18);
+      readout(ctx, `${ORDINAL[FLIP_K]} ${T.after}`, fmt(ms[FLIP_K]), rx, 132, ms[FLIP_K] < 0 ? WNEG : INK, 18);
     }
 
     // staircase of the margin over the twelve cuts
@@ -155,11 +158,11 @@ export function MarginFig() {
     for (let v = Math.ceil((lo - pad) / step) * step; v <= hi + pad; v += step) ticks.push(v);
     chartFrame(ctx, A, ticks, (v) => fmt(v, 0));
     seg(ctx, A.x, z0, A.x + A.w, z0, rgba(WNEG, 0.7), 1.4);
-    tag(ctx, T.below, A.x + A.w - 4, Math.min(A.y + A.h - 10, z0 + 12), WNEG, 11.5, "right", 700);
+    tag(ctx, T.below, A.x + 6, Math.min(A.y + A.h - 10, z0 + 12), WNEG, 11.5, "left", 700);
     // which weight each step cuts
     for (let i = 1; i <= CUT_MAX; i++) {
       const fl = MAG_ORDER_W1[i - 1], s = wname(fl);
-      text(ctx, s, bx(A, i), A.y + A.h + 13, fl === FIFTH ? WNEG : MUTED, 11, "center", fl === FIFTH ? 800 : 500);
+      text(ctx, s, bx(A, i), A.y + A.h + 13, fl === FLIP ? WNEG : MUTED, 11, "center", fl === FLIP ? 800 : 500);
     }
     tag(ctx, T.axisX, A.x + A.w, A.y + A.h + 32, MUTED, 11.5, "right", 600);
     const grow = f.reduce ? 1 : span(stamp(`${sel}`, t), 0, 0.7);
@@ -168,28 +171,29 @@ export function MarginFig() {
     for (let i = 0; i <= n; i++) { if (i > 0) pts.push([bx(A, i), by(A, ms[i - 1])]); pts.push([bx(A, i), by(A, ms[i])]); }
     poly(ctx, pts, AMB, 2.6);
     for (let i = 0; i <= n; i++) disc(ctx, bx(A, i), by(A, ms[i]), 3, ms[i] < 0 ? WNEG : AMB);
-    // the fifth step, drawn out
-    if (n >= 5) {
-      const x5 = bx(A, 5), d = ms[5] - ms[4];
-      seg(ctx, x5, by(A, ms[4]), x5, by(A, ms[5]), Math.abs(d) > 0.3 ? WNEG : MUTED, 3.2, undefined, "round");
-      tag(ctx, `${d >= 0 ? "+" : ""}${fmt(d)}`, x5 + 6, Math.max(by(A, ms[4]), by(A, ms[5])) + 15, Math.abs(d) > 0.3 ? WNEG : MUTED, 12.5, "left", 800);
+    // the flipping step, drawn out
+    if (n >= FLIP_K) {
+      const xf = bx(A, FLIP_K), d = ms[FLIP_K] - ms[FLIP_K - 1];
+      seg(ctx, xf, by(A, ms[FLIP_K - 1]), xf, by(A, ms[FLIP_K]), Math.abs(d) > 0.3 ? WNEG : MUTED, 3.2, undefined, "round");
+      tag(ctx, `${d >= 0 ? "+" : ""}${fmt(d)}`, xf + 6, Math.max(by(A, ms[FLIP_K - 1]), by(A, ms[FLIP_K])) + 15, Math.abs(d) > 0.3 ? WNEG : MUTED, 12.5, "left", 800);
     }
 
-    // unit 6 in this cell, before and after the fifth cut
-    const a4 = pass(CUT_NETS.mag[4], HEAD_RGB[sel]).a[U6], a5 = pass(CUT_NETS.mag[5], HEAD_RGB[sel]).a[U6];
+    // the flipping unit in this cell, before and after the flipping cut
+    const a4 = pass(CUT_NETS.mag[FLIP_K - 1], CELL_RGB[sel]).a[UF], a5 = pass(CUT_NETS.mag[FLIP_K], CELL_RGB[sel]).a[UF];
     const on4 = a4 > 0, on5 = a5 > 0;
     const sy = wide ? h - 50 : h - 58, sx = wide ? rx : 12;
-    tag(ctx, T.unit6, sx, sy, INK, 12.5, "left", 800);
+    const sumName = `${T.sum[0]}${UF + 1}${T.sum[1]}${wname(FLIP)}${T.sum[2]}`;
+    tag(ctx, sumName, sx, sy, INK, 12.5, "left", 800);
     const s1 = `${fmt(a4)} (${on4 ? T.on : T.off})  →  ${fmt(a5)} (${on5 ? T.on : T.off})`;
-    tag(ctx, s1, wide ? sx + textWidth(ctx, T.unit6, 12.5, 800) + 12 : sx, wide ? sy : sy + 22, on5 ? WPOS : MUTED, 13, "left", 800);
+    tag(ctx, s1, wide ? sx + textWidth(ctx, sumName, 12.5, 800) + 12 : sx, wide ? sy : sy + 22, on5 ? WPOS : MUTED, 13, "left", 800);
     tag(ctx, on4 || on5 ? T.passes : T.blocked, sx, wide ? sy + 24 : sy + 44, MUTED, 12, "left", 600);
     if (f.fresh) tag(ctx, T.hint, m.x + m.s / 2, m.y + m.s + 16, AMB, 12, "center", 700);
   });
   return (
     <Figure canvasRef={ref} props={props} h={360} hm={560}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.pick}>
-        <button type="button" className={sel === BG_CELL ? "on" : ""} onClick={() => setSel(BG_CELL)}>{T.bg}</button>
-        <button type="button" className={sel === EYE_CELL ? "on" : ""} onClick={() => setSel(EYE_CELL)}>{T.eyeCell}</button>
+        <button type="button" className={sel === TABLE_CELL ? "on" : ""} onClick={() => setSel(TABLE_CELL)}>{T.table}</button>
+        <button type="button" className={sel === TRACK_CELL ? "on" : ""} onClick={() => setSel(TRACK_CELL)}>{T.rare}</button>
       </div>
     </Figure>
   );
@@ -200,20 +204,22 @@ export function MarginFig() {
 /* ------------------------------------------------------------------ */
 
 const LG = (v: number) => Math.log10(Math.max(v, 4e-4));
+const OBD_X1 = Math.ceil(W1MAX + 0.4), OBD_Y1 = Math.ceil(Math.log10(Math.max(...SAL_W1.flat(), ...DL_W1)) * 5 + 0.5) / 5;
 const SAL_FLAT = SAL_W1.flat();
-const SIX_G = 5 * 3 + 1, ONE_R = 0, EIGHT_R = 7 * 3, SIX_B = 5 * 3 + 2;
-const NAMED = [SIX_G, ONE_R, EIGHT_R, SIX_B];
+/** Named on the plot: the cut that flips the table (5G); 7R and 4R, about the same size with very different curvature; 6R, the largest. */
+const SEVEN_R = 6 * 3, FOUR_R = 3 * 3, SIX_R = 5 * 3;
+const NAMED = [FLIP, SEVEN_R, FOUR_R, SIX_R];
 
 export function ObdFig() {
   const T = pruneFig.obd;
   const [real, setReal] = useState(false);
-  const [sel, setSel] = useState(SIX_G);
+  const [sel, setSel] = useState(FLIP);
   const ease = useEaser(0);
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     const wide = w >= 620, e = ease(real ? 1 : 0, t, 3.2, f.reduce);
-    const A: Box = wide ? { x: 70, y: 34, w: w - 70 - 290, h: h - 34 - 56, x0: 0, x1: 7.4, y0: -3.4, y1: 1.5 } : { x: 50, y: 34, w: w - 64, h: 236, x0: 0, x1: 7.4, y0: -3.4, y1: 1.5 };
+    const A: Box = wide ? { x: 70, y: 34, w: w - 70 - 290, h: h - 34 - 56, x0: 0, x1: OBD_X1, y0: -3.4, y1: OBD_Y1 } : { x: 50, y: 34, w: w - 64, h: 236, x0: 0, x1: OBD_X1, y0: -3.4, y1: OBD_Y1 };
     tag(ctx, real ? T.yReal : T.yPred, A.x - 40, 16, INK, 13, "left", 800);
-    chartFrame(ctx, A, [-3, -2, -1, 0, 1], (v) => (v >= 0 ? `${10 ** v}` : `${(10 ** v).toFixed(-v)}`), [0, 2, 4, 6]);
+    chartFrame(ctx, A, [-3, -2, -1, 0, 1, 2], (v) => (v >= 0 ? `${10 ** v}` : `${(10 ** v).toFixed(-v)}`), [0, 2, 4, 6, 8]);
     tag(ctx, T.x, A.x + A.w, A.y + A.h + 30, MUTED, 11.5, "right", 600);
     W1_FLAT.forEach((wv, fl) => {
       const px = bx(A, Math.abs(wv)), yp = by(A, LG(SAL_FLAT[fl])), yr = by(A, LG(DL_W1[fl])), py = lerp(yp, yr, e);
@@ -277,25 +283,28 @@ export function RetrainFig() {
     // masks
     if (wide) {
       tag(ctx, T.w1, 30, 22, INK, 12.5, "left", 800);
-      wGrid(ctx, DENSE.W1, 30, 38, 22, 22, { mask: M.m1, max: 7.1 });
+      wGrid(ctx, DENSE.W1, 30, 38, 22, 22, { mask: M.m1, max: W1MAX });
       tag(ctx, T.w2, 118, 22, INK, 12.5, "left", 800);
-      wGrid(ctx, DENSE.W2, 118, 38, 26, 26, { mask: M.m2, max: 7.2 });
+      wGrid(ctx, DENSE.W2, 118, 38, 26, 26, { mask: M.m2, max: W2MAX });
     } else {
       const cw = (w - 28) / 8;
       tag(ctx, T.w1t, 14, 18, INK, 12.5, "left", 800);
-      wGrid(ctx, W1T, 14, 30, cw, 20, { mask: transpose(M.m1), max: 7.1 });
+      wGrid(ctx, W1T, 14, 30, cw, 20, { mask: transpose(M.m1), max: W1MAX });
       tag(ctx, T.w2, 14, 106, INK, 12.5, "left", 800);
-      wGrid(ctx, DENSE.W2, 14, 118, cw, 20, { mask: M.m2, max: 7.2 });
+      wGrid(ctx, DENSE.W2, 14, 118, cw, 20, { mask: M.m2, max: W2MAX });
     }
     // readouts
     const ry = wide ? 236 : 236, cols = wide ? [30, 180] : [14, w / 2 + 4];
     readout(ctx, T.kept, `${r.kept} / 64`, cols[0], ry, INK, 20);
-    readout(ctx, T.eye, `${r.eye} / 11`, cols[1], ry, r.eye < 9 ? WNEG : INK, 20);
+    readout(ctx, T.rare, `${r.rare} / ${NRARE}`, cols[1], ry, r.rare < NRARE - 2 ? WNEG : INK, 20);
     readout(ctx, T.once, pc1(r.oneshot), cols[0], ry + 56, GREY, 20);
     readout(ctx, T.re, pc1(r.retrain), cols[1], ry + 56, AMB, 20);
+    const lost = pruneFig.parts.filter((_, c) => r.byClass[c] === 0);
+    tag(ctx, T.lost, cols[0], ry + 112, MUTED, 12, "left", 600);
+    tag(ctx, lost.length ? lost.join(", ") : T.none, cols[0], ry + 132, lost.length ? WNEG : INK, 14, "left", 800);
 
     // curves
-    const A: Box = wide ? { x: 400, y: 30, w: w - 430, h: h - 90, x0: 0, x1: 0.9, y0: 0, y1: 1 } : { x: 44, y: 360, w: w - 60, h: h - 420, x0: 0, x1: 0.9, y0: 0, y1: 1 };
+    const A: Box = wide ? { x: 400, y: 30, w: w - 430, h: h - 90, x0: 0, x1: 0.9, y0: 0, y1: 1 } : { x: 44, y: 400, w: w - 60, h: h - 460, x0: 0, x1: 0.9, y0: 0, y1: 1 };
     chartFrame(ctx, A, [0, 0.5, 1], (v) => `${Math.round(v * 100)}%`, [0, 0.2, 0.4, 0.6, 0.8], (v) => `${Math.round(v * 100)}%`);
     tag(ctx, T.axisX, A.x + A.w, A.y + A.h + 30, MUTED, 11.5, "right", 600);
     const once = RETRAIN.map((q) => [bx(A, q.s), by(A, q.oneshot)]), re = RETRAIN.map((q) => [bx(A, q.s), by(A, q.retrain)]);

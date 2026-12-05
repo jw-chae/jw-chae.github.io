@@ -1,6 +1,7 @@
 "use client";
 
-/** Generative 05, 06 and 07 as essay figures: patches to code numbers, the codebook size, writing in order, a tail that barely moves, space-time patches, and frames that pool their evidence. */
+/** Generative 05, 06 and 07 as essay figures: patches of the 국밥 photo to code numbers, the codebook size, writing in order,
+ *  a wisp of steam that barely moves, space-time patches, and frames that pool their evidence. */
 
 import { useRef, useState } from "react";
 import { INK, MUTED, chip, clamp, clipTo, disc, grip, plane, rgba, seg, tag, text, useFig, type Bounds } from "./fig-kit";
@@ -8,7 +9,7 @@ import { Figure } from "./fig-frame";
 import { genFig } from "./gen-essay-copy";
 import { BAD, CL, GOOD, LEARN, ORANGE, Range, Seg, blobLabel, blobs, box, koBig, nf, paintImg, patch4, stackBar, useStamp } from "./gen-figkit";
 import {
-  NP, PATCHES, PICTURE, TRACK, catFrame, clipHistory, codeDistances, fromPatches, looksOf, patchesOf,
+  NP, PATCHES, PICTURE, TRACK, steamFrame, clipHistory, codeDistances, fromPatches, looksOf, patchesOf,
   poolShares, quantize, sampleClip, spaceTimeToy, videoTokens, type ClipStep, type Codes, type Img, type P2,
 } from "./gen-math";
 
@@ -124,7 +125,8 @@ const writtenUpTo = (n: number): Img => {
 
 export function WriteFig() {
   const T = genFig.write;
-  const [n, setN] = useState(TRACK);
+  // open one row below the followed patch: the slot whose upper neighbour is the followed patch, already written
+  const [n, setN] = useState(TRACK + NP);
   const play = useRef({ on: false, t0: -1, n0: 0 });
   const [playing, setPlaying] = useState(false);
   const { ref, props } = useFig((ctx, w, h, t, F) => {
@@ -191,7 +193,7 @@ export function WriteFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 06 · Four frames, a moving tail: compress apart or together          */
+/* 06 · Four frames, a rising wisp of steam: compress apart or together */
 /* ------------------------------------------------------------------ */
 
 const MS = [4, 8, 12, 16, 24, 32];
@@ -200,7 +202,7 @@ const toy = () => {
   if (!TOY) { const s = spaceTimeToy(); TOY = { apart: Array.from({ length: 8 }, (_, k) => s.apart(k + 1)), joint: Array.from({ length: 32 }, (_, m) => s.joint(m + 1)) }; }
   return TOY;
 };
-const FRAMES4 = [0, 1, 2, 3].map(catFrame);
+const FRAMES4 = [0, 1, 2, 3].map(steamFrame);
 /** Patch positions whose numbers differ between the four frames. */
 const MOVING = (() => {
   const ps = FRAMES4.map(patchesOf);
@@ -225,9 +227,9 @@ export function TailFig() {
     });
     tag(ctx, `${T.moving} ${MOVING.length} / ${ALL}`, fx, wide ? fy + 2 * (S + gap + 16) + 4 : fy + S + 28, BAD, 12, "left", 600);
     // loss against the numbers kept for the whole clip
-    const cx0 = wide ? fx + 2 * S + gap + 70 : 52, cx1 = w - 24, cy0 = wide ? 44 : fy + S + 70, cy1 = h - 50, top = 0.22;
+    const cx0 = wide ? fx + 2 * S + gap + 70 : 52, cx1 = w - 24, cy0 = wide ? 44 : fy + S + 70, cy1 = h - 50, top = 0.3;
     const X = (m: number) => cx0 + (Math.log2(m / 4) / 3) * (cx1 - cx0), Y = (v: number) => cy1 - (Math.min(v, top) / top) * (cy1 - cy0);
-    [0, 0.05, 0.1, 0.15, 0.2].forEach((v) => { seg(ctx, cx0, Y(v), cx1, Y(v), "rgba(15,23,42,0.07)", 1); text(ctx, `${Math.round(v * 100)}%`, cx0 - 8, Y(v), MUTED, 11, "right", 500); });
+    [0, 0.1, 0.2, 0.3].forEach((v) => { seg(ctx, cx0, Y(v), cx1, Y(v), "rgba(15,23,42,0.07)", 1); text(ctx, `${Math.round(v * 100)}%`, cx0 - 8, Y(v), MUTED, 11, "right", 500); });
     [4, 8, 16, 32].forEach((m) => text(ctx, String(m), X(m), cy1 + 14, m === M ? INK : MUTED, 11.5, "center", m === M ? 800 : 500));
     tag(ctx, T.axis, (cx0 + cx1) / 2, cy1 + 32, MUTED, 12, "center", 600);
     seg(ctx, X(M), cy0, X(M), cy1, "rgba(194,115,0,0.45)", 1.5, [4, 4]);

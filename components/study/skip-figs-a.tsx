@@ -9,9 +9,9 @@ import {
 } from "./fig-kit";
 import { Figure } from "./fig-frame";
 import { skipFig } from "./skip-essay-copy";
-import { EXP, RED, TOKEN, approach, box, diamond, drawRegions, num, pct1, regions, splitBar, vfmt } from "./skip-figkit";
+import { EXP, RED, TOKEN, approach, axisNames, box, diamond, drawRegions, num, pct1, regions, splitBar, vfmt } from "./skip-figkit";
 import {
-  MIX_EXPERT, MIXTRAL, N_EXP, OCC_TIMES, ROUTER, TOKENS8, TOK_X, X_CAT, X_RUN, balanceAt, destAt, driftAt, logitsAt, norm, route, softmax, sub,
+  MIX_EXPERT, MIXTRAL, N_EXP, OCC_TIMES, ROUTER, TOKENS8, TOK_X, X_HOT, X_MILD, balanceAt, destAt, driftAt, logitsAt, norm, route, softmax, sub,
   turnRow, visibleOf, type Rule, type Tok, type Vec,
 } from "./skip-math";
 
@@ -27,8 +27,8 @@ const ROUTER_MAP = regions(ROUTER, ZERO, ALL, RB);
 
 export function RouterFig() {
   const T = skipFig.router;
-  const x = useRef<Vec>([...X_CAT]);
-  const [tok, setTok] = useState<"cat" | "run" | null>("cat");
+  const x = useRef<Vec>([...X_HOT]);
+  const [tok, setTok] = useState<"hot" | "mild" | null>("hot");
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     if (w < 200 || h < 200) return;
     const wide = w >= 620;
@@ -47,19 +47,20 @@ export function RouterFig() {
       disc(ctx, P.X(foot[0]), P.Y(foot[1]), on ? 4.5 : 3, rgba(EXP[i], on ? 1 : 0.45));
       vec(ctx, P, [0, 0], r, rgba(EXP[i], on ? 1 : 0.42), on ? 3.2 : 2);
     });
-    ([["cat", X_CAT], ["run", X_RUN]] as const).forEach(([k, v]) => {
+    ([["hot", X_HOT], ["mild", X_MILD]] as const).forEach(([k, v]) => {
       if (tok === k) return;
       disc(ctx, P.X(v[0]), P.Y(v[1]), 6, null, rgba(TOKEN, 0.5), 1.4);
-      tag(ctx, k === "cat" ? T.cat : T.run, P.X(v[0]) + 10, P.Y(v[1]) + 1, rgba(TOKEN, 0.75), 11.5, "left", 600);
+      tag(ctx, k === "hot" ? T.hot : T.mild, P.X(v[0]) + 10, P.Y(v[1]) + 1, rgba(TOKEN, 0.75), 11.5, "left", 600);
     });
     vec(ctx, P, [0, 0], X, TOKEN, 3.6);
     ctx.restore();
+    axisNames(ctx, P, T.axisX, T.axisY);
     ROUTER.forEach((r, i) => tipLabel(ctx, P, r, `${i + 1}${T.exp}`, rgba(EXP[i], chosen.includes(i) ? 1 : 0.55), 12.5, 13));
 
     const tx = P.X(X[0]), ty = P.Y(X[1]);
     grip(ctx, tx, ty, TOKEN, t, f.fresh && !f.reduce);
-    tipLabel(ctx, P, X, tok ? `x '${tok === "cat" ? T.cat : T.run}'` : "x", TOKEN, 14, 24);
-    if (f.fresh && tok === "cat") tag(ctx, T.hint, wide ? tx + 20 : tx - 16, ty + 26, TOKEN, 12, wide ? "left" : "right", 700);
+    tipLabel(ctx, P, X, tok ? `x '${tok === "hot" ? T.hot : T.mild}'` : "x", TOKEN, 14, 24);
+    if (f.fresh && tok === "hot") tag(ctx, T.hint, wide ? tx + 20 : tx - 16, ty + 26, TOKEN, 12, wide ? "left" : "right", 700);
     f.add({
       id: "x", x: tx, y: ty,
       move: (px, py) => {
@@ -99,13 +100,13 @@ export function RouterFig() {
       splitBar(ctx, x0, yr + 12, cw, 24, W2, chosen.map((i) => EXP[i]), chosen.map((i) => `${i + 1}${T.exp}`));
     }
   });
-  const pick = (k: "cat" | "run") => { x.current = [...(k === "cat" ? X_CAT : X_RUN)]; setTok(k); };
+  const pick = (k: "hot" | "mild") => { x.current = [...(k === "hot" ? X_HOT : X_MILD)]; setTok(k); };
   return (
     <Figure canvasRef={ref} props={props} h={400} hm={520}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.token}>
         <span>{T.token}</span>
-        <button type="button" className={tok === "cat" ? "on" : ""} onClick={() => pick("cat")}>{T.cat} {vfmt(X_CAT)}</button>
-        <button type="button" className={tok === "run" ? "on" : ""} onClick={() => pick("run")}>{T.run} {vfmt(X_RUN)}</button>
+        <button type="button" className={tok === "hot" ? "on" : ""} onClick={() => pick("hot")}>{T.hot} {vfmt(X_HOT)}</button>
+        <button type="button" className={tok === "mild" ? "on" : ""} onClick={() => pick("mild")}>{T.mild} {vfmt(X_MILD)}</button>
       </div>
     </Figure>
   );
@@ -119,12 +120,12 @@ const MB: Bounds = [-3.9, 2.9, -2.6, 2.8];
 
 export function MixFig({ withK = false }: { withK?: boolean }) {
   const T = skipFig.mix;
-  const [tok, setTok] = useState<"cat" | "run">("cat");
+  const [tok, setTok] = useState<"hot" | "mild">("hot");
   const [k, setK] = useState<1 | 2 | 4>(2);
   const anim = useRef<{ w: number[]; o: Vec[]; last: number } | null>(null);
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     if (w < 200 || h < 200) return;
-    const wide = w >= 620, x = tok === "cat" ? X_CAT : X_RUN, r = route(x, k);
+    const wide = w >= 620, x = tok === "hot" ? X_HOT : X_MILD, r = route(x, k);
     if (!anim.current) anim.current = { w: [...r.weights], o: r.outs.map((v) => [...v]), last: t };
     const A = anim.current, dt = clamp(t - A.last, 0, 0.1);
     A.last = t;
@@ -155,7 +156,7 @@ export function MixFig({ withK = false }: { withK?: boolean }) {
 
     // what was added, and with what weight
     const x0 = wide ? w * 0.55 + 6 : 12, y0 = wide ? 34 : P.Y(MB[2]) + 22, lh = wide ? 27 : 22, fs = wide ? 13 : 12;
-    tag(ctx, `${T.token} '${tok === "cat" ? T.cat : T.run}'  x = ${vfmt(x)}`, x0, y0, INK, wide ? 14 : 13, "left", 700);
+    tag(ctx, `${T.token} '${tok === "hot" ? T.hot : T.mild}'  x = ${vfmt(x)}`, x0, y0, INK, wide ? 14 : 13, "left", 700);
     const ranked = [...r.chosen];
     ranked.forEach((i, j) => tag(ctx, `${i + 1}${T.exp}  E${i + 1}(x) = ${vfmt(r.outs[i])}  × ${pct(r.weights[i])}`, x0, y0 + (j + 1) * lh + 4, EXP[i], fs, "left", 700));
     const yy = y0 + (ranked.length + 1) * lh + 14;
@@ -172,8 +173,8 @@ export function MixFig({ withK = false }: { withK?: boolean }) {
     <Figure canvasRef={ref} props={props} h={withK ? 400 : 380} hm={withK ? 520 : 410}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.token}>
         <span>{T.token}</span>
-        <button type="button" className={tok === "cat" ? "on" : ""} onClick={() => setTok("cat")}>{T.cat}</button>
-        <button type="button" className={tok === "run" ? "on" : ""} onClick={() => setTok("run")}>{T.run}</button>
+        <button type="button" className={tok === "hot" ? "on" : ""} onClick={() => setTok("hot")}>{T.hot}</button>
+        <button type="button" className={tok === "mild" ? "on" : ""} onClick={() => setTok("mild")}>{T.mild}</button>
       </div>
       {withK ? (
         <div className="ad-ctl ad-seg" role="group" aria-label={T.k}>
@@ -282,6 +283,7 @@ export function BalanceFig() {
     drawRegions(ctx, P, regions(ROUTER, [push, 0, 0, 0], ALL, BB), 0.13);
     paper(ctx, P, 1);
     ctx.restore();
+    axisNames(ctx, P, T.axisX, T.axisY);
     TOKENS8.forEach((v, i) => {
       const cx = P.X(v[0]), cy = P.Y(v[1]);
       disc(ctx, cx, cy, 11, b.kept[i] ? EXP[b.pick[i]] : "#ffffff", b.kept[i] ? "#ffffff" : RED, 2);
@@ -378,6 +380,7 @@ export function MaskFig() {
     rows.forEach((r, i) => vec(ctx, P, [0, 0], r, rgba(EXP[i], vis.includes(i) ? 0.85 : 0.2), 1.8));
     vec(ctx, P, [0, 0], x, TOKEN, 3.4);
     ctx.restore();
+    axisNames(ctx, P, skipFig.router.axisX, skipFig.router.axisY);
     tipLabel(ctx, P, x, `'${name}'`, TOKEN, 14, 14);
     tag(ctx, `${T.turn} ${num(Math.round((turn * 180) / Math.PI), 0)}°`, P.X(KB[0]) + 8, P.Y(KB[2]) - 12, MUTED, 11.5, "left", 600);
 

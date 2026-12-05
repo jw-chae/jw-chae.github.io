@@ -1,6 +1,7 @@
 "use client";
 
-/** Causal-inference figures for 05 (Berkson), 06 (do and the backdoor), 07 (propensity weights) and 08 (shortcuts, IRM). */
+/** Causal-inference figures for 05 (Berkson, the review as a collider), 06 (do and the backdoor), 07 (propensity weights)
+ *  and 08 (the red-plate shortcut, IRM), on the same 국밥집. */
 
 import { useRef, useState } from "react";
 import { INK, MUTED, clamp, clipTo, disc, fmt, grip, lerp, paper, plane, rgba, seg, tag, text, textWidth, useFig, type Bounds } from "./fig-kit";
@@ -9,15 +10,15 @@ import type { Ctx } from "./kit";
 import { causalFig } from "./causal-essay-copy";
 import { C, approach, binCounts, cutMark, edge, gnode, histBars, pc, pp, tween, wrapTag, type GNode } from "./causal-figkit";
 import {
-  BERK, BERK_C0, ENV_P, KIDNEY, P_LARGE, POP, Q_SHAPE, SIZES, TRUE_ATE, TRUE_EFFECT, adjustCoef, berkStats, fitLine, ipwDraws, ipwWeight, largeShare, maxWeight, mean, rate,
-  ruleP, sd, shortcutAcc, shortcutRule, weightedArms, type Arm, type Node, type Size,
+  BERK, BERK_C0, ENV_P, KINDS, LEDGER, P_REG, POP, Q_SHAPE, S_MAX, TRUE_ATE, TRUE_EFFECT, adjustCoef, berkStats, fitLine, ipwDraws, ipwWeight, maxWeight, mean, rate,
+  regShare, ruleP, sd, shortcutAcc, shortcutRule, weightedArms, type Arm, type Kind, type Node,
 } from "./causal-essay-math";
 
 const T0 = causalFig;
 type Box = { L: number; R: number; T: number; B: number };
 
 /* ------------------------------------------------------------------ */
-/* 05 · Berkson: admission is a collider                                */
+/* 05 · Berkson: writing a review is a collider                         */
 /* ------------------------------------------------------------------ */
 
 const BK: Bounds = [-3.2, 3.2, -3.2, 3.2];
@@ -33,7 +34,7 @@ export function BerksonFig() {
     const P = wide ? plane(bx0, 12, side, side, BK) : plane(10, 10, w - 20, h - 120, BK);
     const inn = BERK.filter((p) => p.x + p.y > cc);
     ctx.save(); clipTo(ctx, P); paper(ctx, P, 1);
-    // the admitted region
+    // the reviewers' region
     ctx.save(); ctx.fillStyle = "rgba(124,58,237,0.06)"; ctx.beginPath();
     ctx.moveTo(P.X(-3.2), P.Y(cc + 3.2)); ctx.lineTo(P.X(3.2), P.Y(cc - 3.2)); ctx.lineTo(P.X(3.2), P.Y(3.2)); ctx.lineTo(P.X(-3.2), P.Y(3.2)); ctx.closePath(); ctx.fill(); ctx.restore();
     BERK.forEach((p) => {
@@ -44,16 +45,17 @@ export function BerksonFig() {
     const fa = fitLine(BERK), fi = fitLine(inn);
     if (!only) seg(ctx, P.X(-3.2), P.Y(fa.a - 3.2 * fa.b), P.X(3.2), P.Y(fa.a + 3.2 * fa.b), "rgba(31,36,48,0.55)", 2, [6, 5]);
     if (inn.length > 3) seg(ctx, P.X(-3.2), P.Y(fi.a - 3.2 * fi.b), P.X(3.2), P.Y(fi.a + 3.2 * fi.b), C.z, 2.6);
-    // the admission line x + y = c
+    // the review line x + y = c
     seg(ctx, P.X(-3.2), P.Y(cc + 3.2), P.X(3.2), P.Y(cc - 3.2), INK, 1.8, [7, 4]);
     ctx.restore();
-    tag(ctx, T.x, P.X(3.15), P.Y(0) + 13, MUTED, 12, "right", 700);
+    tag(ctx, T.x, P.X(3.15), P.Y(-3.05), MUTED, 12, "right", 700);
     tag(ctx, T.y, P.X(0) + 8, P.Y(3.05), MUTED, 12, "left", 700);
     // handle on the line, where it crosses the diagonal
     const hx = P.X(cc / 2), hy = P.Y(cc / 2);
     grip(ctx, hx, hy, INK, t, f.fresh && !f.reduce);
-    tag(ctx, T.line, hx + 16, hy - 16, INK, 12.5, "left", 700);
-    if (f.fresh) tag(ctx, T.hint, hx - 16, hy + 24, rgba(INK, 0.85), 12, "right", 600);
+    if (wide) tag(ctx, T.line, P.X(cc / 2 + 1.55) + 12, P.Y(cc / 2 - 1.55) + 2, INK, 12.5, "left", 700);
+    else tag(ctx, T.line, P.X(cc / 2 + 1.75) - 12, P.Y(cc / 2 - 1.75) + 6, INK, 12, "right", 700);
+    if (f.fresh) tag(ctx, T.hint, hx - 16, hy + 56, rgba(INK, 0.85), 12, "right", 600);
     f.add({ id: "c", x: hx, y: hy, r: 26, move: (px, py) => { c.current = clamp(P.U(px) + P.V(py), -1.6, 3.0); } });
     // readouts
     const rx = wide ? bx0 + side + 56 : 12, ry = wide ? 44 : h - 92;
@@ -83,8 +85,8 @@ export function BerksonFig() {
 /* 06a · seeing vs doing: the heights stay, the widths change           */
 /* ------------------------------------------------------------------ */
 
-function kidneyGraph(ctx: Ctx, x: number, y: number, gw: number, gh: number, cut: number, wide: boolean) {
-  const T = T0.surgery, r = wide ? 20 : 16;
+function serviceGraph(ctx: Ctx, x: number, y: number, gw: number, gh: number, cut: number, wide: boolean) {
+  const T = T0.service, r = wide ? 20 : 16;
   const Z: GNode = { x: x + gw / 2, y: y + r + 4, r }, X: GNode = { x: x + r + 4, y: y + gh - r - 16, r }, Y: GNode = { x: x + gw - r - 4, y: y + gh - r - 16, r };
   edge(ctx, Z, Y, INK);
   edge(ctx, X, Y, INK);
@@ -97,33 +99,36 @@ function kidneyGraph(ctx: Ctx, x: number, y: number, gw: number, gh: number, cut
   if (cut < 0.5) tag(ctx, T.seeing, (Z.x + X.x) / 2 - 8, (Z.y + X.y) / 2 - 4, rgba(C.z, 0.9), 11, "right", 600);
 }
 
-export function SurgeryFig() {
-  const T = T0.surgery;
+export function DoFig() {
+  const T = T0.service;
   const [mode, setMode] = useState(0);
   const tw = useRef(tween(0));
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     if (w < 240) return;
     const v = approach(tw.current, mode, t, 4.5, f.reduce);
     const wide = w >= 620;
-    if (wide) kidneyGraph(ctx, 16, 30, w * 0.26, 190, v, wide);
-    else kidneyGraph(ctx, 12, 6, w * 0.6, 128, v, wide);
+    if (wide) serviceGraph(ctx, 16, 30, w * 0.26, 190, v, wide);
+    else serviceGraph(ctx, 12, 6, w * 0.6, 128, v, wide);
     const bx = wide ? w * 0.34 : 12, bw = wide ? w * 0.42 : w - 24, bh = wide ? 92 : 78;
     const rows = wide ? [34, 176] : [176, 300];
     (["A", "B"] as Arm[]).forEach((x, k) => {
-      const y = rows[k], mL = lerp(largeShare(x), P_LARGE, v), ws: Record<Size, number> = { small: 1 - mL, large: mL };
+      const y = rows[k], mR = lerp(regShare(x), P_REG, v), ws: Record<Kind, number> = { new: 1 - mR, reg: mR };
       tag(ctx, T0.arm[x], bx, y - 14, C[x], wide ? 13.5 : 12, "left", 800);
       let cx = bx;
-      SIZES.forEach((z) => {
-        const sw = bw * ws[z], r = rate(x, z);
+      KINDS.forEach((z) => {
+        const sw = bw * ws[z], r = rate(x, z), fh = bh * r, fsz = wide ? 12.5 : 11.5;
         ctx.save(); ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(cx, y, sw - 2, bh); ctx.restore();
-        ctx.save(); ctx.fillStyle = rgba(C[x], z === "small" ? 0.45 : 0.8); ctx.fillRect(cx, y + bh * (1 - r), sw - 2, bh * r); ctx.restore();
-        const full = `${T0.size[z]} ${pc(r)}`, fsz = wide ? 12.5 : 11.5;
-        if (textWidth(ctx, full, fsz, 700) + 10 < sw) text(ctx, full, cx + sw / 2, y + bh * (1 - r) + 14, "#ffffff", fsz, "center", 700);
-        else if (textWidth(ctx, pc(r), fsz, 700) + 6 < sw) text(ctx, pc(r), cx + sw / 2, y + bh * (1 - r) + 14, "#ffffff", fsz, "center", 700);
+        ctx.save(); ctx.fillStyle = rgba(C[x], z === "new" ? 0.45 : 0.8); ctx.fillRect(cx, y + bh - fh, sw - 2, fh); ctx.restore();
+        // the height label sits inside the fill when it is tall enough, else just above it
+        const full = `${T0.kind[z]} ${pc(r)}`, inside = fh > 24;
+        const ly = inside ? y + bh - fh + 14 : y + bh - fh - 10, lc = inside ? "#ffffff" : INK;
+        const put = (s: string) => (inside ? text(ctx, s, cx + sw / 2, ly, lc, fsz, "center", 700) : tag(ctx, s, cx + sw / 2, ly, lc, fsz, "center", 700));
+        if (textWidth(ctx, full, fsz, 700) + 10 < sw) put(full);
+        else if (textWidth(ctx, pc(r), fsz, 700) + 6 < sw) put(pc(r));
         tag(ctx, pc(ws[z], 0), cx + sw / 2, y + bh + 12, MUTED, 11.5, "center", 700);
         cx += sw;
       });
-      const area = (1 - mL) * rate(x, "small") + mL * rate(x, "large");
+      const area = (1 - mR) * rate(x, "new") + mR * rate(x, "reg");
       if (wide) tag(ctx, pc(area), bx + bw + 18, y + bh / 2, C[x], 24, "left", 800);
       else tag(ctx, pc(area), bx + bw, y - 14, C[x], 16, "right", 800);
     });
@@ -133,7 +138,7 @@ export function SurgeryFig() {
       tag(ctx, T.width, lx, rows[0] + bh + 48, MUTED, 11.5, "left", 600);
       tag(ctx, T.area, lx, ly, MUTED, 11.5, "left", 600);
     } else {
-      tag(ctx, `${T.height} · ${T.width}`, lx, ly, MUTED, 11, "left", 600);
+      wrapTag(ctx, `${T.height} · ${T.width}`, lx, ly, w - 24, MUTED, 11, 15, 600);
     }
   });
   return (
@@ -151,6 +156,7 @@ export function SurgeryFig() {
 /* ------------------------------------------------------------------ */
 
 const ADJ_NODES: Node[] = ["Z", "M", "C"];
+const N_LO = -0.5, N_HI = 1.3;
 
 export function AdjustFig() {
   const T = T0.adjust;
@@ -176,7 +182,7 @@ export function AdjustFig() {
       const n = N[k], tap = ADJ_NODES.includes(k);
       gnode(ctx, n, k, k === "X" || k === "Y" ? INK : C.z, { boxed: has(k) ? 1 : 0 });
       const below = k === "C" || k === "X" || k === "Y";
-      if (k === "M" && !wide) tag(ctx, T.names[k], n.x + r + 8, n.y - 12, MUTED, 11, "left", 700);
+      if (k === "M") tag(ctx, T.names[k], n.x + r + 8, n.y + (wide ? 0 : -12), MUTED, wide ? 12 : 11, "left", 700);
       else if (k === "Z") tag(ctx, T.names[k], n.x - r - 12, n.y - 6, MUTED, wide ? 12 : 11, "right", 700);
       else tag(ctx, T.names[k], n.x, n.y + (below ? r + 15 : -r - 12), MUTED, wide ? 12 : 11, "center", 700);
       if (tap) f.add({ id: k, x: n.x, y: n.y, r: r + 10, tap: () => setSet((old) => (old.includes(k) ? old.filter((q) => q !== k) : [...old, k])) });
@@ -202,28 +208,28 @@ export function AdjustFig() {
     });
     // number line of the estimate
     const nl = { L: px + 4, R: wide ? w - 24 : w - 20, y: py + 5 * lh + (wide ? 46 : 40) };
-    const lo = -0.6, hi = 1.0, X = (v: number) => nl.L + ((v - lo) / (hi - lo)) * (nl.R - nl.L);
+    const X = (v: number) => nl.L + ((v - N_LO) / (N_HI - N_LO)) * (nl.R - nl.L);
     seg(ctx, nl.L, nl.y, nl.R, nl.y, "rgba(15,23,42,0.3)", 1);
     [-0.5, 0, 0.5, 1].forEach((g) => { seg(ctx, X(g), nl.y, X(g), nl.y + 4, "rgba(15,23,42,0.3)", 1); tag(ctx, g.toFixed(1).replace("-", "−"), X(g), nl.y + 14, MUTED, 11, "center", 600); });
     seg(ctx, X(TRUE_EFFECT), nl.y - 30, X(TRUE_EFFECT), nl.y, green, 2, [4, 3]);
     tag(ctx, `${T.truth} ${TRUE_EFFECT.toFixed(2)}`, X(TRUE_EFFECT), nl.y - 38, green, 12, "center", 700);
-    const right = Math.abs(e - TRUE_EFFECT) < 0.08;
-    disc(ctx, X(e), nl.y, 7, Math.abs(e - TRUE_EFFECT) < 0.005 ? green : red);
-    tag(ctx, `${T.est} ${fmt(e, 2)}`, X(e) + (right ? -12 : 0), nl.y + (right ? 32 : -18), Math.abs(e - TRUE_EFFECT) < 0.005 ? green : red, wide ? 14 : 13, right ? "right" : "center", 800);
+    const near = Math.abs(e - TRUE_EFFECT) < 0.08, exact = Math.abs(e - TRUE_EFFECT) < 0.005;
+    disc(ctx, X(e), nl.y, 7, exact ? green : red);
+    tag(ctx, `${T.est} ${fmt(e, 2)}`, X(e) + (near ? -12 : 0), nl.y + (near ? 32 : -18), exact ? green : red, wide ? 14 : 13, near ? "right" : "center", 800);
     tag(ctx, `${T.set}: ${set.length ? [...set].sort().join(", ") : T.none}`, nl.L, nl.y + (wide ? 56 : 50), INK, sz, "left", 700);
   });
   return <Figure canvasRef={ref} props={props} h={330} hm={520} />;
 }
 
 /* ------------------------------------------------------------------ */
-/* 07a · inverse probability weights: each patient speaks for 1/e        */
+/* 07a · inverse probability weights: each 손님 speaks for 1/e           */
 /* ------------------------------------------------------------------ */
 
-const ARM_GROUPS: Record<Arm, Record<Size, (0 | 1)[]>> = (() => {
+const ARM_GROUPS: Record<Arm, Record<Kind, (0 | 1)[]>> = (() => {
   const arms = weightedArms(0).arms;
-  const g: Record<Arm, Record<Size, (0 | 1)[]>> = { A: { small: [], large: [] }, B: { small: [], large: [] } };
-  POP.forEach((p, i) => { const x = arms[i]; g[x][p.large ? "large" : "small"].push(x === "A" ? p.yA : p.yB); });
-  (["A", "B"] as Arm[]).forEach((x) => SIZES.forEach((z) => g[x][z].sort((a, b) => b - a)));
+  const g: Record<Arm, Record<Kind, (0 | 1)[]>> = { A: { new: [], reg: [] }, B: { new: [], reg: [] } };
+  POP.forEach((p, i) => { const x = arms[i]; g[x][p.reg ? "reg" : "new"].push(x === "A" ? p.yA : p.yB); });
+  (["A", "B"] as Arm[]).forEach((x) => KINDS.forEach((z) => g[x][z].sort((a, b) => b - a)));
   return g;
 })();
 
@@ -233,21 +239,21 @@ export function WeightsFig() {
   const { ref, props } = useFig((ctx, w, h) => {
     if (w < 240) return;
     const wide = w >= 620, ws = weightedArms(tw8);
-    const H = wide ? 72 : 54, p0 = wide ? 6 : 4.2, x0 = wide ? 20 : 12;
+    const H = wide ? 72 : 54, p0 = wide ? 7 : 5, x0 = wide ? 20 : 12;
     const rowY = wide ? [40, 172] : [36, 186];
     (["A", "B"] as Arm[]).forEach((x, k) => {
       const y = rowY[k], st = ws[x];
-      tag(ctx, `${T0.arm[x]} · ${T.real} ${KIDNEY[x].small.n + KIDNEY[x].large.n}${T.people}`, x0, y - 16, C[x], wide ? 13.5 : 12, "left", 800);
+      tag(ctx, `${T0.arm[x]} · ${T.real} ${LEDGER[x].new.n + LEDGER[x].reg.n}${T.people}`, x0, y - 16, C[x], wide ? 13.5 : 12, "left", 800);
       let cx = x0;
-      SIZES.forEach((z) => {
+      KINDS.forEach((z) => {
         const ys = ARM_GROUPS[x][z], wt = Math.pow(ipwWeight(x, z), tw8), p = p0 * Math.sqrt(wt);
         const rows = Math.max(1, Math.floor(H / p)), cols = Math.ceil(ys.length / rows);
-        ctx.save(); ctx.fillStyle = z === "large" ? "rgba(109,40,217,0.07)" : "rgba(196,181,253,0.16)"; ctx.fillRect(cx - 2, y - 2, cols * p + 4, rows * p + 4); ctx.restore();
+        ctx.save(); ctx.fillStyle = z === "reg" ? "rgba(109,40,217,0.07)" : "rgba(196,181,253,0.16)"; ctx.fillRect(cx - 2, y - 2, cols * p + 4, rows * p + 4); ctx.restore();
         ys.forEach((yy, i) => {
           const c = Math.floor(i / rows), r = i % rows;
           disc(ctx, cx + c * p + p / 2, y + r * p + p / 2, Math.max(1.2, p * 0.38), yy ? C.ok : rgba(C.bad, 0.85));
         });
-        const lab = `${T0.size[z]} ${ys.length}`;
+        const lab = `${T0.kind[z]} ${ys.length}`;
         tag(ctx, lab, cx, y + H + 14, MUTED, 11.5, "left", 700);
         if (tw8 > 0.02) tag(ctx, `×${wt.toFixed(1)}`, cx + Math.max(cols * p, textWidth(ctx, lab, 11.5, 700) + 40), y + H + 14, rgba(INK, Math.min(1, tw8 * 2)), 11.5, "right", 700);
         cx += Math.max(cols * p, textWidth(ctx, lab, 11.5, 700) + (tw8 > 0.02 ? 44 : 4)) + (wide ? 18 : 10);
@@ -255,16 +261,16 @@ export function WeightsFig() {
       const rx = wide ? Math.max(cx + 10, w * 0.66) : x0, ry = wide ? y + 2 : y + H + 40;
       if (wide) {
         tag(ctx, `${T.wsum} ${Math.round(st.w)}`, rx, ry, INK, 12.5, "left", 700);
-        tag(ctx, `${T.large} ${pc(st.largeShare, 0)}`, rx, ry + 22, C.large, 12.5, "left", 700);
+        tag(ctx, `${T.reg} ${pc(st.regShare, 0)}`, rx, ry + 22, C.reg, 12.5, "left", 700);
         tag(ctx, `${T.rate} ${pc(st.rate)}`, rx, ry + 52, C[x], 22, "left", 800);
       } else {
-        tag(ctx, `${T.wsum} ${Math.round(st.w)} · ${T.large} ${pc(st.largeShare, 0)}`, rx, ry, INK, 11.5, "left", 700);
+        tag(ctx, `${T.wsum} ${Math.round(st.w)} · ${T.reg} ${pc(st.regShare, 0)}`, rx, ry, INK, 11.5, "left", 700);
         tag(ctx, `${T.rate} ${pc(st.rate)}`, w - 12, ry, C[x], 15, "right", 800);
       }
     });
     const d = ws.A.rate - ws.B.rate;
-    tag(ctx, `A − B ${pp(d)}`, x0, wide ? h - 16 : h - 38, INK, wide ? 15 : 13, "left", 800);
-    if (tw8 > 0.98) tag(ctx, T.per(ipwWeight("A", "small").toFixed(1)), wide ? x0 + 140 : x0, h - 16, MUTED, wide ? 12 : 11.5, "left", 600);
+    tag(ctx, `${T0.armShort.A} − ${T0.armShort.B} ${pp(d)}`, x0, wide ? h - 16 : h - 38, INK, wide ? 15 : 13, "left", 800);
+    if (tw8 > 0.98) tag(ctx, T.per(ipwWeight("A", "new").toFixed(1)), wide ? x0 + 200 : x0, h - 16, MUTED, wide ? 12 : 11.5, "left", 600);
   });
   return (
     <Figure canvasRef={ref} props={props} h={330} hm={340}>
@@ -277,10 +283,10 @@ export function WeightsFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 07b · overlap: rarer patients, bigger weights, wider spread          */
+/* 07b · overlap: rarer 손님, bigger weights, wider spread              */
 /* ------------------------------------------------------------------ */
 
-const O_LO = -0.35, O_HI = 0.45, O_BINS = 80, O_K = 400;
+const O_LO = -0.6, O_HI = 0.7, O_BINS = 65, O_K = 400;
 
 export function OverlapFig() {
   const T = T0.overlap;
@@ -290,9 +296,9 @@ export function OverlapFig() {
     const wide = w >= 620, q = ruleP(s), d = ipwDraws(s, O_K);
     // propensity bars
     const x0 = wide ? 20 : 12, bw = wide ? w * 0.3 : (w - 36) / 2;
-    (["large", "small"] as Size[]).forEach((z, k) => {
+    (["reg", "new"] as Kind[]).forEach((z, k) => {
       const y = 22, bx = wide ? x0 + k * (bw + 30) : x0 + k * (bw + 12), pA = q[z];
-      tag(ctx, `${T.pA(T0.size[z])} ${pc(pA, 0)}`, bx, y, INK, wide ? 12.5 : 11, "left", 700);
+      tag(ctx, `${T.pA[z]} ${pc(pA, 0)}`, bx, y, INK, wide ? 12.5 : 11, "left", 700);
       ctx.save(); ctx.fillStyle = rgba(C.B, 0.25); ctx.fillRect(bx, y + 12, bw, 12); ctx.fillStyle = C.A; ctx.fillRect(bx, y + 12, bw * pA, 12); ctx.restore();
     });
     const mw = maxWeight(s);
@@ -304,8 +310,8 @@ export function OverlapFig() {
     histBars(ctx, cn, hb.L, hb.T, hb.R - hb.L, hb.B - hb.T, Math.max(...cn, 10), "rgba(31,36,48,0.35)");
     histBars(ctx, ci, hb.L, hb.T, hb.R - hb.L, hb.B - hb.T, Math.max(...ci, 10), rgba(C.ok, 0.7));
     seg(ctx, hb.L, hb.B, hb.R, hb.B, "rgba(15,23,42,0.3)", 1);
-    const step = wide ? 0.1 : 0.2;
-    for (let g = wide ? -0.3 : -0.2; g <= 0.4 + 1e-9; g += step) { seg(ctx, X(g), hb.B, X(g), hb.B + 4, "rgba(15,23,42,0.3)", 1); tag(ctx, pp(g, 0), X(g), hb.B + 14, MUTED, 11, "center", 600); }
+    const ticks = wide ? [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6] : [-0.4, 0, 0.4];
+    ticks.forEach((g) => { seg(ctx, X(g), hb.B, X(g), hb.B + 4, "rgba(15,23,42,0.3)", 1); tag(ctx, pp(g, 0), X(g), hb.B + 14, MUTED, 11, "center", 600); });
     seg(ctx, X(TRUE_ATE), hb.T - 4, X(TRUE_ATE), hb.B, INK, 1.4, [5, 4]);
     tag(ctx, `${T.ate} ${pp(TRUE_ATE)}`, X(TRUE_ATE) + 6, hb.T - 6, INK, 11.5, "left", 700);
     if (wide) tag(ctx, T.draws, hb.R, hb.T - 6, MUTED, 11, "right", 600);
@@ -320,36 +326,48 @@ export function OverlapFig() {
     <Figure canvasRef={ref} props={props} h={320} hm={400}>
       <label className="ad-ctl" style={{ flex: "1 1 240px" }}>
         <span>{T.s} <b>{s.toFixed(2)}</b></span>
-        <input type="range" min={0} max={1.85} step={0.05} value={s} onChange={(e) => setS(Number(e.target.value))} />
+        <input type="range" min={0} max={S_MAX} step={0.05} value={s} onChange={(e) => setS(Number(e.target.value))} />
       </label>
     </Figure>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 08a · a shortcut: background beats shape once it is more reliable    */
+/* 08a · a shortcut: the plate colour beats the meat once it is more reliable */
 /* ------------------------------------------------------------------ */
 
-const GRASS = "#b9d99b", SAND = "#ecd9a6";
-function animal(ctx: Ctx, cx: number, cy: number, s: number, cow: boolean) {
+const TABLE = "#efe3cf", RED_PLATE = "#c9473c", WHITE_PLATE = "#fbfaf7";
+/** A plate seen from above with 수육 (fanned slices with a fat rim) or 순대 (dark round slices) on it. */
+function dish(ctx: Ctx, cx: number, cy: number, s: number, red: boolean, meat: boolean) {
   ctx.save();
-  ctx.fillStyle = "rgba(31,36,48,0.85)";
-  ctx.strokeStyle = "rgba(31,36,48,0.85)";
-  ctx.lineCap = "round";
-  ctx.lineWidth = Math.max(2, s * 0.07);
-  if (cow) {
-    ctx.beginPath(); ctx.ellipse(cx, cy, s * 0.38, s * 0.2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(cx + s * 0.42, cy - s * 0.12, s * 0.13, s * 0.1, 0.3, 0, Math.PI * 2); ctx.fill();
-    for (const dx of [-0.28, -0.14, 0.14, 0.28]) { ctx.beginPath(); ctx.moveTo(cx + dx * s, cy + s * 0.12); ctx.lineTo(cx + dx * s, cy + s * 0.38); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(cx + s * 0.4, cy - s * 0.2); ctx.lineTo(cx + s * 0.36, cy - s * 0.3); ctx.moveTo(cx + s * 0.48, cy - s * 0.2); ctx.lineTo(cx + s * 0.52, cy - s * 0.3); ctx.stroke();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.ellipse(cx - s * 0.1, cy - s * 0.04, s * 0.09, s * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+  // plate
+  ctx.fillStyle = "rgba(31,36,48,0.12)";
+  ctx.beginPath(); ctx.ellipse(cx + s * 0.03, cy + s * 0.05, s * 0.5, s * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = red ? RED_PLATE : WHITE_PLATE;
+  ctx.strokeStyle = red ? "#a3352c" : "rgba(31,36,48,0.28)";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.ellipse(cx, cy, s * 0.5, s * 0.36, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = red ? "rgba(255,255,255,0.25)" : "rgba(31,36,48,0.1)";
+  ctx.beginPath(); ctx.ellipse(cx, cy, s * 0.38, s * 0.26, 0, 0, Math.PI * 2); ctx.stroke();
+  if (meat) {
+    // five overlapping slices of boiled pork: pale pink meat, a creamy fat edge, a thin brown skin line
+    for (let i = 0; i < 5; i++) {
+      const x = cx - s * 0.24 + i * s * 0.12, y = cy + (i % 2 ? 0.02 : -0.02) * s;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(-0.35);
+      ctx.fillStyle = "#e9c4b4"; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.07, s * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f7ecd9"; ctx.beginPath(); ctx.ellipse(0, -s * 0.13, s * 0.065, s * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#9a6b3f"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(0, 0, s * 0.07, s * 0.2, 0, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      ctx.restore();
+    }
   } else {
-    ctx.beginPath(); ctx.ellipse(cx - s * 0.05, cy + s * 0.02, s * 0.32, s * 0.15, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(cx - s * 0.08, cy - s * 0.12, s * 0.14, s * 0.13, 0, Math.PI, 0); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(cx + s * 0.22, cy - s * 0.02); ctx.lineTo(cx + s * 0.34, cy - s * 0.34); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(cx + s * 0.4, cy - s * 0.36, s * 0.1, s * 0.06, 0.2, 0, Math.PI * 2); ctx.fill();
-    for (const dx of [-0.28, -0.16, 0.06, 0.18]) { ctx.beginPath(); ctx.moveTo(cx + dx * s, cy + s * 0.12); ctx.lineTo(cx + dx * s, cy + s * 0.44); ctx.stroke(); }
+    // six slices of 순대: dark discs with light specks of glass noodle
+    for (let i = 0; i < 6; i++) {
+      const x = cx - s * 0.22 + (i % 3) * s * 0.22, y = cy - s * 0.07 + Math.floor(i / 3) * s * 0.15;
+      ctx.fillStyle = "#3b2a2e"; ctx.beginPath(); ctx.arc(x, y, s * 0.085, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#1f1518"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = "rgba(240,226,210,0.8)";
+      for (const [dx, dy] of [[-0.03, -0.02], [0.025, 0.01], [-0.005, 0.035], [0.03, -0.035]]) { ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, s * 0.012, 0, Math.PI * 2); ctx.fill(); }
+    }
   }
   ctx.restore();
 }
@@ -361,38 +379,38 @@ export function ShortcutFig() {
   const { ref, props } = useFig((ctx, w) => {
     if (w < 240) return;
     const wide = w >= 620, rule = shortcutRule(p), pTest = env === 0 ? p : env === 1 ? 0.5 : ENV_P.test;
-    const tw = wide ? 150 : (w - 70) / 2, th = wide ? 110 : 104, gx = wide ? 112 : 64, gy = wide ? 30 : 26, gap = wide ? 10 : 6;
-    T.bgCol.forEach((b, j) => tag(ctx, b, gx + j * (tw + gap) + tw / 2, gy - 12, MUTED, 12, "center", 700));
+    const gx = wide ? 112 : 60, gap = wide ? 10 : 6, tw = wide ? 150 : (w - gx - gap - 22) / 2, th = wide ? 110 : 104, gy = wide ? 30 : 26;
+    T.plateCol.forEach((b, j) => tag(ctx, b, gx + j * (tw + gap) + tw / 2, gy - 12, MUTED, 12, "center", 700));
     T.shapeRow.forEach((s, i) => wrapTag(ctx, s, gx - 10, gy + i * (th + gap) + th / 2 - (wide ? 0 : 8), gx - 14, MUTED, wide ? 12 : 11, 15, 700, "right"));
-    // frequencies of the four cells in the environment being looked at
+    // frequencies of the four cells in the branch being looked at
     const testRule = shortcutRule(pTest);
     rule.cells.forEach((c) => {
       const i = c.s ? 0 : 1, j = c.b ? 0 : 1, x = gx + j * (tw + gap), y = gy + i * (th + gap);
-      ctx.save(); ctx.fillStyle = c.b ? GRASS : SAND; ctx.fillRect(x, y, tw, th); ctx.restore();
+      ctx.save(); ctx.fillStyle = TABLE; ctx.fillRect(x, y, tw, th); ctx.restore();
       const disagree = c.s !== c.b;
       if (disagree) { ctx.save(); ctx.strokeStyle = rgba(C.bad, 0.8); ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, tw - 2, th - 2); ctx.restore(); }
-      animal(ctx, x + tw * 0.46, y + th * 0.36, Math.min(tw, th) * 0.5, c.s);
-      const callCow = c.pCow > 0.5, tc = testRule.cells.find((q) => q.s === c.s && q.b === c.b)!;
-      const right = callCow ? tc.pCow : 1 - tc.pCow;
-      text(ctx, `${T.call}: ${callCow ? T.cow : T.camel}`, x + 8, y + th - 30, callCow ? C.A : C.B, wide ? 13 : 11.5, "left", 800);
-      text(ctx, `${T.share} ${pc(tc.freq, 0)} · ${T.hit} ${pc(right, 0)}`, x + 8, y + th - 12, "rgba(31,36,48,0.8)", wide ? 11.5 : 11, "left", 600);
+      dish(ctx, x + tw * 0.5, y + th * 0.34, Math.min(tw * 0.9, th * 1.05) * 0.62, c.b, c.s);
+      const callMeat = c.pMeat > 0.5, tc = testRule.cells.find((q) => q.s === c.s && q.b === c.b)!;
+      const right = callMeat ? tc.pMeat : 1 - tc.pMeat;
+      text(ctx, `${T.call}: ${callMeat ? T.meat : T.other}`, x + 8, y + th - 30, callMeat ? C.A : C.B, wide ? 13 : 11.5, "left", 800);
+      text(ctx, `${T.share} ${pc(tc.freq, 0)} · ${T.hit} ${pc(right, 0)}`, x + (wide ? 8 : 6), y + th - 12, "rgba(31,36,48,0.8)", wide ? 11.5 : 10.5, "left", 600);
     });
     // readouts
     const trainAcc = shortcutAcc(p, p), testAcc = shortcutAcc(p, pTest);
     const rx = wide ? gx + 2 * tw + gap + 40 : 12, ry = wide ? 44 : gy + 2 * th + gap + 30, bwid = wide ? w - rx - 30 : w - 24;
-    tag(ctx, rule.usesBackground ? T.usesBg : T.usesShape, rx, ry, rule.usesBackground ? C.bad : C.ok, wide ? 15 : 13, "left", 800);
-    tag(ctx, T.disagree, rx, ry + 20, MUTED, 11.5, "left", 600);
+    tag(ctx, rule.usesPlate ? T.usesPlate : T.usesShape, rx, ry, rule.usesPlate ? C.bad : C.ok, wide ? 15 : 13, "left", 800);
+    wrapTag(ctx, T.disagree, rx, ry + 20, bwid, MUTED, 11.5, 15, 600);
     const bar = (label: string, v: number, y: number, col: string) => {
       tag(ctx, `${label} ${pc(v, 0)}`, rx, y, col, wide ? 13 : 12, "left", 800);
       ctx.save(); ctx.fillStyle = "rgba(15,23,42,0.07)"; ctx.fillRect(rx, y + 10, bwid, 10); ctx.fillStyle = col; ctx.fillRect(rx, y + 10, bwid * v, 10);
       ctx.fillStyle = INK; ctx.fillRect(rx + bwid * Q_SHAPE - 1, y + 6, 2, 18); ctx.restore();
     };
-    bar(T.trainAcc, trainAcc, ry + (wide ? 56 : 48), INK);
-    bar(`${T.testAcc} (${T.envs[env]})`, testAcc, ry + (wide ? 108 : 92), testAcc < Q_SHAPE ? C.bad : C.ok);
-    tag(ctx, T.shapeOnly, rx, ry + (wide ? 156 : 132), MUTED, 11.5, "left", 600);
+    bar(T.trainAcc, trainAcc, ry + (wide ? 56 : 52), INK);
+    bar(`${T.testAcc} (${T.envs[env]})`, testAcc, ry + (wide ? 108 : 96), testAcc < Q_SHAPE ? C.bad : C.ok);
+    tag(ctx, T.shapeOnly, rx, ry + (wide ? 156 : 136), MUTED, 11.5, "left", 600);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={300} hm={420}>
+    <Figure canvasRef={ref} props={props} h={300} hm={430}>
       <label className="ad-ctl" style={{ flex: "1 1 240px" }}>
         <span>{T.p} <b>{pc(p, 0)}</b></span>
         <input type="range" min={0.5} max={0.99} step={0.01} value={p} onChange={(e) => setP(Number(e.target.value))} />
@@ -406,7 +424,7 @@ export function ShortcutFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 08b · invariance across training places (the idea behind IRM)        */
+/* 08b · invariance across training branches (the idea behind IRM)      */
 /* ------------------------------------------------------------------ */
 
 export function EnvFig() {
@@ -432,7 +450,7 @@ export function EnvFig() {
       vals.forEach((v, i) => { if (i < 2 || sv > 0.98) disc(ctx, xs[i], Y(v), 6, col); });
       tag(ctx, name, xs[0] - 12, Y(vals[0]) + (name === T.shape ? 12 : -12), col, 12.5, "right", 800);
     });
-    // drag the place-2 point of the background line
+    // drag the branch-2 point of the plate-colour line
     const hx = xs[1], hy = Y(p2);
     grip(ctx, hx, hy, "#b7791f", t, f.fresh && !f.reduce);
     tag(ctx, pc(p2, 0), hx + 14, hy - 12, "#b7791f", 12.5, "left", 800);
@@ -463,4 +481,3 @@ export function EnvFig() {
     </Figure>
   );
 }
-

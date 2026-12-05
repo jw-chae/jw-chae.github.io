@@ -1,5 +1,5 @@
 /** Extra arithmetic for the YOLO essay figures. Import-free so node can run it; the picture, boxes and published
- *  tables live in yolo-math.ts and are passed in as arguments. */
+ *  tables live in yolo-meal-math.ts and yolo-math.ts and are passed in as arguments. */
 
 export type Bx = [number, number, number, number];   // x1, y1, x2, y2 in picture pixels
 
@@ -7,7 +7,7 @@ export const areaOf = (b: Bx) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b
 export const interOf = (a: Bx, b: Bx): Bx => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
 export const iouOf = (a: Bx, b: Bx) => { const i = areaOf(interOf(a, b)); return i / (areaOf(a) + areaOf(b) - i); };
 /** Move a box by (dx, dy), keeping it inside the 0..size picture. */
-export const shift = (b: Bx, dx: number, dy: number, size = 160): Bx => {
+export const shift = (b: Bx, dx: number, dy: number, size = 256): Bx => {
   const w = b[2] - b[0], h = b[3] - b[1];
   const x = Math.max(0, Math.min(size - w, b[0] + dx)), y = Math.max(0, Math.min(size - h, b[1] + dy));
   return [x, y, x + w, y + h];

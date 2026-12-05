@@ -13,29 +13,29 @@ export const stoIntro = {
 /** Every label drawn on the stochastic-process canvases. */
 export const stoFig = {
   chain: {
-    spots: ["−1", "0", "+1"], from: ["−1에서", "0에서", "+1에서"], to: ["−1", "0", "+1"],
-    barsNote: "입자 비율 (점선: 오래 지난 뒤)", rows: "다음 자리를 정하는 확률 (한 줄이 한 자리)", hint: "칸 경계를 끌어 보자",
+    spots: ["−1g", "0g", "+1g"], from: ["−1g에서", "0g에서", "+1g에서"], to: ["−1g", "0g", "+1g"],
+    barsNote: "배식기 비율 (점선: 오래 지난 뒤)", rows: "다음 표시를 정하는 확률 (한 줄이 지금 표시)", hint: "칸 경계를 끌어 보자",
     step: "step", pi: "오래 지난 뒤 π:", lam: "λ₂ =", one: "한 step", play: "재생", pause: "멈춤", start: "출발", restore: "처음 규칙으로",
   },
   mix: {
-    xl: "step n", yl: "π까지 거리 (로그 눈금)", fromL: "−1에서 출발", fromR: "+1에서 출발", ref: "점선: λ₂ⁿ과 같은 기울기",
-    piHead: "이 규칙의 π", spots: ["−1", "0", "+1"], ratio: "π(+1) ÷ π(−1) =", half: "거리가 절반이 되는 데", steps: "step",
-    leave: "양 끝에서 가운데로 나갈 확률 ℓ",
+    xl: "step n", yl: "π까지 거리 (로그 눈금)", fromL: "−1g에서 출발", fromR: "+1g에서 출발", ref: "점선: λ₂ⁿ과 같은 기울기",
+    piHead: "이 규칙의 π", spots: ["−1g", "0g", "+1g"], ratio: "π(+1g) ÷ π(−1g) =", half: "거리가 절반이 되는 데", steps: "step",
+    leave: "−1g에서 0g으로 갈 확률 ℓ (+1g은 그 절반)",
   },
   fan: {
-    straight: "한쪽으로만 걸으면", hint: "끌어서 n 바꾸기", xl: "걸음 수 n", spread: "흩어진 폭(표준편차)",
-    n: "걸음 수 n", play: "재생", pause: "멈춤",
+    straight: "한쪽으로만 쌓이면", hint: "끌어서 n 바꾸기", xl: "쓴 횟수 n", spread: "흩어진 폭(표준편차)",
+    n: "쓴 횟수 n", play: "재생", pause: "멈춤",
   },
   drift: {
-    xl: "걸음 수 n", meanLine: "쏠림 (2p − 1)n", at: "n = 400에서", lean: "쏠림", spread: "흩어진 폭",
+    xl: "쓴 횟수 n", meanLine: "쏠림 (2p − 1)n", at: "n = 400에서", lean: "쏠림", spread: "흩어진 폭",
     cross: "점선 n* 왼쪽에서는 흩어짐이, 오른쪽에서는 쏠림이 더 크다. 쏠림은 n으로, 흩어짐은 √n으로 크기 때문이다.",
-    none: "p = 0.5면 쏠림이 없어 흩어짐만 남는다.", later: "쏠림이 400걸음 안에는 흩어짐을 못 따라잡는다. 그래도 언젠가는 이긴다.",
-    p: "앞면 확률 p",
+    none: "p = 0.5면 쏠림이 없어 흩어짐만 남는다.", later: "쏠림이 400번 안에는 흩어짐을 못 따라잡는다. 그래도 언젠가는 이긴다.",
+    p: "+1g 쪽으로 갈 확률 p",
   },
   limit: {
     xl: "시각 t", stepSize: "한 걸음 크기", end: "t = 1에서 흩어진 폭", slope: "한 걸음의 기울기 |Δx/Δt| =",
     noteRoot: "쪼갤수록 길은 거칠어지는데 t = 1의 폭은 1 근처에 그대로다. 기울기는 √n으로 끝없이 커진다.",
-    noteLin: "쪼갤수록 입자들이 0에 얼어붙는다. 폭이 1/√n로 줄기 때문이다.",
+    noteLin: "쪼갤수록 배식기들이 0에 얼어붙는다. 폭이 1/√n로 줄기 때문이다.",
     size: "한 걸음 크기", pieces: "조각 수 n",
   },
   qv: {
@@ -45,12 +45,12 @@ export const stoFig = {
     which: "길", b: "Brownian", s: "매끈한 곡선", pieces: "조각 수 n",
   },
   ou: {
-    hint: "출발점을 위아래로 끌어 보자", atEnd: "t = 4의 입자", step: "한 step (Δt = 0.01):", driftPart: "당김 −θxΔt", noisePart: "떨림 폭 g√Δt",
-    stat: "멈추는 폭", sim: "입자 300개", mean: "t = 4의 평균", theta: "당기는 세기 θ", g: "떨림 세기 g",
+    hint: "출발점을 위아래로 끌어 보자", atEnd: "t = 4의 배식기", step: "한 step (Δt = 0.01):", driftPart: "당김 −θxΔt", noisePart: "떨림 폭 g√Δt",
+    stat: "멈추는 폭", sim: "배식기 300대", mean: "t = 4의 평균", theta: "당기는 세기 θ", g: "떨림 세기 g",
   },
   fwd: {
-    hint: "끌어서 t 바꾸기", neg: "x < 0인 입자", exact: "식:", tv: "N(0, 1)까지 거리", play: "재생", pause: "멈춤",
-    data: "데이터 (−1 : +1)", datas: ["30 : 70", "70 : 30"],
+    hint: "끌어서 t 바꾸기", neg: "x < 0인 배식기", exact: "식:", tv: "N(0, 1)까지 거리", play: "재생", pause: "멈춤",
+    data: "출고 비율 (−1 : +1)", datas: ["30 : 70", "70 : 30"],
   },
   taylor: {
     one: "출발점 X = 1에서 한 step", lin: "접선 몫 2XΔX", curv: "곡률 몫 (ΔX)²",
@@ -60,11 +60,11 @@ export const stoFig = {
     which: "걸음", b: "Brownian ±√Δt", s: "매끈한 0.9Δt", again: "다시 뽑기", steps: "1초의 걸음 수",
   },
   itoMean: {
-    names: ["x²", "cos x", "eˣ"], at: "평균 E φ(gW_t),", sim: "입자 2,000개", ito: "Itô 공식", naive: "보통 chain rule",
+    names: ["x²", "cos x", "eˣ"], at: "평균 E φ(gW_t),", sim: "배식기 2,000대", ito: "Itô 공식", naive: "보통 chain rule",
     notes: [
       "φ'' = 2라 매 순간 g²씩 더해진다. 보통 chain rule은 0에 머문다고 한다.",
       "φ''이 음수인 곳이 많아 평균이 내려간다. e^(−g²t/2)를 따라간다.",
-      "φ'' = φ라 평균이 스스로를 키운다. e^(g²t/2)를 따라간다. 꼬리가 길어 입자 평균이 흔들린다.",
+      "φ'' = φ라 평균이 스스로를 키운다. e^(g²t/2)를 따라간다. 꼬리가 길어 2,000대 평균도 흔들린다.",
     ],
     g: "떨림 세기 g",
   },
@@ -87,9 +87,9 @@ export const stoFig = {
     g: "떨림 세기 g",
   },
   lang: {
-    strip: "입자 160개", left: "왼쪽", right: "오른쪽", target: "목표 30%", targetR: "목표 70%", time: "흐른 시간", spread: "오른쪽 봉우리 폭", want: "목표",
+    strip: "표본 160개", left: "왼쪽", right: "오른쪽", target: "목표 30%", targetR: "목표 70%", time: "흐른 시간", spread: "오른쪽 봉우리 폭", want: "목표",
     noteOn: "봉우리 안의 모양은 금방 맞는다. 왼쪽 몫은 출발 때 골짜기 왼쪽에 있던 비율에서 좀처럼 내려오지 않는다.",
-    noteOff: "잡음을 끄면 score만 따라 오르는 gradient ascent다. 입자들이 꼭대기 두 점에 모여 폭이 0이 된다.",
+    noteOff: "잡음을 끄면 score만 따라 오르는 gradient ascent다. 표본들이 꼭대기 두 점에 모여 폭이 0이 된다.",
     noteBig: "ε가 크면 빨리 움직이는 대신 봉우리가 뚱뚱해진다.",
     play: "재생", pause: "멈춤", reset: "처음부터", noise: "잡음", on: "켬", off: "끔", eps: "step 크기 ε",
   },
@@ -100,7 +100,7 @@ export const stoFig = {
   },
   sgld: {
     post: "posterior N(ȳ, 1/100)", histSgld: "SGLD 사슬 400개의 θ", histSgd: "SGD 사슬 400개의 θ", spread: "흩어진 폭", want: "posterior",
-    perStep: "한 step의 잡음 (분산)", gradNoise: "미니배치 gradient 잡음 ε²V", injNoise: "넣은 잡음 2ε", ratio: "미니배치 잡음 ÷ 넣은 잡음 =",
+    perStep: "한 step의 잡음 (분산)", gradNoise: "minibatch gradient 잡음 ε²V", injNoise: "넣은 잡음 2ε", ratio: "minibatch 잡음 ÷ 넣은 잡음 =",
     which: "방법", eps: "step 크기 ε",
   },
   rev: {
@@ -108,7 +108,7 @@ export const stoFig = {
     play: "재생", pause: "멈춤", how: "걷는 법", sde: "reverse SDE", ode: "probability flow ODE",
   },
   field: {
-    hint: "점을 끌어 보자", share: "왼쪽 봉우리에서 왔을 몫", avg: "이 시각 입자 1,000개의 r 평균",
+    hint: "점을 끌어 보자", share: "왼쪽 봉우리에서 왔을 몫", avg: "이 시각 표본 1,000개의 r 평균",
     toLeft: "r = 100%: 왼쪽으로 간다", undecided: "r = 30%: 원래 비율 그대로", toRight: "r = 0%: 오른쪽으로 간다",
     toLeftShort: "r 100%", undecidedShort: "r 30%", toRightShort: "r 0%",
     note: "화살표는 그 점의 score다. 큰 t에서는 그냥 0 쪽을 가리키고, 작은 t에서는 가까운 봉우리를 가리킨다.",

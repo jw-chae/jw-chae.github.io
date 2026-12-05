@@ -1,6 +1,6 @@
 "use client";
 
-/** YOLO essay figures for 03 (label assignment), 04 (YOLOv10's two heads) and 05 (where the remaining time went). */
+/** YOLO essay figures for 03 (label assignment), 04 (YOLOv10's two heads) and 05 (where the remaining time went), on the 국밥 photo. */
 
 import { useRef, useState } from "react";
 import { chip, clamp, disc, fmt, grip, hbar, lerp, rgba, seg, tag, text, textWidth, useFig } from "./fig-kit";
@@ -8,12 +8,13 @@ import type { Ctx } from "./kit";
 import { Figure } from "./fig-frame";
 import { yoloFig } from "./yolo-essay-copy";
 import { num } from "./yolo-draw";
+import { V10_ROAD_M, V10_ROAD_S, V10_TABLE3, V10_TABLE4, V10_TABLE6, V8S_HEADS } from "./yolo-math";
 import {
-  ALPHA, BETA, BOXES, GRID, GT_CAT, IDX, O2M_SCORE, O2O_SCORE, SCORE_MIN, TRAIN_IDS, TRAIN_P, V10_ROAD_M, V10_ROAD_S, V10_TABLE3, V10_TABLE4, V10_TABLE6, V8S_HEADS,
+  ALPHA, BETA, BOXES, CLS_OF, GRID, GT_BOWL, IDX, O2M_SCORE, O2O_SCORE, SCORE_MIN, SHOWN, TRAIN_IDS, TRAIN_P,
   assignO2M, assignO2O, center, gap, inside, metric, trainIou, type CellId, type TrainId,
-} from "./yolo-math";
+} from "./yolo-meal-math";
 import { change, contourP, crossBeta, downCost } from "./yolo-essay-math";
-import { C_BAD, C_BG, C_CUP, C_GT, C_OUT, INK, MUTED, X, Y, approach, boxes, cellPill, letter, pic, ringCell, tintCell, track, type PicL, type TagBox } from "./yolo-fig-kit";
+import { C_BAD, C_BG, C_CUP, C_GT, C_OUT, DISH_COL, INK, MUTED, TAG_AT, X, Y, approach, boxes, cellPill, letter, pic, ringCell, tintCell, track, type PicL, type TagBox } from "./yolo-fig-kit";
 
 const n2 = (v: number) => fmt(v, 2);
 const n3 = (v: number) => fmt(v, 3);
@@ -21,6 +22,7 @@ const sig = (v: number) => (v >= 0.01 ? v.toFixed(3) : v.toPrecision(2));
 const IOU: Record<TrainId, number> = { A: trainIou("A"), B: trainIou("B"), C: trainIou("C"), D: trainIou("D") };
 const rcOf = (k: CellId) => [Math.floor(IDX[k] / GRID), IDX[k] % GRID] as const;
 const fill = (s: string, m: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => m[k] ?? "");
+const BOX_AT = TAG_AT;
 
 /* ---- the (IoU, p) plane shared by 03 and 04 ---- */
 
@@ -71,12 +73,12 @@ function points(ctx: Ctx, P: Plot, win: TrainId | null, ring?: { id: TrainId; co
 /** The picture with the 16 anchor points; the four inside the answer box are the candidates. */
 function anchorPic(ctx: Ctx, L: PicL, win: TrainId | null, loading: string) {
   pic(ctx, L, { loading, grid: 0.16 });
-  boxes(ctx, L, [{ box: GT_CAT, color: C_GT, lw: 1.8, dash: [5, 4] }]);
+  boxes(ctx, L, [{ box: GT_BOWL, color: C_GT, lw: 1.8, dash: [5, 4] }]);
   const items: TagBox[] = TRAIN_IDS.filter((k) => k !== win).map((k) => ({ box: BOXES[k], color: C_OUT, lw: 1.1, alpha: 0.4 }));
   if (win) items.push({ box: BOXES[win], color: C_OUT, lw: 2.8 });
   boxes(ctx, L, items);
   for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
-    const p = center(r, c), inn = inside(p, GT_CAT), x = X(L, p[0]), y = Y(L, p[1]);
+    const p = center(r, c), inn = inside(p, GT_BOWL), x = X(L, p[0]), y = Y(L, p[1]);
     if (inn) disc(ctx, x, y, 5, C_OUT, "#ffffff", 1.5); else disc(ctx, x, y, 3.2, null, rgba(C_BG, 0.9), 1.4);
   }
   TRAIN_IDS.forEach((k) => { const [r, c] = rcOf(k); letter(ctx, L, r, c, k, k === win ? C_OUT : INK); });
@@ -146,7 +148,7 @@ export function RuleFig() {
     // training: who is told "cat", and how strongly
     tag(ctx, T.train, L1.px, L1.py - 16, MUTED, 12, "left", 700);
     pic(ctx, L1, { loading: T.loading, grid: 0.18 });
-    boxes(ctx, L1, [{ box: GT_CAT, color: C_GT, lw: 1.8, dash: [5, 4] }]);
+    boxes(ctx, L1, [{ box: GT_BOWL, color: C_GT, lw: 1.8, dash: [5, 4] }]);
     TRAIN_IDS.forEach((k) => {
       const [r, c] = rcOf(k), v = tv.current[k], pos = asg.target[k] > 0;
       tintCell(ctx, L1, r, c, C_OUT, 0.55 * v);
@@ -157,10 +159,10 @@ export function RuleFig() {
     // inference: what a model trained this way writes
     tag(ctx, T.infer, L2.px, L2.py - 16, MUTED, 12, "left", 700);
     pic(ctx, L2, { loading: T.loading, grid: 0.18 });
-    const sc = rule === 0 ? O2M_SCORE : O2O_SCORE, ids: CellId[] = ["A", "B", "C", "D", "E"];
-    const fire = ids.filter((k) => sc[k] > SCORE_MIN);
-    boxes(ctx, L2, fire.map((k) => ({ box: BOXES[k], color: k === "E" ? C_CUP : C_OUT, lw: 2.2, tag: `${k} ${num(sc[k], 3)}`, at: ({ A: "br", B: "tr", C: "bl", D: "tl", E: "tl" } as const)[k] })));
-    const onCat = fire.filter((k) => k !== "E").length;
+    const sc = rule === 0 ? O2M_SCORE : O2O_SCORE;
+    const fire = SHOWN.filter((k) => CLS_OF[k] === 0 && sc[k] > SCORE_MIN);
+    boxes(ctx, L2, fire.map((k) => ({ box: BOXES[k], color: DISH_COL[CLS_OF[k]], lw: 2.2, tag: `${k} ${num(sc[k], 3)}`, at: BOX_AT[k] })));
+    const onCat = fire.filter((k) => CLS_OF[k] === 0).length;
 
     // the middle (wide) or the band between the pictures (phone)
     const mx = wide ? L1.px + s + 30 : 18, mw = wide ? L2.px - 30 - mx : w - 36;
@@ -274,11 +276,11 @@ export function SchemeFig() {
     const L: PicL = { px: wide ? ix + (iw - ps) / 2 : (w - ps) / 2, py: cy + 40, s: ps };
     arrowTo(ctx, L.px + ps / 2, cy + 24, L.px + ps / 2, L.py - 4, MUTED);
     pic(ctx, L, { loading: T.loading, grid: 0.16 });
-    const sc = useO ? O2O_SCORE : O2M_SCORE, ids: CellId[] = ["A", "B", "C", "D", "E"], fire = ids.filter((k) => sc[k] > SCORE_MIN);
-    const gone = useO ? [] : ["B", "C"];
+    const sc = useO ? O2O_SCORE : O2M_SCORE, fire = SHOWN.filter((k) => sc[k] > SCORE_MIN);
+    const gone = useO ? [] : ["B", "C", "J"];
     boxes(ctx, L, [
       ...fire.filter((k) => gone.includes(k)).map((k): TagBox => ({ box: BOXES[k], color: C_BAD, lw: 1.2, dash: [4, 4], alpha: 0.8 })),
-      ...fire.filter((k) => !gone.includes(k)).map((k): TagBox => ({ box: BOXES[k], color: k === "E" ? C_CUP : C_OUT, lw: 2.2, tag: k, at: k === "A" ? "br" : "tl" })),
+      ...fire.filter((k) => !gone.includes(k)).map((k): TagBox => ({ box: BOXES[k], color: DISH_COL[CLS_OF[k]], lw: 2.2, tag: k, at: BOX_AT[k] })),
     ], 11);
 
     // results: latency (T4) and AP, from Table 3

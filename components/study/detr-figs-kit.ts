@@ -1,20 +1,21 @@
 "use client";
 
-/** Helpers for the DETR essay figures: the YOLO chapter's picture with a token grid, boxes in picture pixels, the three-way
- *  probability bar, and the picture-plus-panel layout. */
+/** Helpers for the DETR essay figures: the YOLO chapter's 국밥 photo with a token grid, boxes in picture pixels, the
+ *  five-way probability bar (four dishes and ∅), and the picture-plus-panel layout. */
 
 import { COL, INK, MUTED, rgba, seg, tag, text, textWidth } from "./fig-kit";
 import type { Ctx } from "./kit";
-import { drawPicture } from "./yolo-draw";
-import { IMG, type Box } from "./detr-math";
+import { DISH_COL, drawMeal } from "./yolo-fig-kit";
+import { IMG, NONE, type Box } from "./detr-math";
 
-export const CAT = COL.q;            // the cat class: amber
-export const CUP = COL.b;            // the cup class: blue
-export const NONE = "#9aa1ad";       // no object: grey
+export const CAT = DISH_COL[0];      // the 뚝배기: amber (the name is kept from the earlier figures)
+export const CUP = DISH_COL[1];      // the plate: blue
+export const NONE_COL = "#9aa1ad";   // no object: grey
 export const GTC = COL.win;          // the answer sheet: green
 export const ATT = "#7c3aed";        // attention weights: violet
 export const BAD = COL.neg;          // removed, wrong: red
-export const clsCol = (k: number) => (k === 0 ? CAT : k === 1 ? CUP : NONE);
+export const clsCol = (k: number) => (k < NONE ? DISH_COL[k] : NONE_COL);
+export { NONE_COL as NONE };
 
 export type Pic = { px: number; py: number; s: number };
 export type Split = { wide: boolean; L: Pic; x: number; y: number; pw: number };
@@ -37,8 +38,9 @@ export const Y = (L: Pic, v: number) => L.py + (v * L.s) / IMG;
 export const U = (L: Pic, x: number) => ((x - L.px) * IMG) / L.s;
 export const V = (L: Pic, y: number) => ((y - L.py) * IMG) / L.s;
 
+/** The 국밥 photo (with `two`, a second plate under the first), with optional fog for the new-branch pictures. */
 export function pic(ctx: Ctx, L: Pic, o: { two?: boolean; fade?: number; fog?: number; loading?: string } = {}) {
-  drawPicture(ctx, L, { two: o.two, fade: o.fade, loading: o.loading });
+  drawMeal(ctx, L, { two: o.two, fade: o.fade, loading: o.loading });
   if (o.fog) { ctx.save(); ctx.fillStyle = `rgba(236,240,244,${o.fog})`; ctx.fillRect(L.px, L.py, L.s, L.s); ctx.restore(); }
 }
 
@@ -68,10 +70,10 @@ export function outlineCell(ctx: Ctx, L: Pic, n: number, r: number, c: number, c
 }
 /** A short number in the middle of a cell on a white pill, only if it fits. */
 export function cellText(ctx: Ctx, L: Pic, n: number, r: number, c: number, s: string, color: string = INK, size = 11.5, low = false) {
-  const q = cell(L, n, r, c), tw = textWidth(ctx, s, size, 700) + 8;
-  if (tw > q.s - 2) return;
-  const x = q.x + q.s / 2, y = low ? q.y + q.s - 12 : q.y + q.s / 2;
-  ctx.save(); ctx.fillStyle = "rgba(255,255,255,0.84)"; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - 8, tw, 16, 4); ctx.fill(); ctx.restore();
+  const q = cell(L, n, r, c), tw = textWidth(ctx, s, size, 700) + 6;
+  if (tw > q.s - 1) return;
+  const x = q.x + q.s / 2, y = low ? q.y + q.s - 10 : q.y + q.s / 2;
+  ctx.save(); ctx.fillStyle = "rgba(255,255,255,0.84)"; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - 7.5, tw, 15, 4); ctx.fill(); ctx.restore();
   text(ctx, s, x, y + 0.5, color, size, "center", 700);
 }
 
@@ -103,10 +105,10 @@ export function cross(ctx: Ctx, L: Pic, u: number, v: number, color: string, r =
   seg(ctx, x + r, y - r, x - r, y + r, color, lw, undefined, "round");
 }
 
-/** The three class probabilities of one slot as one 100% bar. Labels go inside a share only where they fit. With
- *  `legend`, the inside labels are names only and a line under the bar gives all three values to three decimals. */
+/** The five class probabilities of one slot (four dishes and ∅) as one 100% bar. Labels go inside a share only where
+ *  they fit. With `legend`, a line under the bar gives every class above 0.005 to three decimals, wrapping as needed. */
 export function probBar(ctx: Ctx, x: number, y: number, w: number, h: number, p: number[], names: string[], fade = 1, legend = false) {
-  const cols = [rgba(CAT, 0.9), rgba(CUP, 0.85), NONE];
+  const cols = p.map((_, k) => (k < NONE ? rgba(DISH_COL[k], 0.88) : NONE_COL));
   ctx.save(); ctx.globalAlpha *= fade;
   ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(x, y, w, h);
   let cx = x;
@@ -120,12 +122,13 @@ export function probBar(ctx: Ctx, x: number, y: number, w: number, h: number, p:
   });
   ctx.restore();
   if (!legend) return y + h;
-  let lx = x;
-  const ly = y + h + 13;
+  let lx = x, ly = y + h + 13;
   p.forEach((v, k) => {
-    const s2 = `${names[k]} ${v.toFixed(3)}`;
-    tag(ctx, s2, lx, ly, k === 2 ? MUTED : [CAT, CUP][k], 12.5, "left", 700);
-    lx += textWidth(ctx, s2, 12.5, 700) + 16;
+    if (v < 0.005 && k !== NONE) return;
+    const s2 = `${names[k]} ${v.toFixed(3)}`, sw = textWidth(ctx, s2, 12.5, 700);
+    if (lx > x && lx + sw > x + w) { lx = x; ly += 19; }
+    tag(ctx, s2, lx, ly, k === NONE ? MUTED : DISH_COL[k], 12.5, "left", 700);
+    lx += sw + 14;
   });
   return ly + 10;
 }

@@ -1,18 +1,22 @@
 "use client";
 
-/** Small canvas helpers shared by the YOLO essay figures: the picture in a square, boxes with legible tags,
- *  cell letters, and a draggable number line. Built on fig-kit; the picture itself comes from yolo-draw. */
+/** Small canvas helpers shared by the YOLO essay figures (and the DETR ones, which reuse the picture): the 국밥 table photo
+ *  in a square, with an optional second plate tucked under the first; boxes with legible tags; cell letters; and a
+ *  draggable number line. Built on fig-kit. */
 
 import { frame, rbox, type Ctx } from "./kit";
 import { INK, MUTED, SANS, clamp, grip, rgba, seg, tag, text, textWidth, type FigFrame } from "./fig-kit";
-import { drawGridOver, drawPicture } from "./yolo-draw";
-import { GRID, IMG, type Box } from "./yolo-math";
+import { GRID, IMG, PLATE2_SHIFT, type Box } from "./yolo-meal-math";
 
-export const C_OUT = "#c27300";     // what the model writes, and the o2m head: amber
-export const C_CUP = "#2a6fd6";     // the cup's boxes, and the o2o head: blue
+export const C_OUT = "#c27300";     // what the model writes, the 뚝배기's boxes, and the o2m head: amber
+export const C_CUP = "#2a6fd6";     // the plate's boxes, and the o2o head: blue
 export const C_GT = "#0f9d6a";      // the answer sheet, and a good outcome: green
 export const C_BAD = "#e0314f";     // removed, contradicting, a bad outcome: red
-export const C_BG = "#8a919c";      // boxes from wall cells
+export const C_BG = "#8a919c";      // boxes from cells over bare table
+/** Which corner of its box each followed cell's tag sits on, chosen so the tags stay off each other on the photo. */
+export const TAG_AT = { A: "tl", B: "bl", C: "tl", D: "br", E: "tr", F: "tl", G: "bl", H: "br", J: "tr" } as const;
+/** One colour per dish: 뚝배기, 접시, 밥공기, 숟가락. */
+export const DISH_COL = [C_OUT, C_CUP, "#c0267a", "#5b6475"];
 export { INK, MUTED };
 
 export type PicL = { px: number; py: number; s: number };
@@ -21,10 +25,86 @@ export const Y = (L: PicL, v: number) => L.py + (v * L.s) / IMG;
 export const U = (L: PicL, px: number) => ((px - L.px) * IMG) / L.s;
 export const V = (L: PicL, py: number) => ((py - L.py) * IMG) / L.s;
 
+/* ---- the picture: the 국밥 photo, and the same photo with a second 깍두기 접시 under the first ---- */
+
+const PHOTO = "/study/gukbap-table.webp", RES = 2, TABLE = "#ece8e2";
+/** The plate's outline in photo pixels (scripts/prep_meal_parts.py uses 176, 70, 40, 41; one pixel more for the rim). */
+const PLATE_EL = { cx: 176.5, cy: 70.5, rx: 41.5, ry: 42.5 };
+let photo: HTMLImageElement | null = null;
+const composed: { one?: HTMLCanvasElement; two?: HTMLCanvasElement } = {};
+
+/** The photo once it has loaded (starts loading on first call), else null. */
+function photoImage(): HTMLImageElement | null {
+  if (typeof window === "undefined") return null;
+  if (!photo) { photo = new window.Image(); photo.src = PHOTO; }
+  return photo.complete && photo.naturalWidth > 0 ? photo : null;
+}
+function ellipse(c: Ctx, e: typeof PLATE_EL, dx = 0, dy = 0) {
+  c.beginPath(); c.ellipse(e.cx + dx, e.cy + dy, e.rx, e.ry, 0, 0, Math.PI * 2);
+}
+/** The photo at RES × 256 pixels; with `two`, a copy of the plate shifted by PLATE2_SHIFT is drawn first, a little darker,
+ *  and the real plate is drawn back over it, so only the second plate's rim shows. */
+function compose(img: HTMLImageElement, two: boolean): HTMLCanvasElement {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = IMG * RES;
+  const c = cv.getContext("2d");
+  if (!c) return cv;
+  c.scale(RES, RES);
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = "high";
+  c.drawImage(img, 0, 0, IMG, IMG);
+  if (two) {
+    const { dx, dy } = PLATE2_SHIFT;
+    c.save(); ellipse(c, PLATE_EL, dx + 1.5, dy + 2); c.fillStyle = "rgba(60,40,20,0.12)"; c.fill(); c.restore();   // its shadow
+    c.save(); ellipse(c, PLATE_EL, dx, dy); c.clip(); c.drawImage(img, dx, dy, IMG, IMG); c.fillStyle = "rgba(40,22,10,0.07)"; c.fillRect(0, 0, IMG, IMG); c.restore();
+    c.save(); ellipse(c, PLATE_EL, 1.2, 1.6); c.fillStyle = "rgba(60,40,20,0.10)"; c.fill(); c.restore();          // the top plate's shadow on it
+    c.save(); ellipse(c, PLATE_EL); c.clip(); c.drawImage(img, 0, 0, IMG, IMG); c.restore();
+  }
+  return cv;
+}
+function picture(two: boolean): HTMLCanvasElement | null {
+  const img = photoImage();
+  if (!img) return null;
+  const key = two ? "two" : "one";
+  if (!composed[key]) composed[key] = compose(img, two);
+  return composed[key] ?? null;
+}
+
+/** The 국밥 photo (with `two`, a second plate under the first) drawn into the square L, framed. */
+export function drawMeal(ctx: Ctx, L: PicL, o: { two?: boolean; fade?: number; loading?: string } = {}) {
+  const p = picture(!!o.two);
+  ctx.save();
+  ctx.globalAlpha = o.fade ?? 1;
+  if (p) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(p, L.px, L.py, L.s, L.s);
+  } else {
+    ctx.fillStyle = TABLE; ctx.fillRect(L.px, L.py, L.s, L.s);
+    if (o.loading) text(ctx, o.loading, L.px + L.s / 2, L.py + L.s / 2, MUTED, 11, "center", 600);
+  }
+  ctx.restore();
+  frame(ctx, L.px, L.py, L.s, L.s, "rgba(20,24,33,0.35)", 1);
+}
+
+/** Grid lines over the picture. */
+export function gridOver(ctx: Ctx, L: PicL, alpha = 0.24) {
+  const c = L.s / GRID;
+  ctx.save();
+  ctx.strokeStyle = `rgba(20,24,33,${alpha})`; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 1; i < GRID; i++) {
+    ctx.moveTo(L.px + i * c, L.py); ctx.lineTo(L.px + i * c, L.py + L.s);
+    ctx.moveTo(L.px, L.py + i * c); ctx.lineTo(L.px + L.s, L.py + i * c);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** The picture with its grid. */
 export function pic(ctx: Ctx, L: PicL, o: { two?: boolean; fade?: number; grid?: number; loading?: string } = {}) {
-  drawPicture(ctx, L, { two: o.two, fade: o.fade, loading: o.loading });
-  if (o.grid !== 0) drawGridOver(ctx, L, { letters: false, alpha: o.grid ?? 0.24 });
+  drawMeal(ctx, L, { two: o.two, fade: o.fade, loading: o.loading });
+  if (o.grid !== 0) gridOver(ctx, L, o.grid ?? 0.24);
 }
 
 /** Top-left of cell (r, c) on the canvas and its side. */

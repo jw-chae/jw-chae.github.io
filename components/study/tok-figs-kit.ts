@@ -1,14 +1,14 @@
 "use client";
 
-/** Small helpers shared by the token-reduction essay figures: a draggable track, an easing clock, the patch plane and cat-cell geometry. */
+/** Small helpers shared by the token-reduction essay figures: a draggable track, an easing clock, the patch plane and crop-cell geometry. */
 
 import { useRef } from "react";
 import { INK, MUTED, clamp, disc, grip, paper, rgba, seg, tag, textWidth, type Bounds, type FigFrame, type Plane } from "./fig-kit";
 import type { Ctx } from "./kit";
 import type { Kind } from "./tok-math";
 
-/** Colours of the four kinds of patch, from the cat's own colours (darkened where needed to show on white). */
-export const KCOL: Record<Kind, string> = { bg: "#b89a86", brown: "#6e4632", cream: "#d29a62", eye: "#2f86d6", closed: "#3a2419" };
+/** Colours of the kinds of patch, from the photo's own colours (darkened where needed to show on white). */
+export const KCOL: Record<Kind, string> = { table: "#b3a593", bowl: "#3b3431", soup: "#c39352", plate: "#7f8b99", kkak: "#e0522a", bare: "#a89a8f" };
 /** Layer colours (KV cache and PrefixKV). */
 export const LCOL = ["#c27300", "#7c3aed", "#0e7fc7", "#0f9d6a"];
 export const BLUE = "#2a6fd6";
@@ -17,8 +17,8 @@ export const RED = "#e0314f";
 export const GREEN = "#0f9d6a";
 export const GRAY = "#8a919c";
 
-/** The brightness-blueness plane of the patch vectors: wide enough for every patch and every merged token of the cat crop. */
-export const PB: Bounds = [-3.2, 1.5, -2.2, 1.7];
+/** The brightness-redness plane of the patch vectors: wide enough for every patch and every merged token of the crop. */
+export const PB: Bounds = [-2.4, 1.6, -1.2, 3.6];
 
 /** Graph paper and axis names for the patch plane. */
 export function patchPaper(ctx: Ctx, P: Plane, ax: string, ay: string) {
@@ -27,9 +27,9 @@ export function patchPaper(ctx: Ctx, P: Plane, ax: string, ay: string) {
   tag(ctx, ay, P.X(0) + 6, P.Y(PB[3]) + 10, MUTED, 11.5, "left", 600);
 }
 
-/** Names of the four kinds beside their clusters. */
+/** Names of the five kinds beside their clusters. */
 export function kindNames(ctx: Ctx, P: Plane, names: Record<string, string>, alpha = 1) {
-  const spots: [string, number[]][] = [[names.bg, [1.05, 1.42]], [names.brown, [-1.6, -1.62]], [names.cream, [0.75, -1.95]], [names.eye, [-2.5, 1.5]]];
+  const spots: [string, number[]][] = [[names.table, [0.95, -1.0]], [names.bowl, [-1.75, -0.75]], [names.soup, [-1.05, 1.2]], [names.plate, [0.75, 0.85]], [names.kkak, [-1.45, 3.19]]];
   spots.forEach(([n, v]) => tag(ctx, n, P.X(v[0]), P.Y(v[1]), rgba(MUTED, alpha), 11.5, "center", 600));
 }
 

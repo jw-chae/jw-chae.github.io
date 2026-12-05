@@ -41,10 +41,10 @@ const snapName = (deg: number): Name | null => NAMES.find((n) => Math.abs(dAng(d
 
 export function RegionFig() {
   const T = ovFig.region;
-  const ang = useRef(NAME_DEG.cat);
+  const ang = useRef(NAME_DEG.gukbap);
   const goal = useRef<number | null>(null);
   const last = useRef(0);
-  const [picked, setPicked] = useState<Name | null>("cat");
+  const [picked, setPicked] = useState<Name | null>("gukbap");
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     if (w < 120 || h < 120) return;
     const dt = clamp(t - last.current, 0, 0.1);
@@ -58,7 +58,7 @@ export function RegionFig() {
     const col = snap ? NCOL[snap] : AMBER, vals = heatFor(dir);
     const s = wide ? Math.min(h - 58, w * 0.42) : Math.min(w - 32, 300);
     const L: Pic = wide ? { px: 16, py: 38, s } : { px: (w - s) / 2, py: 34, s };
-    heatPic(ctx, L, vals, { color: AMBER });
+    heatPic(ctx, L, vals, { color: AMBER, loading: ovFig.loading });
     letters(ctx, L);
     tag(ctx, `${T.paint}: ${snap ? NM[snap] : T.noName}`, L.px, L.py - 16, snap ? NCOL[snap] : AMBER, 13.5, "left", 800);
 
@@ -109,16 +109,16 @@ export function RegionFig() {
 /* ------------------------------------------------------------------ */
 
 const FOLLOW = [IDX.A, IDX.B, IDX.C, IDX.D, IDX.E];
-const A_SERIES: Record<"cat" | "siam", number[]> = {
-  cat: ALIGN_TRAJ.map((e) => score(e[IDX.A], TEXT.cat)),
-  siam: ALIGN_TRAJ.map((e) => score(e[IDX.A], TEXT.siam)),
+const A_SERIES: Record<"gukbap" | "deulkkae", number[]> = {
+  gukbap: ALIGN_TRAJ.map((e) => score(e[IDX.A], TEXT.gukbap)),
+  deulkkae: ALIGN_TRAJ.map((e) => score(e[IDX.A], TEXT.deulkkae)),
 };
 
 export function AlignFig() {
   const T = ovFig.align;
   const play = usePlay(6, 2.2);
   const [on, setOn] = useState(false);
-  const [show, setShow] = useState<Name>("siam");
+  const [show, setShow] = useState<Name>("deulkkae");
   const { ref, props } = useFig((ctx, w, h, t) => {
     if (w < 120 || h < 120) return;
     const g = play.get(t);
@@ -129,19 +129,19 @@ export function AlignFig() {
     paper(ctx, P, 2);
     // trails of the followed cells
     FOLLOW.forEach((i) => {
-      ctx.save(); ctx.strokeStyle = rgba(i === IDX.E ? NCOL.cup : NCOL.cat, 0.3); ctx.lineWidth = 1.4; ctx.beginPath();
+      ctx.save(); ctx.strokeStyle = rgba(i === IDX.E ? NCOL.kkak : NCOL.gukbap, 0.3); ctx.lineWidth = 1.4; ctx.beginPath();
       for (let s = 0; s <= Math.floor(k); s += 2) { const o = ALIGN_TRAJ[s][i]; if (s) ctx.lineTo(P.X(o[0]), P.Y(o[1])); else ctx.moveTo(P.X(o[0]), P.Y(o[1])); }
       ctx.lineTo(P.X(emb[i][0]), P.Y(emb[i][1])); ctx.stroke(); ctx.restore();
     });
-    (["cat", "cup"] as Name[]).forEach((n) => {
+    (["gukbap", "kkak"] as Name[]).forEach((n) => {
       const d = TEXT[n], r = edgeR(P, d, 1.2);
       nameRay(ctx, P, d, r, NCOL[n], 2.8);
-      tag(ctx, NM[n], P.X(r * d[0]) + 10, P.Y(r * d[1]) + (n === "cat" ? 4 : -10), NCOL[n], 12.5, "left", 800);
+      tag(ctx, NM[n], P.X(r * d[0]) + 10, P.Y(r * d[1]) + (n === "gukbap" ? 4 : -10), NCOL[n], 12.5, "left", 800);
     });
-    const ds = TEXT.siam, rs = edgeR(P, ds, 1.2);
-    arrowPx(ctx, P.X(0), P.Y(0), P.X(rs * ds[0]), P.Y(rs * ds[1]), NCOL.siam, 2.2, [6, 4]);
-    tag(ctx, NM.siam, P.X(rs * ds[0]) - 8, P.Y(rs * ds[1]) + 2, NCOL.siam, 12.5, "right", 800);
-    tag(ctx, T.unseen, P.X(rs * ds[0]) - 8, P.Y(rs * ds[1]) + 20, NCOL.siam, 11.5, "right", 700);
+    const ds = TEXT.deulkkae, rs = edgeR(P, ds, 1.2);
+    arrowPx(ctx, P.X(0), P.Y(0), P.X(rs * ds[0]), P.Y(rs * ds[1]), NCOL.deulkkae, 2.2, [6, 4]);
+    tag(ctx, NM.deulkkae, P.X(rs * ds[0]) - 8, P.Y(rs * ds[1]) + 2, NCOL.deulkkae, 12.5, "right", 800);
+    tag(ctx, T.unseen, P.X(rs * ds[0]) - 8, P.Y(rs * ds[1]) + 20, NCOL.deulkkae, 11.5, "right", 700);
     cellDots(ctx, P, emb);
     tag(ctx, `${T.step} ${Math.round(k)} / ${ALIGN_STEPS}`, P.X(E_BOUNDS[0]) + 6, P.Y(E_BOUNDS[2]) - 34, INK, 13, "left", 800);
     tag(ctx, T.frozen, P.X(E_BOUNDS[0]) + 6, P.Y(E_BOUNDS[2]) - 12, MUTED, 11.5, "left", 700);
@@ -150,19 +150,19 @@ export function AlignFig() {
     const rx = wide ? P.X(E_BOUNDS[1]) + 30 : 14;
     const s = wide ? Math.min(h - 150, w - rx - 330) : (w - 40) / 2;
     const L: Pic = { px: rx, py: wide ? 40 : P.Y(E_BOUNDS[2]) + 34, s };
-    heatPic(ctx, L, heatFor(TEXT[show], emb), { color: AMBER });
+    heatPic(ctx, L, heatFor(TEXT[show], emb), { color: AMBER, loading: ovFig.loading });
     letters(ctx, L, ["A"], AMBER);
     tag(ctx, `${T.paint}: ${NM[show]}`, L.px, L.py - 16, NCOL[show], 13, "left", 800);
     const cx = rx + s + (wide ? 34 : 14), cy = L.py + 34, cw = w - cx - (wide ? 24 : 14), ch = s - 50;
     tag(ctx, T.chart, cx, L.py - 16, MUTED, 12, "left", 700);
-    const vA = { cat: score(emb[IDX.A], TEXT.cat), siam: score(emb[IDX.A], TEXT.siam) };
-    tag(ctx, `${NM.cat} ${fmt(vA.cat)}`, cx, L.py + 4, NCOL.cat, 12.5, "left", 800);
-    tag(ctx, `${NM.siam} ${fmt(vA.siam)}`, cx + cw, L.py + 4, NCOL.siam, 12.5, "right", 800);
+    const vA = { gukbap: score(emb[IDX.A], TEXT.gukbap), deulkkae: score(emb[IDX.A], TEXT.deulkkae) };
+    tag(ctx, `${NM.gukbap} ${fmt(vA.gukbap)}`, cx, L.py + 4, NCOL.gukbap, 12.5, "left", 800);
+    tag(ctx, `${NM.deulkkae} ${fmt(vA.deulkkae)}`, cx + cw, L.py + 4, NCOL.deulkkae, 12.5, "right", 800);
     seg(ctx, cx, cy + ch, cx + cw, cy + ch, "rgba(15,23,42,0.25)", 1);
     seg(ctx, cx, cy, cx, cy + ch, "rgba(15,23,42,0.25)", 1);
-    (["cat", "siam"] as const).forEach((n) => {
+    (["gukbap", "deulkkae"] as const).forEach((n) => {
       const ys = A_SERIES[n], kk = Math.min(ALIGN_STEPS, Math.floor(k));
-      ctx.save(); ctx.strokeStyle = NCOL[n]; ctx.lineWidth = 2; ctx.setLineDash(n === "siam" ? [5, 3] : []); ctx.beginPath();
+      ctx.save(); ctx.strokeStyle = NCOL[n]; ctx.lineWidth = 2; ctx.setLineDash(n === "deulkkae" ? [5, 3] : []); ctx.beginPath();
       for (let i = 0; i <= kk; i++) { const px = cx + (i / ALIGN_STEPS) * cw, py = cy + ch - ys[i] * ch; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
       ctx.stroke(); ctx.restore();
     });
@@ -177,7 +177,7 @@ export function AlignFig() {
       </div>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.paint}>
         <span>{T.paint}</span>
-        {(["cat", "cup", "siam"] as Name[]).map((n) => <button key={n} type="button" className={show === n ? "on" : ""} onClick={() => setShow(n)}>{NM[n]}</button>)}
+        {(["gukbap", "kkak", "deulkkae"] as Name[]).map((n) => <button key={n} type="button" className={show === n ? "on" : ""} onClick={() => setShow(n)}>{NM[n]}</button>)}
       </div>
     </Figure>
   );
@@ -190,10 +190,10 @@ export function AlignFig() {
 
 export function FoldFig() {
   const T = ovFig.fold;
-  const ang = useRef(NAME_DEG.cat);
+  const ang = useRef(NAME_DEG.gukbap);
   const goal = useRef<number | null>(null);
   const last = useRef(0);
-  const [picked, setPicked] = useState<Name | null>("cat");
+  const [picked, setPicked] = useState<Name | null>("gukbap");
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     if (w < 120 || h < 120) return;
     const dt = clamp(t - last.current, 0, 0.1);

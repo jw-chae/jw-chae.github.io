@@ -78,7 +78,8 @@ export function MakeFig() {
     ctx.restore();
     // labels on the plane
     if (stage <= 2 || stage === 5) tag(ctx, T.clean, P.X(x0[0]) - 18, P.Y(x0[1]) - 20, DC.data, 12.5, "right", 700);
-    if (stage >= 2 && !hide && g > 0.5) tagIn(ctx, `${T.noiseArrow} ${fmt(s.rn)}`, P.X((sh[0] + xt[0]) / 2) + 14, P.Y((sh[1] + xt[1]) / 2) - 12, wide ? w * 0.56 : w, DC.noise, 12.5, 700);
+    // on a phone the grading step has no room for the noise label next to the gap label; the green arrow stays
+    if (stage >= 2 && !hide && g > 0.5 && (wide || stage !== 5)) tagIn(ctx, `${T.noiseArrow} ${fmt(s.rn)}`, P.X((sh[0] + xt[0]) / 2) + 14, P.Y((sh[1] + xt[1]) / 2) - 12, wide ? w * 0.56 : w, DC.noise, 12.5, 700);
     if (shown) {
       tagIn(ctx, T.noisy, P.X(xt[0]) + 12, P.Y(xt[1]) + 18, wide ? w * 0.56 : w, INK, 12.5, 800);
       if (hide) chip(ctx, P.X(xt[0]) + 40, P.Y(xt[1]) - 16, 54, 22, `t = ${TRAIN_T}`, { size: 12, stroke: rgba(INK, 0.4) });
@@ -302,7 +303,12 @@ export function WalkFig() {
       if (st.sigma > 0 && len(m, nx) > 40) tagIn(ctx, T.freshArrow, P.X((m[0] + nx[0]) / 2) + 12, P.Y((m[1] + nx[1]) / 2), lim, DC.fresh, 12, 700);
     }
     sixNotes(ctx, P.X, P.Y, (j) => pct(wts[j]), (j) => (wts[j] > 0.3 ? DC.data : rgba(DC.data, 0.55)), 12);
-    if (!st) tagIn(ctx, `${SIX.mu.findIndex((m) => Math.hypot(m[0] - cur[0], m[1] - cur[1]) < 0.05) + 1}${T.landed}`, P.X(cur[0]) + 14, P.Y(cur[1]) + 26, wide ? w * 0.62 : w, INK, 12.5, 800);
+    if (!st) {
+      // the share note sits on the outer side of the landed picture, so the arrival note goes on the inner side
+      const j = SIX.mu.findIndex((m) => Math.hypot(m[0] - cur[0], m[1] - cur[1]) < 0.05), m = SIX.mu[Math.max(0, j)];
+      const dx = m[0] - SIX_MID[0], dy = m[1] - SIX_MID[1], d = Math.hypot(dx, dy) || 1;
+      tag(ctx, `${j + 1}${T.landed}`, P.X(cur[0]) - (dx / d) * 34, P.Y(cur[1]) + (dy / d) * 30, INK, 12.5, "center", 800);
+    }
     else tagIn(ctx, T.allOff, P.X(x0[0]) + 12, P.Y(x0[1]) - 14, wide ? w * 0.62 : w, DC.guess, 12, 700);
     // the numbers of this step
     const tNow = st ? st.t : 0, rx = wide ? w * 0.62 + 26 : 14, ry = wide ? 34 : h - 150;
@@ -465,7 +471,10 @@ export function GuideMixFig() {
     [2, 3, 4].forEach((k) => { if (Math.abs(k - w) > 0.35) side(along(k), `w=${k}`, MUTED, -16, 11, 600); });
     const nearU = Math.abs(w) < 0.35, nearC = Math.abs(w - 1) < 0.35;
     side(g.x0u, T.unMark, DC.un, 18);
-    side(g.x0c, `${T.coMark} ${T.req[cls]}`, CLS_COL[cls], 18);
+    // the conditional estimate sits inside its group of points: write its name outside the group, away from the point and the w marks
+    const cxp = P.X(g.x0c[0]), cyp = P.Y(g.x0c[1]), coName = `${T.coMark} ${T.req[cls]}`;
+    if (cyp > P.Y(X[1])) tag(ctx, coName, cxp, cyp + 0.3 * P.k + 16, CLS_COL[cls], 12, "center", 700);
+    else tag(ctx, coName, cxp - 0.3 * P.k - 8, cyp + 4, CLS_COL[cls], 12, "right", 700);
     side(g.x0g, `${T.finalMark} (w = ${fmt(w, 1)})`, DC.guess, nearU || nearC ? 40 : 18, 12.5, 800);
     const lim = wide ? wd * 0.6 : wd;
     const px = P.X(X[0]), py = P.Y(X[1]);

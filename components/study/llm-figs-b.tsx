@@ -11,7 +11,7 @@ import { llmFig } from "./llm-essay-copy";
 import { TAIL, flow, joinKo, tokColor, useStamp } from "./llm-figs-a";
 import {
   KAPLAN, SIZE_MARKS, VOCAB, corpusShare, drawIndex, inCorpus, kaplanLoss, modelK, nextDist, pick, rng, temper, trainCurve, uniforms, type Curve,
-} from "./lm-math";
+} from "./llm-math";
 
 /** A share as text: one decimal below 10%, two below 0.1%, and "<0.01%" for what is left but too small to print. */
 const pctS = (p: number) => (p <= 0 ? "0%" : p < 0.0001 ? "<0.01%" : `${(p * 100).toFixed(p < 0.001 ? 2 : p < 0.1 ? 1 : 0)}%`);
@@ -21,11 +21,11 @@ const pctS = (p: number) => (p <= 0 ? "0%" : p < 0.0001 ? "<0.01%" : `${(p * 100
 /* ------------------------------------------------------------------ */
 
 const LAST = 3000;
-const CTX05 = ["에서", "을", "소파"] as const;
+const CTX05 = ["은", "는", "공깃밥"] as const;
 const CURVES: Record<string, Curve> = Object.fromEntries(CTX05.map((c) => [c, trainCurve(c, LAST)]));
 const stepAt = (x: number) => Math.round(Math.pow(LAST + 1, clamp(x, 0, 1)) - 1);
 const xOf = (step: number) => Math.log(step + 1) / Math.log(LAST + 1);
-const ROW_ORDER = ["뛴다", "잔다", "운다", "헤엄친다"];
+const ROW_ORDER = ["무료", "포함", "별도", "리필"];
 const C05 = ["#2a6fd6", COL.win, "#7c3aed", "#0891b2"];
 
 function rowsOf(c: Curve) {
@@ -52,7 +52,7 @@ export function LearnFig() {
     const step = stepAt(f.reduce && playing ? 1 : pos.current), p = c.probs[step], loss = c.loss[step];
     const colorOf = (k: number, r: number) => TOKC05(VOCAB[k], r);
 
-    // the problems: every place in the fourteen sentences where this token is followed by something
+    // the problems: every place in the eleven menu notes where this token is followed by something
     const PX = 16, PW = wide ? w * 0.25 : w - 32;
     tag(ctx, `${T.problems} ${c.answers.length}${T.unit}`, PX, 18, INK, 12.5, "left", 800);
     const cardW = wide ? PW : (PW - 8) / 2, cardH = wide ? 30 : 26;
@@ -124,7 +124,7 @@ export function LearnFig() {
   );
 }
 
-/** Colour of an answer row: the four "에서" candidates keep their colours, other contexts use the same palette by rank. */
+/** Colour of an answer row: the four "은" candidates keep their colours, other contexts use the same palette by rank. */
 function TOKC05(tok: string, rank: number) {
   return ROW_ORDER.includes(tok) ? tokColor(tok) : C05[rank % C05.length];
 }
@@ -133,11 +133,13 @@ function TOKC05(tok: string, rank: number) {
 /* 06 · Sampling the same blank 200 times                               */
 /* ------------------------------------------------------------------ */
 
-const P100 = CURVES["에서"].probs[100];
+const P100 = CURVES["은"].probs[100];
 const TOP4 = ROW_ORDER.map((tk) => VOCAB.indexOf(tk));
 const isTail = (i: number) => !TOP4.includes(i);
 const cellColor = (i: number) => (isTail(i) ? TAIL : tokColor(VOCAB[i]));
 const tailOf = (q: number[]) => q.reduce((a, v, i) => a + (isTail(i) ? v : 0), 0);
+/** One tail token, to show how small each share is (all tail tokens get the same share). */
+const TAIL0 = VOCAB.findIndex((_, i) => isTail(i));
 
 export function TailFig() {
   const T = llmFig.tail;
@@ -157,7 +159,7 @@ export function TailFig() {
       hbar(ctx, BX + (wide ? 92 : 84), y, BW - (wide ? 92 : 84) - 46, 13, r.p, rgba(r.c, 0.85));
       text(ctx, pctS(r.p), BX + BW, y + 6, r.c, 12.5, "right", 800);
     });
-    if (wide) tag(ctx, `${T.each} ${(P100[VOCAB.indexOf("고양이")] * 100).toFixed(2)}%`, BX, 46 + 5 * 34 + 4, MUTED, 11.5, "left", 600);
+    if (wide) tag(ctx, `${T.each} ${(P100[TAIL0] * 100).toFixed(2)}%`, BX, 46 + 5 * 34 + 4, MUTED, 11.5, "left", 600);
     // 200 draws, filled in order
     const GX = wide ? w * 0.36 : 16, GY = wide ? 46 : 46 + 5 * 28 + 34, GW = wide ? w - GX - 16 : w - 32;
     const cs = Math.min(wide ? 26 : 16, GW / 20), gap = wide ? 3 : 2;
@@ -196,12 +198,12 @@ export function TailFig() {
 const Z100 = P100.map((v) => Math.log(v));
 const ZMAX = Math.max(...Z100);
 const STRIP = uniforms(100, 7);
-const KS = [1, 2, 4, 28];
+const KS = [1, 2, 4, VOCAB.length];
 
 export function KnobsFig() {
   const T = llmFig.knobs;
   const [temp, setTemp] = useState(1);
-  const [k, setK] = useState(28);
+  const [k, setK] = useState(VOCAB.length);
   const { ref, props } = useFig((ctx, w) => {
     const wide = w >= 620, q = temper(P100, temp, k);
     const kept = new Set(q.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0));
@@ -211,7 +213,7 @@ export function KnobsFig() {
     tag(ctx, T.logit, wide ? AX - 14 : 16, wide ? AY : 18, INK, 12.5, wide ? "right" : "left", 800);
     seg(ctx, AX, AY, AX + AW, AY, "rgba(15,23,42,0.3)", 1.2);
     [-8, -6, -4, -2, 0].forEach((v) => { seg(ctx, X(v), AY - 4, X(v), AY + 4, "rgba(15,23,42,0.3)", 1); text(ctx, fmt(v, 0), X(v), AY + 16, MUTED, 11, "center", 600); });
-    const groups = [{ idx: [TOP4[0]], name: VOCAB[TOP4[0]] }, { idx: TOP4.slice(1), name: T.three }, { idx: VOCAB.map((_, i) => i).filter(isTail), name: T.tail24 }];
+    const groups = [{ idx: [TOP4[0]], name: VOCAB[TOP4[0]] }, { idx: TOP4.slice(1), name: T.three }, { idx: VOCAB.map((_, i) => i).filter(isTail), name: T.tailN }];
     groups.forEach((gp, gi) => {
       const z = (Z100[gp.idx[0]] - ZMAX) / temp, x = X(z), off = z < lo, on = gp.idx.some((i) => kept.has(i));
       gp.idx.forEach((i, j) => { if (gi === 1) disc(ctx, x, AY - 10 - j * 9, 5, on ? tokColor(VOCAB[i]) : "#ffffff", on ? null : MUTED, 1.4); });
@@ -223,7 +225,7 @@ export function KnobsFig() {
     // the bars after both knobs, with the model's own probabilities as fixed grey ticks
     const BX = 16, BW = wide ? w * 0.56 : w - 32, BY = wide ? 118 : 122, rh = wide ? 34 : 30, lw = wide ? 96 : 84;
     tag(ctx, T.after, BX, BY - 6, INK, 12.5, "left", 800);
-    const rows = [...TOP4.map((i) => ({ name: VOCAB[i], p: q[i], p0: P100[i], c: tokColor(VOCAB[i]) })), { name: T.tail24, p: tailOf(q), p0: tailOf(P100), c: TAIL }];
+    const rows = [...TOP4.map((i) => ({ name: VOCAB[i], p: q[i], p0: P100[i], c: tokColor(VOCAB[i]) })), { name: T.tailN, p: tailOf(q), p0: tailOf(P100), c: TAIL }];
     const tw = BW - lw - 52;
     rows.forEach((r, i) => {
       const y = BY + 16 + i * rh;
@@ -253,7 +255,7 @@ export function KnobsFig() {
       </label>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.topk}>
         <span>{T.topk}</span>
-        {KS.map((v) => <button key={v} type="button" className={k === v ? "on" : ""} onClick={() => setK(v)}>{v === 28 ? T.off : v}</button>)}
+        {KS.map((v) => <button key={v} type="button" className={k === v ? "on" : ""} onClick={() => setK(v)}>{v === VOCAB.length ? T.off : v}</button>)}
       </div>
     </Figure>
   );
@@ -263,7 +265,7 @@ export function KnobsFig() {
 /* 07 · The autoregressive loop, one tap per token                      */
 /* ------------------------------------------------------------------ */
 
-const GIVEN = ["고양이", "는"];
+const GIVEN = ["국밥", "에"];
 const MAXLEN = 12;
 
 export function LoopFig() {
@@ -361,7 +363,7 @@ export function LoopFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 08 · Many sentences: how many of them were in the fourteen           */
+/* 08 · Many sentences: how many of them were among the eleven notes     */
 /* ------------------------------------------------------------------ */
 
 type Sent = { toks: string[]; probs: number[]; seen: boolean };
@@ -409,7 +411,7 @@ export function ManyFig() {
       }
     }
     const top = wide ? 112 : 160;
-    // the history: newest first, dot green when the sentence is one of the fourteen
+    // the history: newest first, dot green when the sentence is one of the eleven
     const LX = 16, LW = wide ? w * 0.5 : w - 32;
     tag(ctx, `${T.history} (${sents.length})`, LX, top - 12, INK, 12.5, "left", 800);
     const recent = sents.slice(-8).reverse();

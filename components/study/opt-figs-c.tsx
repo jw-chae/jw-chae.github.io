@@ -8,8 +8,8 @@ import { Figure } from "./fig-frame";
 import type { Ctx } from "./kit";
 import { optFig } from "./opt-essay-copy";
 import {
-  MON, PM, POP_FIT, START, WEEK, YEAR, boundConvex, boundGL, boundStrong, eig2, f, fProd, fProdMin, fPop, gProd, glActual, hProd, makeFit,
-  needConvex, needGL, needStrong, norm2, runAdam, runGD, runMom, runProd, sampleKittens, stepsTo, toUnits, unitFit, type V2,
+  BIG, MON, PM, POP_FIT, SHOT, START, boundConvex, boundGL, boundStrong, eig2, f, fProd, fProdMin, fPop, gProd, glActual, hProd, makeFit,
+  needConvex, needGL, needStrong, norm2, runAdam, runGD, runMom, runProd, sampleBowls, stepsTo, toUnits, unitFit, type V2,
 } from "./opt-essay-math";
 import {
   C, bottom, cX, cY, chartAxes, curve, decades, ellipses, mapFrame, newClock, p10, pathP, proj3, sci, stretch, surface, tick, useTurn, wrapTag,
@@ -114,8 +114,8 @@ export function BallFig() {
 /* 07b · Adam: a step size per coordinate                                */
 /* ------------------------------------------------------------------ */
 
-const ADAM_N = 600, ALPHA = 0.03;
-const ADAM_UNITS = [WEEK, 1, YEAR];
+const ADAM_N = 600, ALPHA = 0.12;
+const ADAM_UNITS = [SHOT, 1, BIG];
 export function AdamFig() {
   const T = optFig.adam;
   const [ui, setUi] = useState(0);
@@ -139,7 +139,7 @@ export function AdamFig() {
     pathP(ctx, P, R.gd.slice(0, kk + 1), C.step, 1.6, kk < 80 ? 2 : 0);
     pathP(ctx, P, R.ad.path.slice(0, kk + 1), C.adam, 2, kk < 80 ? 2.4 : 0);
     ctx.restore();
-    mapFrame(ctx, P, T.bName, `${T.wName} (kg / ${T.units[ui]})`, niceStep(vb[1] - vb[0]), !wide, niceStep(vb[3] - vb[2]));
+    mapFrame(ctx, P, T.bName, `${T.wName} (g / ${T.units[ui]})`, niceStep(vb[1] - vb[0]), !wide, niceStep(vb[3] - vb[2]));
     bottom(ctx, P.X(F.opt[0]), P.Y(F.opt[1]));
     disc(ctx, P.X(R.p0[0]), P.Y(R.p0[1]), 5.5, INK, "#ffffff", 2);
 
@@ -149,11 +149,11 @@ export function AdamFig() {
     tag(ctx, `${T.perCoord} (k = ${Math.max(1, kk)})`, bx, by, MUTED, 12.5, "left", 700);
     by += 20;
     const sc = R.ad.scale[Math.max(1, Math.min(kk, R.ad.scale.length - 1))];
-    const G0: Chart = { x: bx + 64, y: by, w: bw - 70, h: 1, x0: 1e-4, x1: 10, y0: 0, y1: 1, logX: true };
+    const G0: Chart = { x: bx + 64, y: by, w: bw - 70, h: 1, x0: 1e-4, x1: 100, y0: 0, y1: 1, logX: true };
     const row = (name: string, v: number, color: string, y: number) => {
       tag(ctx, name, bx, y + 6, color, 12, "left", 700);
-      ctx.save(); ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(G0.x, y, G0.w, 12); ctx.fillStyle = color; ctx.fillRect(G0.x, y, Math.max(2, cX(G0, clamp(v, 1e-4, 10)) - G0.x), 12); ctx.restore();
-      tag(ctx, sci(v), Math.min(G0.x + G0.w - 2, cX(G0, clamp(v, 1e-4, 10)) + 6), y + 6, color, 11.5, cX(G0, clamp(v, 1e-4, 10)) > G0.x + G0.w - 60 ? "right" : "left", 800);
+      ctx.save(); ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(G0.x, y, G0.w, 12); ctx.fillStyle = color; ctx.fillRect(G0.x, y, Math.max(2, cX(G0, clamp(v, 1e-4, 100)) - G0.x), 12); ctx.restore();
+      tag(ctx, sci(v), Math.min(G0.x + G0.w - 2, cX(G0, clamp(v, 1e-4, 100)) + 6), y + 6, color, 11.5, cX(G0, clamp(v, 1e-4, 100)) > G0.x + G0.w - 60 ? "right" : "left", 800);
     };
     row("GD b, w", 1 / F.L, C.step, by);
     row("Adam b", sc[0], C.adam, by + 22);
@@ -184,18 +184,18 @@ export function AdamFig() {
 /* 08a · The two-layer landscape: a saddle, a valley of minima, a plateau */
 /* ------------------------------------------------------------------ */
 
-const zP = (fv: number) => 1 - Math.exp(-fv / 2.2);
+const zP = (fv: number) => 1 - Math.exp(-fv / 35.2);
 function kindOf(u: number, v: number, relu: boolean) {
   const g = gProd(u, v, relu), gn = norm2(g), H = hProd(u, v, relu), e = eig2(H[0], H[1], H[2]);
   if (relu && u < 0) return { gn, l1: 0, l2: 0, kind: 3 };
-  if (gn < 0.08 && e.l2 < -0.5) return { gn, l1: e.l1, l2: e.l2, kind: 0 };
-  if (gn < 0.08) return { gn, l1: e.l1, l2: e.l2, kind: 1 };
+  if (gn < 0.64 && e.l2 < -2) return { gn, l1: e.l1, l2: e.l2, kind: 0 };
+  if (gn < 0.64) return { gn, l1: e.l1, l2: e.l2, kind: 1 };
   return { gn, l1: e.l1, l2: e.l2, kind: 2 };
 }
 export function SaddleFig() {
   const T = optFig.saddle;
   const [relu, setRelu] = useState(false);
-  const p = useRef<V2>([0.35, -0.3]);
+  const p = useRef<V2>([0.7, -0.6]);
   const turn = useTurn({ az: 0.75, el: 0.62 });
   const { ref, props } = useFig((ctx, w, h, t, fr) => {
     if (w < 200) return;
@@ -220,7 +220,7 @@ export function SaddleFig() {
     for (const sgn of [1, -1]) {
       if (relu && sgn < 0) continue;
       const pts: V2[] = [];
-      for (let i = 0; i <= 60; i++) { const uu = sgn * (0.38 + (0.77 * i) / 60); pts.push([uu, PM.sOpt / uu]); }
+      for (let i = 0; i <= 60; i++) { const uu = sgn * (0.76 + (1.54 * i) / 60); pts.push([uu, PM.sOpt / uu]); }
       pathP(ctx, P, pts, rgba(C.opt, 0.8), 2.2, 0, [5, 4]);
     }
     if (relu) { ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(P.X(P.b[0]), P.Y(P.b[3]), P.X(0) - P.X(P.b[0]), (P.Y(P.b[2]) - P.Y(P.b[3]))); }
@@ -231,11 +231,11 @@ export function SaddleFig() {
     disc(ctx, mx, my, 6, C.step, "#ffffff", 2);
     if (fr.fresh) tag(ctx, T.hint, mx + 12, my + 20, C.step, 12, "left", 700);
     fr.add({ id: "p", x: mx, y: my, move: (px, py) => {
-      let nu = clamp(P.U(px), -1.1, 1.1), nv = clamp(P.V(py), -1.1, 1.1);
-      if (Math.hypot(nu, nv) < 0.06) { nu = 0; nv = 0; }
+      let nu = clamp(P.U(px), -2.2, 2.2), nv = clamp(P.V(py), -2.2, 2.2);
+      if (Math.hypot(nu, nv) < 0.12) { nu = 0; nv = 0; }
       p.current = [nu, nv];
     } });
-    if (relu) tag(ctx, T.plateau, P.X(-0.58), P.Y(0.95), MUTED, 11.5, "center", 700);
+    if (relu) tag(ctx, T.plateau, P.X(-1.16), P.Y(1.9), MUTED, 11.5, "center", 700);
 
     const K = kindOf(u, v, relu);
     const rx = wide ? P.X(P.b[0]) - 4 : 14, ry = wide ? h - 64 : P.Y(P.b[2]) + 44;
@@ -251,8 +251,8 @@ export function SaddleFig() {
       </div>
       <div className="ad-ctl ad-seg">
         <button type="button" onClick={() => { p.current = [0, 0]; }}>{T.toSaddle}</button>
-        <button type="button" onClick={() => { p.current = [0.6748, 0.6748]; }}>{T.toValley}</button>
-        <button type="button" onClick={() => { p.current = [-0.6, 0.5]; }}>{T.toLeft}</button>
+        <button type="button" onClick={() => { p.current = [Math.sqrt(PM.sOpt), Math.sqrt(PM.sOpt)]; }}>{T.toValley}</button>
+        <button type="button" onClick={() => { p.current = [-1.2, 1.0]; }}>{T.toLeft}</button>
       </div>
       <label className="ad-ctl" style={{ flex: "1 1 160px" }}>
         <span>{T.turn}</span>
@@ -266,11 +266,11 @@ export function SaddleFig() {
 /* 08b · Lingering at the saddle, and the small kick that frees it      */
 /* ------------------------------------------------------------------ */
 
-export const ESC = { eta: 0.02, n: 300, noise: 0.004 };
+export const ESC = { eta: 0.005, n: 300, noise: 0.008 };
 export function EscapeFig() {
   const T = optFig.escape;
   const [kick, setKick] = useState(false);
-  const [p0, setP0] = useState<V2>([0.55, -0.55]);
+  const [p0, setP0] = useState<V2>([1.1, -1.1]);
   const [seed, setSeed] = useState(5);
   const pl = usePlay(ESC.n, 30);
   const cache = useRef<{ key: string; pts: V2[] }>({ key: "", pts: [] });
@@ -284,11 +284,11 @@ export function EscapeFig() {
     const P = wide ? plane(40, 22, w * 0.46 - 50, h - 64, PROD_B) : plane(36, 18, w - 46, 220, PROD_B);
     prodMap(ctx, P, false, T.uName, T.vName, !wide);
     ctx.save(); clipRect(ctx, P);
-    seg(ctx, P.X(-1.2), P.Y(1.2), P.X(1.2), P.Y(-1.2), rgba(C.up, 0.35), 1.4, [4, 4]);
+    seg(ctx, P.X(-2.4), P.Y(2.4), P.X(2.4), P.Y(-2.4), rgba(C.up, 0.35), 1.4, [4, 4]);
     pathP(ctx, P, pts.slice(0, kk + 1), C.step, 1.8, 1.8);
     ctx.restore();
     disc(ctx, P.X(0), P.Y(0), 4, C.up, null);
-    tag(ctx, T.line, P.X(-0.75), P.Y(0.9), rgba(C.up, 0.9), 11.5, "center", 700);
+    tag(ctx, T.line, P.X(-1.5), P.Y(1.8), rgba(C.up, 0.9), 11.5, "center", 700);
     const c = pts[kk];
     disc(ctx, P.X(c[0]), P.Y(c[1]), 5, C.step, "#ffffff", 1.6);
     const sx = P.X(p0[0]), sy = P.Y(p0[1]);
@@ -296,8 +296,8 @@ export function EscapeFig() {
     disc(ctx, sx, sy, 6, INK, "#ffffff", 2);
     if (fr.fresh) tag(ctx, T.hint, sx + (wide ? 12 : 8), sy + 24, INK, 12, wide ? "left" : "right", 700);
     fr.add({ id: "s", x: sx, y: sy, move: (px, py) => {
-      let nu = clamp(P.U(px), -1.1, 1.1), nv = clamp(P.V(py), -1.1, 1.1);
-      if (Math.abs(nu + nv) < 0.04) { const m = (nu - nv) / 2; nu = m; nv = -m; }   // snap onto the line u = −v
+      let nu = clamp(P.U(px), -2.2, 2.2), nv = clamp(P.V(py), -2.2, 2.2);
+      if (Math.abs(nu + nv) < 0.08) { const m = (nu - nv) / 2; nu = m; nv = -m; }   // snap onto the line u = −v
       pl.stop(); setP0([nu, nv]);
     } });
 
@@ -305,19 +305,19 @@ export function EscapeFig() {
     const g2 = pts.map((q) => { const g = gProd(q[0], q[1]); return g[0] * g[0] + g[1] * g[1]; });
     const bx = wide ? w * 0.46 + 46 : 50, bw = wide ? w * 0.54 - 68 : w - 68;
     const top = wide ? 40 : P.Y(P.b[2]) + 50, gh = wide ? (h - 170) / 2 : 110;
-    const G1: Chart = { x: bx, y: top, w: bw, h: gh, x0: 0, x1: ESC.n, y0: 0, y1: 1.5 };
+    const G1: Chart = { x: bx, y: top, w: bw, h: gh, x0: 0, x1: ESC.n, y0: 0, y1: 24 };
     chartAxes(ctx, G1, "", "f", [], [[0, "0"], [fProd(0, 0), fmt(fProd(0, 0))]], !wide);
     curve(ctx, G1, pts.slice(0, kk + 1).map((q, i) => [i, fProd(q[0], q[1])] as [number, number]), INK, 2);
-    const G2: Chart = { x: bx, y: top + gh + 36, w: bw, h: gh, x0: 0, x1: ESC.n, y0: 1e-8, y1: 100, logY: true };
-    chartAxes(ctx, G2, T.stepAxis, "|∇f|²", [[0, "0"], [100, "100"], [200, "200"], [300, "300"]], decades(1e-8, 100, 2), !wide);
+    const G2: Chart = { x: bx, y: top + gh + 36, w: bw, h: gh, x0: 0, x1: ESC.n, y0: 1e-6, y1: 1e4, logY: true };
+    chartAxes(ctx, G2, T.stepAxis, "|∇f|²", [[0, "0"], [100, "100"], [200, "200"], [300, "300"]], decades(1e-6, 1e4, 2), !wide);
     curve(ctx, G2, g2.slice(0, kk + 1).map((v, i) => [i, Math.max(v, 1e-12)] as [number, number]), C.up, 1.8);
     let mn = Infinity, at = 0;
     for (let i = 0; i <= kk; i++) if (g2[i] < mn) { mn = g2[i]; at = i; }
-    disc(ctx, cX(G2, at), cY(G2, clamp(mn, 1e-8, 100)), 5, C.up, "#ffffff", 1.6);
+    disc(ctx, cX(G2, at), cY(G2, clamp(mn, 1e-6, 1e4)), 5, C.up, "#ffffff", 1.6);
     const fAt = fProd(pts[at][0], pts[at][1]);
     const ry = wide ? h - 54 : G2.y + G2.h + 44, rx = wide ? bx : 14;
     tag(ctx, `${T.minG} ${sci(mn)} (step ${at})`, rx, ry, C.up, 12.5, "left", 800);
-    tag(ctx, `${T.fThere} ${fmt(fAt, 3)}   ${T.bottom} ${fmt(fProdMin, 3)}`, rx, ry + 22, fAt > 0.5 ? C.up : C.opt, 12.5, "left", 800);
+    tag(ctx, `${T.fThere} ${fmt(fAt, 3)}   ${T.bottom} ${fmt(fProdMin, 3)}`, rx, ry + 22, fAt > 8 ? C.up : C.opt, 12.5, "left", 800);
   });
   return (
     <Figure canvasRef={ref} props={props} h={420} hm={680}>
@@ -327,7 +327,7 @@ export function EscapeFig() {
       </div>
       <div className="ad-ctl ad-seg"><button type="button" className={pl.playing ? "on" : ""} onClick={pl.toggle}>{pl.playing ? T.pause : T.play}</button></div>
       {kick ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { pl.stop(); setSeed(seed + 1); }}>{T.reseed}</button></div> : null}
-      <div className="ad-ctl ad-seg"><button type="button" onClick={() => { pl.stop(); setP0([0.55, -0.55]); }}>{T.reset}</button></div>
+      <div className="ad-ctl ad-seg"><button type="button" onClick={() => { pl.stop(); setP0([1.1, -1.1]); }}>{T.reset}</button></div>
     </Figure>
   );
 }
@@ -340,7 +340,7 @@ const KS = Array.from({ length: 41 }, (_, i) => 10 ** (i / 10));   // 1 .. 10⁴
 export function DialFig() {
   const T = optFig.dial;
   const [th, setTh] = useState(0);
-  const [le, setLe] = useState(-2);   // log10 of the target
+  const [le, setLe] = useState(-1);   // log10 of the target
   const gdGap = useMemo(() => { const p = runGD(MON, START, 1 / MON.L, 10000); return KS.map((k) => Math.max(1e-16, gapOf(p[Math.round(k)]))); }, []);
   const glAct = useMemo(() => [1, 3, 10, 30, 100, 300, 1000, 3000].map((n) => [n, glActual(n, 4)] as [number, number]), []);
   const { ref, props } = useFig((ctx, w, h) => {
@@ -348,7 +348,7 @@ export function DialFig() {
     const wide = w >= 620;
     const eps = 10 ** le;
     const bound = th === 0 ? boundConvex : th === 1 ? boundStrong : boundGL;
-    const y0 = th === 1 ? 1e-12 : 1e-4, y1 = th === 2 ? 30 : 10;
+    const y0 = th === 1 ? 1e-12 : 1e-3, y1 = 1000;
     const G: Chart = wide
       ? { x: 60, y: 40, w: w * 0.55 - 76, h: h - 110, x0: 1, x1: 1e4, y0, y1, logX: true, logY: true }
       : { x: 52, y: 36, w: w - 70, h: 220, x0: 1, x1: 1e4, y0, y1, logX: true, logY: true };
@@ -388,7 +388,7 @@ export function DialFig() {
       </div>
       <label className="ad-ctl" style={{ flex: "1 1 200px" }}>
         <span>{T.epsCtl} <b>{p10(le)}</b></span>
-        <input type="range" min={-3} max={-1} step={1} value={le} onChange={(e) => setLe(Number(e.target.value))} />
+        <input type="range" min={-2} max={0} step={1} value={le} onChange={(e) => setLe(Number(e.target.value))} />
       </label>
     </Figure>
   );
@@ -398,13 +398,13 @@ export function DialFig() {
 /* 09b · The bottom we reach is the bottom of the training data         */
 /* ------------------------------------------------------------------ */
 
-const GAP_B: Bounds = [-0.28, 0.48, 0.27, 0.57];
+const GAP_B: Bounds = [-1.12, 1.92, 1.08, 2.28];
 export function GapFig() {
   const T = optFig.gap;
   const [n, setN] = useState(8);
   const [seed, setSeed] = useState(0);
   const hist = useRef<Record<number, V2[]>>({ 8: [], 32: [], 128: [] });
-  const fits = useMemo(() => { const S = sampleKittens(n, seed), F = makeFit(S.xs, S.ys); return { S, F, gd: runGD(F, START, 1 / F.L, 400) }; }, [n, seed]);
+  const fits = useMemo(() => { const S = sampleBowls(n, seed), F = makeFit(S.xs, S.ys); return { S, F, gd: runGD(F, START, 1 / F.L, 400) }; }, [n, seed]);
   const { ref, props } = useFig((ctx, w, h) => {
     if (w < 200) return;
     const wide = w >= 620;
@@ -412,12 +412,12 @@ export function GapFig() {
     const P = wide ? plane(50, 34, w * 0.6 - 64, h - 80, GAP_B) : plane(44, 30, w - 54, 200, GAP_B);
     ctx.save(); clipRect(ctx, P);
     ctx.fillStyle = "rgba(214,230,247,0.35)"; ctx.fillRect(P.X(P.b[0]), P.Y(P.b[3]), (P.X(P.b[1]) - P.X(P.b[0])), (P.Y(P.b[2]) - P.Y(P.b[3])));
-    ellipses(ctx, P, POP_FIT, Array.from({ length: 6 }, (_, k) => POP_FIT.fOpt + 0.0006 * 2 ** k), rgba(C.opt, 0.6), 1.4);
-    ellipses(ctx, P, F, Array.from({ length: 6 }, (_, k) => F.fOpt + 0.0006 * 2 ** k), "rgba(31,36,48,0.32)", 1);
+    ellipses(ctx, P, POP_FIT, Array.from({ length: 6 }, (_, k) => POP_FIT.fOpt + 0.0096 * 2 ** k), rgba(C.opt, 0.6), 1.4);
+    ellipses(ctx, P, F, Array.from({ length: 6 }, (_, k) => F.fOpt + 0.0096 * 2 ** k), "rgba(31,36,48,0.32)", 1);
     hist.current[n].forEach((q) => disc(ctx, P.X(q[0]), P.Y(q[1]), 2.6, rgba(C.step, 0.35), null));
     pathP(ctx, P, gd, rgba(C.step, 0.5), 1.2);
     ctx.restore();
-    mapFrame(ctx, P, T.bName, T.wName, 0.1, !wide);
+    mapFrame(ctx, P, T.bName, T.wName, 0.5, !wide);
     const px = P.X(POP_FIT.opt[0]), py = P.Y(POP_FIT.opt[1]), right = F.opt[0] >= POP_FIT.opt[0];
     bottom(ctx, px, py);
     tag(ctx, T.popBottom, px + (right ? -10 : 10), py + 14, C.opt, wide ? 12 : 11.5, right ? "right" : "left", 800);
@@ -428,11 +428,11 @@ export function GapFig() {
     const rx = wide ? w * 0.6 + 30 : 14;
     let ry = wide ? 48 : P.Y(P.b[2]) + 46;
     const line = (s: string, color: string, size = 12.5) => { ry = wrapTag(ctx, s, rx, ry, wide ? w * 0.4 - 46 : w - 28, color, size, 18, 700) + 6; };
-    line(`${T.kittens} ${n}${T.count}`, MUTED);
-    line(`${T.trainLoss} ${F.fOpt.toFixed(4)}`, C.step);
-    line(`${T.popLoss} ${fPop(F.opt).toFixed(4)}`, INK);
-    line(`${T.best} ${POP_FIT.fOpt.toFixed(4)}`, C.opt);
-    line(`${T.gap} ${(fPop(F.opt) - POP_FIT.fOpt).toFixed(4)}`, C.up, 13.5);
+    line(`${T.guests} ${n}${T.count}`, MUTED);
+    line(`${T.trainLoss} ${F.fOpt.toFixed(3)}`, C.step);
+    line(`${T.popLoss} ${fPop(F.opt).toFixed(3)}`, INK);
+    line(`${T.best} ${POP_FIT.fOpt.toFixed(3)}`, C.opt);
+    line(`${T.gap} ${(fPop(F.opt) - POP_FIT.fOpt).toFixed(3)}`, C.up, 13.5);
     ry += 6;
     line(T.note, MUTED, 12);
   });

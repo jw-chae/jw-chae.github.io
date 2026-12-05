@@ -1,24 +1,23 @@
 "use client";
 
-/** Probability 04-05 as an essay: Bayes as areas that get rescaled (the cat, then a factory you can tune),
- *  the mean as the balance point of the brightness histogram, and sample means you can draw again and again. */
+/** Probability 04-05 as an essay: Bayes as areas that get rescaled (the red bowls, then a crack checker you can tune),
+ *  the mean as the balance point of the waiting times, and sample means you can draw again and again. */
 
 import { useRef, useState } from "react";
 import { useInView } from "@/components/anomaly/lib";
 import { INK, MUTED, clamp, disc, ease, fmt, grip, lerp, rgba, seg, tag } from "./fig-kit";
 import { Figure } from "./fig-frame";
-import { gray, type Ctx } from "./kit";
+import type { Ctx } from "./kit";
 import { probFig } from "./prob-essay-copy";
 import {
-  ALL_X, CELLS, ESS_N, FACTORY_DEFAULT, MEAN_ALL, RATE_STEPS, RECALL_STEPS, SAMPLES_E, SD_ALL, TRACK_INDEX, TRACK_X,
-  catSquare, factory, sdMeasuredE, sdTheory, type Part,
+  BOWLS, ESS_N, FACTORY_DEFAULT, MEAN_W, OURS, RATE_STEPS, RECALL_STEPS, RED_TH, SAMPLES_E, SD_W, TH_LOOSE, WAITS,
+  bowlSquare, factory, sdMeasuredE, sdTheory,
 } from "./prob-math";
-import { AMBER, BLUE, RED, axisX, catCells, pc1, swatch, tick, toward, useProbFig } from "./prob-figkit";
-import { PART_COLOR } from "./prob-draw";
+import { AMBER, BLUE, CCOL, RED, axisX, pc1, swatch, table, tick, toward, useProbFig } from "./prob-figkit";
 
 const F = probFig;
 const SLATE = "#7a828f";
-const EAR_COL = "#c2566a";
+const OUR = BOWLS[OURS];
 
 /* ------------------------------------------------------------------ */
 /* 04 · Bayes as a square: prior across, likelihood up, then rescale     */
@@ -26,7 +25,7 @@ const EAR_COL = "#c2566a";
 
 type Sq = { prior: number; likA: number; likB: number };
 type Box = { x: number; y: number; w: number; h: number };
-type Look = { col: string; a: string; na: string; s: string; given: string; notGiven: string; post: string; postNot: string };
+type Look = { col: string; a: string; na: string; given: string; notGiven: string; post: string; postNot: string };
 
 function rect(ctx: Ctx, r: number[], fill: string) { ctx.fillStyle = fill; ctx.fillRect(r[0], r[1], Math.max(0, r[2]), Math.max(0, r[3])); }
 const mix = (a: number[], b: number[], e: number) => a.map((v, i) => lerp(v, b[i], e));
@@ -57,7 +56,7 @@ function bayesSquare(ctx: Ctx, R: Box, s: Sq, p: number, L: Look, wide: boolean)
     const by = R.y + R.h + 16;
     seg(ctx, R.x + wA / 2, R.y + R.h, R.x + wA / 2, by - 6, L.col, 1.4);
     tag(ctx, `${L.a} ${pc1(s.prior)}`, R.x, by + 2, L.col, 12.5, "left", 800);
-    tag(ctx, `${L.na} ${pc1(1 - s.prior)}`, R.x + wA + wB / 2 + (wide ? 0 : 20), by + 2, SLATE, 12.5, "center", 700);
+    tag(ctx, `${L.na} ${pc1(1 - s.prior)}`, R.x + wA + wB / 2 + (wide ? 0 : 24), by + 2, SLATE, 12.5, "center", 700);
     const ya = R.y + R.h * (1 - s.likA), yb = R.y + R.h * (1 - s.likB);
     seg(ctx, R.x - 8, ya, R.x, ya, L.col, 1.6);
     tag(ctx, pc1(s.likA), R.x - 12, ya, L.col, 13, "right", 800);
@@ -93,36 +92,36 @@ function bayesRead(ctx: Ctx, x: number, y: number, rows: [string, string, string
 
 function boxFor(w: number, h: number): { R: Box; rx: number; ry: number } {
   const wide = w >= 620;
-  if (wide) { const R = { x: 112, y: 38, w: Math.min(470, w * 0.62 - 112), h: h - 104 }; return { R, rx: R.x + R.w + 96, ry: 54 }; }
+  if (wide) { const R = { x: 120, y: 38, w: Math.min(440, w * 0.6 - 120), h: h - 104 }; return { R, rx: R.x + R.w + 112, ry: 54 }; }
   const R = { x: 52, y: 34, w: w - 52 - 52, h: 200 };
   return { R, rx: 16, ry: R.y + R.h + 52 };
 }
 
-export function BayesCatFig() {
+export function BayesBowlFig() {
   const T = F.bayes;
-  const [part, setPart] = useState<Part>("ear");
+  const [ti, setTi] = useState(0);
   const [flip, setFlip] = useState(false);
   const st = useRef({ p: 0, last: 0 });
   const { ref, props } = useProbFig((ctx, w, h, t, f) => {
     const S0 = st.current, dt = tick(S0, t);
     S0.p = f.reduce ? (flip ? 1 : 0) : toward(S0.p, flip ? 1 : 0, dt, 3);
-    const wide = w >= 620, sq = catSquare(part), L = T.cat[part === "ear" ? "ear" : "eye"], col = part === "eye" ? PART_COLOR.eye : EAR_COL;
+    const wide = w >= 620, sq = bowlSquare(ti ? TH_LOOSE : RED_TH), L = T.bowl, col = CCOL[0];
     const { R, rx, ry } = boxFor(w, h);
     bayesSquare(ctx, R, sq, S0.p, { ...L, col }, wide);
     bayesRead(ctx, rx, ry, [
-      [col, L.rowA, `${sq.aSig}${T.cells}`],
-      [rgba(SLATE, 0.62), L.rowB, `${sq.bSig}${T.cells}`],
+      [col, L.rowA, `${sq.aSig}${T.bowls}`],
+      [rgba(SLATE, 0.62), L.rowB, `${sq.bSig}${T.bowls}`],
     ], L.post, `= ${sq.aSig} ÷ (${sq.aSig} + ${sq.bSig})`, pc1(sq.aSig / (sq.aSig + sq.bSig)), col, wide);
   });
   return (
     <Figure canvasRef={ref} props={props} h={380} hm={420}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.find}>
         <span>{T.find}</span>
-        {(["ear", "eye"] as Part[]).map((p) => <button key={p} type="button" className={part === p ? "on" : ""} onClick={() => setPart(p)}>{F.parts[p === "ear" ? 4 : 5]}</button>)}
+        {T.ths.map((s, i) => <button key={s} type="button" className={ti === i ? "on" : ""} onClick={() => setTi(i)}>{s}</button>)}
       </div>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.view}>
         <button type="button" className={!flip ? "on" : ""} onClick={() => setFlip(false)}>{T.whole}</button>
-        <button type="button" className={flip ? "on" : ""} onClick={() => setFlip(true)}>{T.onlyDark}</button>
+        <button type="button" className={flip ? "on" : ""} onClick={() => setFlip(true)}>{T.onlyRed}</button>
       </div>
     </Figure>
   );
@@ -184,50 +183,51 @@ export function FactoryFig() {
 /* 05 · the mean as a balance point                                      */
 /* ------------------------------------------------------------------ */
 
-const B_LO = 0.1, B_HI = 1.0;
-/** Cells per bin, sorted dark to bright inside the bin; indices into CELLS. */
-function binCells(step: number) {
-  const n = Math.round((B_HI - B_LO) / step), out: number[][] = Array.from({ length: n }, () => []);
-  CELLS.forEach((k, i) => { const b = Math.floor((k.x - B_LO) / step + 1e-9); if (b >= 0 && b < n) out[b].push(i); });
-  out.forEach((l) => l.sort((a, b) => CELLS[a].x - CELLS[b].x));
+const B_LO = 0, B_HI = 15;
+/** Bowls per whole minute of waiting; indices into BOWLS, our bowl last so it sits on top of its pile. */
+const BINS: number[][] = (() => {
+  const out: number[][] = Array.from({ length: B_HI + 1 }, () => []);
+  BOWLS.forEach((b) => out[b.wait].push(b.i));
+  out.forEach((l) => l.sort((a, b) => (a === OURS ? 1 : b === OURS ? -1 : a - b)));
   return out;
-}
-const BINS_W = binCells(0.025), BINS_N = binCells(0.05);
+})();
+const PIVOT0 = 7.5;
 
 export function BalanceFig() {
   const T = F.balance;
-  const st = useRef({ f: 0.5, th: 0, last: 0 });
+  const st = useRef({ f: PIVOT0, th: 0, last: 0 });
   const [moved, setMoved] = useState(false);
   const { ref, props } = useProbFig((ctx, w, h, t, f) => {
     const S0 = st.current, dt = tick(S0, t), wide = w >= 620;
     const x0 = wide ? 44 : 18, x1 = w - (wide ? 44 : 18), X = (v: number) => x0 + ((v - B_LO) / (B_HI - B_LO)) * (x1 - x0), U = (px: number) => B_LO + ((px - x0) / (x1 - x0)) * (B_HI - B_LO);
-    const pull = MEAN_ALL - S0.f, level = Math.abs(pull) < 1e-9;
-    S0.th = f.reduce ? clamp(pull * 0.3, -0.05, 0.05) : toward(S0.th, clamp(pull * 0.3, -0.05, 0.05), dt, 3);
-    const beamY = h - (wide ? 84 : 86), px = X(S0.f), step = wide ? 0.025 : 0.05, bins = wide ? BINS_W : BINS_N;
-    const q = wide ? 4.6 : 4.2, binPx = X(B_LO + step) - X(B_LO), per = Math.max(1, Math.floor((binPx - 1) / q));
+    const pullV = MEAN_W - S0.f, level = Math.abs(pullV) < 1e-9;
+    S0.th = f.reduce ? clamp(pullV * 0.03, -0.06, 0.06) : toward(S0.th, clamp(pullV * 0.03, -0.06, 0.06), dt, 3);
+    const beamY = h - (wide ? 84 : 86), px = X(S0.f);
+    const binPx = X(1) - X(0), q = wide ? 12 : 6.5, per = Math.max(1, Math.floor((binPx * 0.82) / q));
     // the band of one standard deviation, once level
     if (level) {
-      const b0 = X(MEAN_ALL - SD_ALL), b1 = Math.min(x1, X(MEAN_ALL + SD_ALL));
+      const b0 = X(MEAN_W - SD_W), b1 = X(MEAN_W + SD_W);
       ctx.fillStyle = rgba(BLUE, 0.1); ctx.fillRect(b0, 60, b1 - b0, beamY - 60);
-      tag(ctx, `${T.band} (σ = ${fmt(SD_ALL, 3)})`, X(MEAN_ALL - SD_ALL) + 6, 72, BLUE, 12, "left", 700);
+      tag(ctx, `${T.band} (σ = ${fmt(SD_W, 2)}${T.unit})`, wide ? b1 + 6 : x0, wide ? 72 : 64, BLUE, 12, "left", 700);
     }
     ctx.save();
     ctx.translate(px, beamY);
     ctx.rotate(S0.th);
     ctx.fillStyle = "#3b4150"; ctx.fillRect(X(B_LO) - px - 6, -3, X(B_HI) - X(B_LO) + 12, 6);
-    for (let v = B_LO; v <= B_HI + 1e-9; v += 0.1) {
+    const lstep = wide ? 1 : 3;
+    for (let v = B_LO; v <= B_HI; v++) {
       const vx = X(v) - px;
       seg(ctx, vx, 3, vx, 8, "rgba(15,23,42,0.45)", 1);
-      if (Math.abs(vx) > 17) tag(ctx, v.toFixed(1), vx, 19, MUTED, 11.5, "center", 500);
+      if (v % lstep === 0 && Math.abs(vx) > 17) tag(ctx, `${v}`, vx, 19, MUTED, 11.5, "center", 500);
     }
-    const tvx = X(TRACK_X) - px;
-    tag(ctx, `${F.track} ${fmt(TRACK_X, 2)}`, tvx, 36, AMBER, 11.5, "center", 700);
-    bins.forEach((list, b) => {
-      const bx = X(B_LO + b * step) - px + 1;
-      list.forEach((ci, j) => {
+    const tvx = X(OUR.wait) - px, tRows = Math.ceil(BINS[OUR.wait].length / per);
+    if (wide) tag(ctx, `${F.ours} ${OUR.wait}${T.unit}`, tvx, -4 - tRows * q - 14, AMBER, 11.5, "center", 700);
+    BINS.forEach((list, m) => {
+      const bx = X(m) - px - (Math.min(per, list.length) * q) / 2;
+      list.forEach((bi, j) => {
         const cx = bx + (j % per) * q, cy = -4 - (Math.floor(j / per) + 1) * q;
-        ctx.fillStyle = ci === TRACK_INDEX ? AMBER : gray(CELLS[ci].x);
-        ctx.fillRect(cx, cy, q - 0.6, q - 0.6);
+        ctx.fillStyle = bi === OURS ? AMBER : "#7d6e5c";
+        ctx.fillRect(cx, cy, q - 0.8, q - 0.8);
       });
     });
     ctx.restore();
@@ -239,28 +239,28 @@ export function BalanceFig() {
     grip(ctx, px, beamY + 30, AMBER, t, f.fresh && !f.reduce);
     if (f.fresh) tag(ctx, T.hint, px + 24, beamY + 30, AMBER, 12, "left", 700);
     f.add({ id: "f", x: px, y: beamY + 30, r: 26, move: (mx) => {
-      let v = clamp(Math.round(U(mx) * 1000) / 1000, 0.2, 0.98);
-      if (Math.abs(v - MEAN_ALL) < 0.007) v = MEAN_ALL;
+      let v = clamp(Math.round(U(mx) * 100) / 100, 0.5, 14.5);
+      if (Math.abs(v - MEAN_W) < 0.12) v = MEAN_W;
       S0.f = v; if (!moved) setMoved(true);
     } });
     // readouts
-    tag(ctx, `${T.pivot} ${fmt(S0.f, 3)}`, x0, 22, INK, wide ? 15 : 13.5, "left", 800);
-    const pullTxt = `${T.pull} ${pull >= 0 ? "+" : "−"}${fmt(Math.abs(pull), 3)}`;
-    tag(ctx, level ? T.level : pull > 0 ? T.right : T.left, x1, 22, level ? AMBER : MUTED, wide ? 15 : 13, "right", 800);
-    tag(ctx, pullTxt, wide ? x0 + 170 : x0, wide ? 22 : 42, MUTED, 12.5, "left", 600);
+    tag(ctx, `${T.pivot} ${fmt(S0.f, 2)}${T.unit}`, x0, 22, INK, wide ? 15 : 13.5, "left", 800);
+    const pullTxt = `${T.pull} ${pullV >= 0 ? "+" : "−"}${fmt(Math.abs(pullV), 2)}`;
+    tag(ctx, level ? T.level : pullV > 0 ? T.right : T.left, x1, 22, level ? AMBER : MUTED, wide ? 15 : 13, "right", 800);
+    tag(ctx, pullTxt, wide ? x0 + 190 : x0, wide ? 22 : 42, MUTED, 12.5, "left", 600);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={320} hm={330}>
-      {moved ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { st.current.f = 0.5; setMoved(false); }}>{T.reset}</button></div> : null}
+    <Figure canvasRef={ref} props={props} h={300} hm={270}>
+      {moved ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { st.current.f = PIVOT0; setMoved(false); }}>{T.reset}</button></div> : null}
     </Figure>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 05 · draw n cells, average, repeat                                    */
+/* 05 · draw n bowls, average their waits, repeat                        */
 /* ------------------------------------------------------------------ */
 
-const REP = 200, S_LO = 0.3, S_HI = 1.0;
+const REP = 200, S_LO = 1, S_HI = 10;
 
 export function SampleFig() {
   const T = F.sample;
@@ -276,19 +276,19 @@ export function SampleFig() {
     if (running && S0.k >= REP && run !== false) setRun(false);
     const K = Math.floor(S0.k), data = SAMPLES_E[n], picks = K > 0 ? data.picks[K - 1] : [];
     const picked = new Set(picks);
-    // the cat with this round's cells
+    // the table with this round's bowls
     const S = wide ? Math.min(h - 70, 210) : 118, gx = 16, gy = wide ? 44 : 12;
-    catCells(ctx, null, gx, gy, S, { tint: false, alpha: (i) => (picked.has(i) ? 1 : 0.5), edge: (i) => (picked.has(i) ? AMBER : null), fill: (i) => (picked.has(i) ? rgba(AMBER, 0.35) : null) });
+    table(ctx, gx, gy, S, { alpha: (i) => (picked.has(i) ? 1 : 0.4), edge: (i) => (picked.has(i) ? AMBER : null), fill: (i) => (picked.has(i) ? rgba(AMBER, 0.3) : null) });
     if (wide) tag(ctx, T.round, gx, gy - 16, MUTED, 12, "left", 600);
     // the pile of means
     const x0 = wide ? gx + S + 44 : 16, x1 = w - 16, base = h - (wide ? 52 : 46);
     const X = (v: number) => x0 + ((v - S_LO) / (S_HI - S_LO)) * (x1 - x0);
-    const sdT = sdTheory(n);
-    ctx.fillStyle = rgba(BLUE, 0.1); ctx.fillRect(X(MEAN_ALL - sdT), wide ? 40 : 150, X(MEAN_ALL + sdT) - X(MEAN_ALL - sdT), base - (wide ? 40 : 150));
-    seg(ctx, X(MEAN_ALL), wide ? 34 : 146, X(MEAN_ALL), base, "rgba(31,36,48,0.5)", 1.4, [4, 4]);
-    tag(ctx, `${T.mean} ${fmt(MEAN_ALL, 3)}`, X(MEAN_ALL) - 6, wide ? 52 : 154, INK, 12, "right", 700);
-    ALL_X.forEach((x) => { if (x >= S_LO) seg(ctx, X(x), base - 5, X(x), base, "rgba(31,36,48,0.18)", 1); });
-    axisX(ctx, x0, x1, base, S_LO, S_HI, 0.1, 1);
+    const sdT = sdTheory(n), bandTop = wide ? 40 : 150;
+    ctx.fillStyle = rgba(BLUE, 0.1); ctx.fillRect(X(MEAN_W - sdT), bandTop, X(MEAN_W + sdT) - X(MEAN_W - sdT), base - bandTop);
+    seg(ctx, X(MEAN_W), bandTop - 6, X(MEAN_W), base, "rgba(31,36,48,0.5)", 1.4, [4, 4]);
+    tag(ctx, `${T.mean} ${fmt(MEAN_W, 1)}${T.unit}`, X(MEAN_W) - 6, bandTop + 12, INK, 12, "right", 700);
+    WAITS.forEach((x) => { if (x >= S_LO && x <= S_HI) seg(ctx, X(x), base - 5, X(x), base, "rgba(31,36,48,0.18)", 1); });
+    axisX(ctx, x0, x1, base, S_LO, S_HI, 1, 0);
     const r = wide ? 3.2 : 2.3, bw = (2 * r + 0.8) / (X(1) - X(0)), stack = new Map<number, number>();
     for (let i = 0; i < K; i++) {
       const m = data.means[i], b = Math.round(m / bw), hgt = stack.get(b) ?? 0;
@@ -299,8 +299,8 @@ export function SampleFig() {
     const rx = wide ? x0 : gx + S + 16, ry = wide ? 22 : 24;
     tag(ctx, `n = ${n}`, rx, ry, INK, wide ? 18 : 16, "left", 800);
     tag(ctx, `${T.reps} ${K}/${REP}`, rx + (wide ? 84 : 0), wide ? ry : ry + 24, MUTED, 12.5, "left", 600);
-    tag(ctx, `${T.measured} ${K > 1 ? fmt(sdMeasuredE(n, K), 3) : "−"}`, wide ? rx + 210 : rx, wide ? ry : ry + 48, BLUE, wide ? 14 : 13, "left", 800);
-    tag(ctx, `σ/√n = ${fmt(sdT, 3)}`, wide ? rx + 340 : rx, wide ? ry : ry + 70, MUTED, wide ? 13 : 12.5, "left", 700);
+    tag(ctx, `${T.measured} ${K > 1 ? fmt(sdMeasuredE(n, K), 2) : "−"}${T.unit}`, wide ? rx + 210 : rx, wide ? ry : ry + 48, BLUE, wide ? 14 : 13, "left", 800);
+    tag(ctx, `σ/√n = ${fmt(sdT, 2)}${T.unit}`, wide ? rx + 360 : rx, wide ? ry : ry + 70, MUTED, wide ? 13 : 12.5, "left", 700);
   });
   return (
     <Figure canvasRef={ref} props={props} h={330} hm={380} wrapRef={wrapRef}>
@@ -314,4 +314,3 @@ export function SampleFig() {
     </Figure>
   );
 }
-

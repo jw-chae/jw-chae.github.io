@@ -1,31 +1,31 @@
 "use client";
 
-/** Attention 01 and 02 as essays: the score table growing with the cat, the tables a forward pass keeps, softmax one tile at a time. */
+/** Attention 01 and 02 as essays: the score table growing with the 국밥 photo, the tables a forward pass keeps, softmax one tile at a time. */
 
 import { useRef, useState } from "react";
 import { COL, INK, MUTED, clamp, disc, ease, fmt, grip, lerp, paper, plane, rgba, seg, shareBar, tag, text, useFig, type Bounds } from "./fig-kit";
 import { Figure } from "./fig-frame";
 import { attnFig } from "./attn-essay-labels";
 import {
-  CROP_OUT, CROP_S, EYE_PX, GPU, KIND, PATCH, ROWS_DOWN, ROWS_UP, SIDES, VITB, VITB_PARAMS, X, cellAt, headTable, layerTables, quadShare,
+  CROP_OUT, CROP_S, GPU, KIND, KK_CELL, KK_PX, PATCH, PHOTO_SIDE, ROWS_DOWN, ROWS_UP, SIDES, VITB, VITB_PARAMS, X, cellAt, headTable, layerTables, quadShare,
   streamRows, tokensAt,
 } from "./attn-math";
-import { KIND_DOT, bytes, drawCat, drawCrop, useCatImage } from "./attn-draw";
+import { KIND_DOT, bytes, drawCrop, drawPhoto, usePhoto } from "./attn-draw";
 import { Seg, box, comma, useStamp } from "./attn-fig-util";
 
 const TABLE = COL.b;
 const N_MAX = tokensAt(SIDES[SIDES.length - 1]);
 
 /* ------------------------------------------------------------------ */
-/* 01a · The cat gets bigger, the score table swells                    */
+/* 01a · The photo gets bigger, the score table swells                  */
 /* ------------------------------------------------------------------ */
 
 export function TableFig() {
   const T = attnFig.table;
   const [si, setSi] = useState(4);
-  const sel = useRef({ x: EYE_PX.x, y: EYE_PX.y });
+  const sel = useRef({ x: KK_PX.x, y: KK_PX.y });
   const zoom = useRef({ from: SIDES[3], to: SIDES[4], t0: -10 });
-  const img = useCatImage();
+  const img = usePhoto();
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     if (w < 100) return;
     const wide = w >= 620, side = SIDES[si], N = tokensAt(side), g = side / PATCH;
@@ -34,9 +34,9 @@ export function TableFig() {
     const e = f.reduce ? 1 : ease((t - Z.t0) / 0.9), N0 = tokensAt(Z.from), grew = Z.from < Z.to;
     const S = wide ? 286 : Math.floor((w - 48) / 2), cx = 16, cy = wide ? 44 : 40, tx = cx + S + (wide ? 56 : 16), ty = cy, D = S;
 
-    // the cat cut into 16-pixel patches
+    // the photo cut into 16-pixel patches
     tag(ctx, `${side}px · ${g} × ${g} ${T.patches}`, cx, cy - 16, INK, 13, "left", 800);
-    drawCat(ctx, img.current, cx, cy, S);
+    drawPhoto(ctx, img.current, cx, cy, S);
     const c = S / g;
     if (c >= 4) {
       ctx.save(); ctx.strokeStyle = `rgba(20,24,33,${c > 12 ? 0.32 : 0.16})`; ctx.lineWidth = 1; ctx.beginPath();
@@ -44,14 +44,14 @@ export function TableFig() {
       ctx.stroke(); ctx.restore();
     }
     box(ctx, cx, cy, S, S, 0, null, "rgba(15,23,42,0.25)", 1);
-    const [pr, pc] = cellAt(sel.current, g), isEye = (() => { const [er, ec] = cellAt(EYE_PX, g); return er === pr && ec === pc; })();
+    const [pr, pc] = cellAt(sel.current, g), isKk = (() => { const [kr, kc] = cellAt(KK_PX, g); return kr === pr && kc === pc; })();
     const px = cx + pc * c, py = cy + pr * c, pcx = px + c / 2, pcy = py + c / 2;
     ctx.save(); ctx.fillStyle = rgba(COL.q, 0.6); ctx.fillRect(px, py, Math.max(c, 2), Math.max(c, 2)); ctx.strokeStyle = COL.q; ctx.lineWidth = 2; ctx.strokeRect(px, py, c, c); ctx.restore();
     grip(ctx, pcx, pcy, COL.q, t, f.fresh && !f.reduce);
-    if (isEye) tag(ctx, T.eye, pcx + 16, pcy - 14, COL.q, 13, "left", 800);
+    if (isKk) tag(ctx, T.kk, pcx + 16, pcy - 14, COL.q, 13, "left", 800);
     if (f.fresh) tag(ctx, T.hint, wide ? pcx + 18 : cx + 6, wide ? pcy + 22 : cy + S - 12, COL.q, 12, "left", 600);
-    f.add({ id: "cat", x: cx + S / 2, y: cy + S / 2, w: S, hh: S, move: (mx, my) => {
-      sel.current = { x: clamp(((mx - cx) / S) * 512, 0, 511.9), y: clamp(((my - cy) / S) * 512, 0, 511.9) };
+    f.add({ id: "photo", x: cx + S / 2, y: cy + S / 2, w: S, hh: S, move: (mx, my) => {
+      sel.current = { x: clamp(((mx - cx) / S) * PHOTO_SIDE, 0, PHOTO_SIDE - 0.1), y: clamp(((my - cy) / S) * PHOTO_SIDE, 0, PHOTO_SIDE - 0.1) };
     } });
 
     // the score table, with a camera that zooms out as it grows
@@ -200,13 +200,13 @@ export function MemoryFig() {
 /* 02 · Softmax one tile at a time: running max, running sum            */
 /* ------------------------------------------------------------------ */
 
-const OUT_B: Bounds = [-2.9, 1.25, -2.0, 1.4];
+const OUT_B: Bounds = [-2.1, 1.75, -1.05, 3.05];
 
 export function StreamFig() {
   const T = attnFig.stream;
   const [n, setN] = useState(1);
   const [up, setUp] = useState(false);
-  const img = useCatImage();
+  const img = usePhoto();
   const anim = useRef({ key: "1false", lastN: 1, lastUp: false, grow: false, t0: -10, from: null as number[] | null, shown: null as number[] | null });
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     if (w < 100) return;
@@ -250,8 +250,9 @@ export function StreamFig() {
     }
     for (let k = 1; k < 4; k++) seg(ctx, cx, cy + k * cs, cx + S, cy + k * cs, "rgba(255,255,255,0.9)", 2);
     if (n > 0) { const r = order[n - 1]; ctx.save(); ctx.strokeStyle = COL.q; ctx.lineWidth = 2.5; ctx.strokeRect(cx + 1, cy + r * cs + 1, S - 2, cs - 2); ctx.restore(); }
-    ctx.save(); ctx.strokeStyle = COL.q; ctx.lineWidth = 2; ctx.setLineDash([3, 2]); ctx.strokeRect(cx + 3 * cs + 3, cy + cs + 3, cs - 6, cs - 6); ctx.restore();
-    tag(ctx, T.names.eye, cx + 3 * cs + cs / 2, cy + cs + 13, COL.q, 11.5, "center", 800);
+    const kc = KK_CELL % 4, kr = Math.floor(KK_CELL / 4);
+    ctx.save(); ctx.strokeStyle = COL.q; ctx.lineWidth = 2; ctx.setLineDash([3, 2]); ctx.strokeRect(cx + kc * cs + 3, cy + kr * cs + 3, cs - 6, cs - 6); ctx.restore();
+    tag(ctx, T.names.kkak, cx + kc * cs + cs / 2, cy + kr * cs + 13, COL.q, 11.5, "center", 800);
     if (wide) order.forEach((r, i) => tag(ctx, `${T.tile} ${i + 1}`, cx + S + 6, cy + r * cs + cs / 2, i < n ? INK : MUTED, 11, "left", 700));
 
     // bars, in arrival order, grouped by tile
@@ -278,14 +279,14 @@ export function StreamFig() {
     let lx = bx0;
     arrival.forEach((j, p) => { if (p < 4 * n) { const ww = (hgt[p] / LMAX) * lw; ctx.save(); ctx.fillStyle = KIND_DOT[KIND[j]]; ctx.fillRect(lx, ly + 10, Math.max(0, ww - 0.5), 12); ctx.restore(); lx += ww; } });
 
-    // the output in the plane of V: where the eye's read lands
+    // the output in the plane of V: where the 깍두기's read lands
     ctx.save();
     ctx.beginPath(); ctx.rect(P.X(OUT_B[0]), P.Y(OUT_B[3]), (OUT_B[1] - OUT_B[0]) * P.k, (OUT_B[3] - OUT_B[2]) * P.k); ctx.clip();
     paper(ctx, P, 1);
     X.forEach((x, j) => { const isRead = arrival.indexOf(j) < 4 * n; disc(ctx, P.X(x[0]), P.Y(x[1]), 4.5, isRead ? KIND_DOT[KIND[j]] : rgba("#7a828f", 0.22)); });
     ctx.restore();
     text(ctx, T.lum, P.X(OUT_B[1]) - 2, P.Y(0) + 11, MUTED, 11, "right", 600);
-    text(ctx, T.blue, P.X(0) + 5, P.Y(OUT_B[3]) + 9, MUTED, 11, "left", 600);
+    text(ctx, T.red, P.X(0) + 5, P.Y(OUT_B[3]) + 9, MUTED, 11, "left", 600);
     ctx.save(); ctx.strokeStyle = COL.win; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(P.X(CROP_OUT[0]), P.Y(CROP_OUT[1]), 11, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     const trail = steps.slice(0, n).map((s) => s.out);
     for (let i = 1; i < trail.length; i++) seg(ctx, P.X(trail[i - 1][0]), P.Y(trail[i - 1][1]), P.X(trail[i][0]), P.Y(trail[i][1]), rgba(COL.q, 0.35), 1.5, [3, 3]);

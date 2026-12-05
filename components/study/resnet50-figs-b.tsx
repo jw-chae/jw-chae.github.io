@@ -27,7 +27,7 @@ function Seg({ label, options, value, set }: { label: string; options: string[];
 }
 
 /* ------------------------------------------------------------------ */
-/* 04 · a 3×3 kernel slid over the cat                                  */
+/* 04 · a 3×3 kernel slid over the meal photo                           */
 /* ------------------------------------------------------------------ */
 
 const KERNEL = [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]];

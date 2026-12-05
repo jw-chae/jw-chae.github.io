@@ -354,13 +354,13 @@ export const laFig = {
     reluWait: "ReLU가 음수를 0으로 누른다", between: "두 layer 사이", none: "없음", progress: "진행", play: "재생",
   },
   abs: {
-    mode: "출력", modes: ["행렬 하나: a·Cr", "ReLU(Cr)", "ReLU(Cr) + ReLU(−Cr)"], target: "목표 |Cr|", xAxis: "Cr", yAxis: "출력",
-    cyan: "청록 쪽", red: "빨간 쪽", hint: "끝을 끌어 기울여 보자", eye: "깍두기 칸", ear: "대파", out: "출력",
+    mode: "출력", modes: ["행렬 하나: a·d", "ReLU(d)", "ReLU(d) + ReLU(−d)"], target: "목표 |d|", xAxis: "d", yAxis: "출력",
+    cyan: "어두운 쪽", red: "밝은 쪽", hint: "끝을 끌어 기울여 보자", eye: "파", ear: "밥", out: "출력",
     map: "1,024칸을 출력으로 칠한 그림", legend: "파랑 +, 빨강 −", slope: "기울기 a",
     verdict: [
-      ["회색에서 반대로 간 두 칸이", "언제나 반대 부호를 받는다"],
-      ["빨간 쪽만 켜지고", "청록 쪽은 전부 0이 된다"],
-      ["빨간 쪽도 청록 쪽도", "회색에서 먼 만큼 켜진다"],
+      ["평균에서 반대로 간 두 칸이", "언제나 반대 부호를 받는다"],
+      ["밝은 쪽만 켜지고", "어두운 쪽은 전부 0이 된다"],
+      ["밝은 쪽도 어두운 쪽도", "평균에서 먼 만큼 켜진다"],
     ],
   },
   color: {
@@ -369,7 +369,7 @@ export const laFig = {
   },
   collapse: {
     ch: CH, black: "검정", white: "흰색", turn: "정육면체를 끌면 돈다", rank: "rank", nullDim: "null space 차원", eye: "깍두기 칸 출력",
-    twinY: "비교 칸 출력", twinCc: "0.3씩 어두운 깍두기", sum: "넷째 출력 = 첫째 + 둘째", none: "못 보는 방향이 없다",
+    twinY: "뚝배기 테두리 출력", twinCc: "0.1씩 어두운 깍두기", sum: "넷째 출력 = 첫째 + 둘째", none: "못 보는 방향이 없다",
     picture: "layer의 출력만으로 다시 그린 그림", layerNames: ["밝기 행", "Cb, Cr", "세 행", "네 행"], layer: "layer", apply: "누르기",
   },
   flat: {

@@ -1,7 +1,7 @@
-/** Arithmetic behind the attention-cost study scenes. The running scene is the owner's Siamese cat: the whole drawing cut into 16-pixel
- *  patches at growing resolution (64 to 2048 px), four measured patch tokens for hand calculation, the 16 × 16 cat for windows and sparse
- *  patterns, and the 4 × 4 crop of the tokens chapter for low rank. Every number the chapter quotes is computed here.
- *  Import-free so node can run it. */
+/** Arithmetic behind the attention-cost study scenes. The running scene is the 국밥 table photo (public/study/gukbap-table.webp, 256 px):
+ *  the whole photo cut into 16-pixel patches at growing resolution (64 to 2048 px), one 깍두기 patch whose score row the chapter follows,
+ *  the 16 × 16 photo for windows and sparse patterns, and a 4 × 4 crop of patches around the 깍두기 for hand calculation.
+ *  Every number the chapter quotes is computed here. Import-free so node can run it. */
 
 export const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
 export const dist = (a: number[], b: number[]) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0));
@@ -12,9 +12,9 @@ export function softmax(z: number[]): number[] {
 const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
 const mix = (w: number[], vs: number[][]) => vs[0].map((_, d) => w.reduce((s, wi, i) => s + wi * vs[i][d], 0));
 
-/* ---- 01 · the cat at growing resolution, ViT-B sizes, bytes of the score table ---- */
+/* ---- 01 · the photo at growing resolution, ViT-B sizes, bytes of the score table ---- */
 
-/** Patch side in pixels. The cat drawing (public/study/cat-square.png) is resized to the side length and cut into 16 px patches. */
+/** Patch side in pixels. The 국밥 photo is resized to the side length and cut into 16 px patches. */
 export const PATCH = 16;
 export const SIDES = [64, 128, 256, 512, 1024, 2048];
 /** Patch tokens only; a [CLS] token is left out throughout. */
@@ -39,40 +39,46 @@ export const BATCH = 32;
 /** Binary units: 1 KB = 2¹⁰ bytes, 1 MB = 2²⁰, 1 GB = 2³⁰. */
 export const KB = 1024, MB = 1024 ** 2, GB = 1024 ** 3;
 
-/** The eye on the viewer's left in cat-square.png (512 px) and the tip of the tail, as pixel positions; the cell holding each at a grid of g × g. */
-export const EYE_PX = { x: 296.5, y: 131.5 };
-export const TAIL_PX = { x: 144, y: 464 };
-export const cellAt = (p: { x: number; y: number }, g: number): [number, number] => [Math.floor((p.y / 512) * g), Math.floor((p.x / 512) * g)];
-/** Chebyshev distance in cells between the eye and the tail tip at a grid of g × g. */
-export const eyeTailGap = (g: number) => { const a = cellAt(EYE_PX, g), b = cellAt(TAIL_PX, g); return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])); };
+/** The photo's side in pixels; positions below are in this frame. */
+export const PHOTO_SIDE = 256;
+/** The 깍두기 patch the chapter follows (the centre of patch row 4, column 9 at 16 × 16) and the end of the spoon handle, measured on the
+ *  256 px photo (the handle's last grey pixels sit at x 234..237, y 220..221); the cell holding each at a grid of g × g. */
+export const KK_PX = { x: 152, y: 72 };
+export const TIP_PX = { x: 235.5, y: 220.5 };
+export const cellAt = (p: { x: number; y: number }, g: number): [number, number] => [Math.floor((p.y / PHOTO_SIDE) * g), Math.floor((p.x / PHOTO_SIDE) * g)];
+/** Chebyshev distance in cells between the 깍두기 patch and the spoon tip at a grid of g × g. */
+export const kkTipGap = (g: number) => { const a = cellAt(KK_PX, g), b = cellAt(TIP_PX, g); return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])); };
 
-/* ---- the four tokens: measured from the drawing, copied from tok-math.ts ---- */
+/* ---- the 4 × 4 crop around the 깍두기: measured from meal-grids.json ---- */
 
-/** Copied from tok-math.ts (the tokens chapter): the 4 × 4 crop x 158..318, y 79..239 of cat-square.png in 40 px cells, each cell's mean
- *  brightness 0.299 R + 0.587 G + 0.114 B and blueness B − R, measured from the drawing. */
-export const LUM = [0.94, 0.85, 0.48, 0.51, 0.95, 0.95, 0.67, 0.31, 0.95, 0.95, 0.9, 0.74, 0.94, 0.89, 0.85, 0.88];
-export const BLUE = [-0.1, -0.13, -0.27, -0.27, -0.1, -0.1, -0.21, -0.09, -0.1, -0.1, -0.14, -0.31, -0.11, -0.2, -0.29, -0.26];
-export const CROP = { x: 158, y: 79, size: 160 };
-export type Kind = "bg" | "brown" | "cream" | "eye";
-export const KIND: Kind[] = ["bg", "bg", "brown", "brown", "bg", "bg", "brown", "eye", "bg", "bg", "bg", "cream", "bg", "cream", "cream", "cream"];
+/** Patches at rows 3..6, columns 6..9 of the 16 × 16 grid (x 96..160, y 48..112 of the 256 px photo): the 뚝배기's right shoulder, the
+ *  식탁 between, and the left edge of the 깍두기 접시. Each patch's mean colour is the average of its four rgb32 cells in meal-grids.json;
+ *  brightness is 0.299 R + 0.587 G + 0.114 B and redness R − B, rounded to two decimals. Kinds are meal-parts.json's parts16 labels. */
+export const LUM = [0.9, 0.91, 0.88, 0.62, 0.32, 0.7, 0.85, 0.51, 0.59, 0.36, 0.68, 0.67, 0.68, 0.65, 0.31, 0.68];
+export const RED = [0.04, 0.04, 0.05, 0.41, 0.05, 0.03, 0.05, 0.54, 0.15, 0.08, 0.05, 0.3, 0.19, 0.17, 0.04, 0.06];
+export const CROP = { x: 96, y: 48, size: 64 };
+export type Kind = "table" | "bowl" | "soup" | "plate" | "kkak";
+export const KIND: Kind[] = ["table", "table", "table", "kkak", "bowl", "table", "table", "kkak", "soup", "bowl", "table", "plate", "soup", "soup", "bowl", "table"];
 const avg = (a: number[]) => sum(a) / a.length;
 const sd = (a: number[]) => { const m = avg(a); return Math.sqrt(avg(a.map((v) => (v - m) ** 2))); };
-const NORM = { lum: [avg(LUM), sd(LUM)], blue: [avg(BLUE), sd(BLUE)] };
-/** The same scaling as the tokens chapter: subtract the mean of the 16 cells, divide by their standard deviation. */
-export const X: number[][] = LUM.map((l, i) => [(l - NORM.lum[0]) / NORM.lum[1], (BLUE[i] - NORM.blue[0]) / NORM.blue[1]]);
-export const EYE_CELL = 7;
+const NORM = { lum: [avg(LUM), sd(LUM)], red: [avg(RED), sd(RED)] };
+/** Each feature scaled over the 16 patches: subtract their mean, divide by their standard deviation. */
+export const X: number[][] = LUM.map((l, i) => [(l - NORM.lum[0]) / NORM.lum[1], (RED[i] - NORM.red[0]) / NORM.red[1]]);
+/** The 깍두기 patch inside the crop (row 1, column 3), and the 깍두기 edge above it (row 0, column 3). */
+export const KK_CELL = 7;
+export const EDGE_CELL = 3;
 
-/** The four tokens of the hand calculation, in the order they stream past: background, cream fur, the brown ear, the eye. */
-export const FOUR = [4, 14, 2, 7];
+/** Four tokens for a hand calculation: 식탁, 국물, the 깍두기 edge, the 깍두기. */
+export const FOUR = [5, 13, 3, 7];
 export const FOUR_KIND: Kind[] = FOUR.map((i) => KIND[i]);
 export const FOUR_X = FOUR.map((i) => X[i]);
 /** Vector length of the toy tokens. */
 export const D_TOY = 2;
-/** The eye's query: hand-set to [−√2, 0], so that after dividing by √d the score of a key is minus its brightness number:
- *  darker patches score higher. K and V are the token vectors themselves. */
-export const Q_EYE = [-Math.SQRT2, 0];
+/** The 깍두기's query: hand-set to [0, √2], so that after dividing by √d the score of a key is its redness number:
+ *  redder patches score higher. K and V are the token vectors themselves. */
+export const Q_KK = [0, Math.SQRT2];
 export const score = (q: number[], k: number[]) => dot(q, k) / Math.sqrt(D_TOY);
-export const FOUR_S = FOUR_X.map((k) => score(Q_EYE, k));
+export const FOUR_S = FOUR_X.map((k) => score(Q_KK, k));
 export const FOUR_W = softmax(FOUR_S);
 export const FOUR_OUT = mix(FOUR_W, FOUR_X);
 
@@ -127,11 +133,11 @@ export const keptFlash = (N: number) => 2 * N * 4;
 export const tripRatio = (Br: number, d = DH) => (2 * Br) / d;
 export const BLOCKS = [64, 128, 256];
 
-/* ---- 04 · windows on the 16 × 16 cat (the sparse patterns are kept for the comparison in 07 and the doubts; no figure draws them) ---- */
+/* ---- 04 · windows on the 16 × 16 photo (the sparse patterns are kept for the comparison in 07 and the doubts; no figure draws them) ---- */
 
 export const G = 16;
-export const EYE16 = cellAt(EYE_PX, G);
-export const TAIL16 = cellAt(TAIL_PX, G);
+export const KK16 = cellAt(KK_PX, G);
+export const TIP16 = cellAt(TIP_PX, G);
 export type Pattern = "full" | "swin" | "swinShift" | "slide2" | "slide1" | "random" | "global" | "strided" | "bigbird";
 /** The extra global token, index G·G. */
 export const GLOBAL = G * G;
@@ -181,41 +187,41 @@ export function keysOf(p: Pattern, q: number, layer = 1): number[] {
   if (hasGlobal(p)) out.push(GLOBAL);
   return out;
 }
-/** Which tokens hold information that started at the eye after `layers` layers: a token is reached once any key it reads was reached. */
+/** Which tokens hold information that started at the 깍두기 after `layers` layers: a token is reached once any key it reads was reached. */
 export function reach(p: Pattern, layers: number): boolean[] {
   const n = G * G + 1;
-  let got = Array.from({ length: n }, (_, i) => i === EYE16[0] * G + EYE16[1]);
+  let got = Array.from({ length: n }, (_, i) => i === KK16[0] * G + KK16[1]);
   for (let l = 1; l <= layers; l++) {
     const prev = got;
     got = prev.map((v, q) => v || ((q < G * G || hasGlobal(p)) && keysOf(p, q, l).some((k) => prev[k])));
   }
   return got;
 }
-/** The first layer after which the tail tip holds something from the eye; null if it never does within `max` layers. */
+/** The first layer after which the spoon tip holds something from the 깍두기; null if it never does within `max` layers. */
 export function layersToTail(p: Pattern, max = 40): number | null {
-  for (let l = 1; l <= max; l++) if (reach(p, l)[TAIL16[0] * G + TAIL16[1]]) return l;
+  for (let l = 1; l <= max; l++) if (reach(p, l)[TIP16[0] * G + TIP16[1]]) return l;
   return null;
 }
 /** Query-key pairs scored in one layer (the global token's own row included when there is one). */
 export const pairsPerLayer = (p: Pattern) => Array.from({ length: G * G + (hasGlobal(p) ? 1 : 0) }, (_, q) => keysOf(p, q, 1).length).reduce((a, b) => a + b, 0);
-/** How many keys the eye reads in one layer. */
-export const eyeKeys = (p: Pattern, layer = 1) => keysOf(p, EYE16[0] * G + EYE16[1], layer).length;
-/** A sliding window of radius r needs ⌈gap / r⌉ layers to carry the eye to the tail at a grid of g × g. */
-export const slideLayers = (g: number, r: number) => Math.ceil(eyeTailGap(g) / r);
+/** How many keys the 깍두기 patch reads in one layer. */
+export const kkKeys = (p: Pattern, layer = 1) => keysOf(p, KK16[0] * G + KK16[1], layer).length;
+/** A sliding window of radius r needs ⌈gap / r⌉ layers to carry the 깍두기 to the spoon tip at a grid of g × g. */
+export const slideLayers = (g: number, r: number) => Math.ceil(kkTipGap(g) / r);
 
-/* ---- Linformer on the 4 × 4 crop: the eye's row over k pooled keys (summarised in a few sentences in 05; no figure) ---- */
+/* ---- Linformer on the 4 × 4 crop: the 깍두기's row over k pooled keys ---- */
 
-/** The eye's scores against all 16 crop tokens, its shares and what it reads. */
-export const CROP_S = X.map((k) => score(Q_EYE, k));
+/** The 깍두기's scores against all 16 crop tokens, its shares and what it reads. */
+export const CROP_S = X.map((k) => score(Q_KK, k));
 export const CROP_W = softmax(CROP_S);
 export const CROP_OUT = mix(CROP_W, X);
 /** Mean pooling along the sequence in reading order, kernel and stride 16 / k (one of the projections the Linformer paper lists), used for
- *  both K and V. Returns the groups, the pooled keys, the eye's shares over them, what it reads and how far that is from the exact read. */
+ *  both K and V. Returns the groups, the pooled keys, the 깍두기's shares over them, what it reads and how far that is from the exact read. */
 export function linformer(k: number) {
   const size = X.length / k;
   const groups = Array.from({ length: k }, (_, g) => Array.from({ length: size }, (_, i) => g * size + i));
   const keys = groups.map((g) => [avg(g.map((i) => X[i][0])), avg(g.map((i) => X[i][1]))]);
-  const w = softmax(keys.map((kk) => score(Q_EYE, kk)));
+  const w = softmax(keys.map((kk) => score(Q_KK, kk)));
   const out = mix(w, keys);
   return { groups, keys, w, out, err: dist(out, CROP_OUT) };
 }
@@ -228,20 +234,20 @@ export const tableFirst = (N: number, d: number) => 2 * N * N * d;
 export const stateFirst = (N: number, d: number) => 2 * N * d * d;
 /** Katharopoulos et al.'s feature map, applied to every entry. */
 export const phi = (x: number[]) => x.map((v) => (v > 0 ? v + 1 : Math.exp(v)));
-/** The eye's shares over the four tokens with its query scaled by c: softmax of the scores, or φ(cq)·φ(k) normalised. */
+/** The 깍두기's shares over the four tokens with its query scaled by c: softmax of the scores, or φ(cq)·φ(k) normalised. */
 export function sharesAt(c: number) {
-  const q = Q_EYE.map((v) => c * v);
+  const q = Q_KK.map((v) => c * v);
   const soft = softmax(FOUR_X.map((k) => score(q, k)));
   const kern = FOUR_X.map((k) => dot(phi(q), phi(k))), tot = sum(kern);
   return { soft, kern: kern.map((v) => v / tot) };
 }
-/** As c grows without bound, φ(cq) tends to [0, 1], so the kernel shares tend to the second entry of φ(k), normalised. */
+/** As c grows without bound, φ(cq) = [1, 1 + c√2] points along [0, 1], so the kernel shares tend to the second entry of φ(k), normalised. */
 export const KERNEL_LIMIT = (() => { const y = FOUR_X.map((k) => phi(k)[1]), t = sum(y); return y.map((v) => v / t); })();
 /** The running state of causal linear attention over the four tokens: S = Σ φ(k) vᵀ (d × d) and z = Σ φ(k) (d). */
 export const STATE = (() => {
   const S = [[0, 0], [0, 0]], z = [0, 0];
   FOUR_X.forEach((k) => { const f = phi(k); for (let a = 0; a < 2; a++) { z[a] += f[a]; for (let b = 0; b < 2; b++) S[a][b] += f[a] * k[b]; } });
-  const fq = phi(Q_EYE), num = [0, 1].map((b) => fq[0] * S[0][b] + fq[1] * S[1][b]), den = fq[0] * z[0] + fq[1] * z[1];
+  const fq = phi(Q_KK), num = [0, 1].map((b) => fq[0] * S[0][b] + fq[1] * S[1][b]), den = fq[0] * z[0] + fq[1] * z[1];
   return { S, z, out: num.map((v) => v / den) };
 })();
 /** Numbers held per head while decoding: the K, V cache of n tokens, or the state S and z. */
@@ -275,8 +281,8 @@ export const CONTEXTS = [1024, 4096, 8192, 32768, 131072];
 export type Situation = { key: string; N: number; train: boolean; decode: boolean };
 export const SITUATIONS: Situation[] = [
   { key: "small", N: 196, train: false, decode: false },
-  { key: "cat1k", N: 4096, train: true, decode: false },
-  { key: "cat2k", N: 16384, train: true, decode: false },
+  { key: "img1k", N: 4096, train: true, decode: false },
+  { key: "img2k", N: 16384, train: true, decode: false },
   { key: "longgen", N: 32768, train: false, decode: true },
 ];
 /** Multiply-adds of one ViT-B layer when each query reads w keys instead of all N, as a share of the full layer. */
@@ -342,7 +348,7 @@ export const PUBLISHED = {
 };
 
 /* ==================================================================== */
-/* Essay figures (2026-11-30): one real GPU instead of a hand-set device, the eye's row over the 16 crop tokens, and the extra       */
+/* Essay figures (2026-11-30): one real GPU instead of a hand-set device, the 깍두기's row over the 16 crop tokens, and the extra   */
 /* patterns, curves and scenarios the new figures draw.                                                                              */
 /* ==================================================================== */
 
@@ -361,8 +367,8 @@ export function gpuTime(flops: number, bytes: number) {
 
 /** ViT-B/16 has about 86 million parameters (Dosovitskiy et al., 2021). */
 export const VITB_PARAMS = 86e6;
-/** Index of the eye's patch in raster order at a grid of g × g, i.e. the eye's row in the score table. */
-export const eyeRow = (g: number) => { const [r, c] = cellAt(EYE_PX, g); return r * g + c; };
+/** Index of the 깍두기 patch in raster order at a grid of g × g, i.e. its row in the score table. */
+export const kkRow = (g: number) => { const [r, c] = cellAt(KK_PX, g); return r * g + c; };
 /** Bytes of attention tables alive after the forward pass has finished `done` layers (0..12, fractional while a layer is running). */
 export function tablesAlive(N: number, train: boolean, done: number) {
   const per = layerTables(N);
@@ -370,10 +376,10 @@ export function tablesAlive(N: number, train: boolean, done: number) {
   return done > 0 && done < VITB.layers ? per : 0;
 }
 
-/* ---- 02 · the eye's row over the 16 crop tokens, one crop row (4 tokens) per tile ---- */
+/* ---- 02 · the 깍두기's row over the 16 crop tokens, one crop row (4 tokens) per tile ---- */
 
 export type StreamStep = { tokens: number[]; m: number; l: number; acc: number[]; rescale: number; out: number[] };
-/** Streams the eye's scores CROP_S with values X in the given order of crop rows, one row per tile. */
+/** Streams the 깍두기's scores CROP_S with values X in the given order of crop rows, one row per tile. */
 export function streamRows(rowOrder: number[]): StreamStep[] {
   const steps: StreamStep[] = [];
   let m = -Infinity, l = 0, acc = [0, 0];
@@ -411,10 +417,10 @@ export function keysOf2(p: Pattern | "slideGlobal", q: number, layer = 1): numbe
 }
 export type Pattern2 = Pattern | "slideGlobal";
 const withGlobal = (p: Pattern2) => p === "global" || p === "bigbird" || p === "slideGlobal";
-/** Which tokens hold information from the eye after `layers` layers, for the patterns of the essay figure. */
+/** Which tokens hold information from the 깍두기 after `layers` layers, for the patterns of the essay figure. */
 export function reach2(p: Pattern2, layers: number): boolean[] {
   const n = G * G + 1;
-  let got = Array.from({ length: n }, (_, i) => i === EYE16[0] * G + EYE16[1]);
+  let got = Array.from({ length: n }, (_, i) => i === KK16[0] * G + KK16[1]);
   for (let l = 1; l <= layers; l++) {
     const prev = got;
     got = prev.map((v, q) => v || ((q < G * G || withGlobal(p)) && keysOf2(p, q, l).some((k) => prev[k])));
@@ -422,22 +428,22 @@ export function reach2(p: Pattern2, layers: number): boolean[] {
   return got;
 }
 export function layersToTail2(p: Pattern2, max = 40): number | null {
-  for (let l = 1; l <= max; l++) if (reach2(p, l)[TAIL16[0] * G + TAIL16[1]]) return l;
+  for (let l = 1; l <= max; l++) if (reach2(p, l)[TIP16[0] * G + TIP16[1]]) return l;
   return null;
 }
 /** Scored pairs in one layer for the essay patterns, the global token's row and column included. */
 export const pairs2 = (p: Pattern2) => Array.from({ length: G * G + (withGlobal(p) ? 1 : 0) }, (_, q) => keysOf2(p, q, 1).length).reduce((a, b) => a + b, 0);
 export const hasGlobal2 = withGlobal;
 
-/* ---- 05 · the eye's shares over the 16 crop tokens, softmax against the kernel ---- */
+/* ---- 05 · the 깍두기's shares over the 16 crop tokens, softmax against the kernel ---- */
 
 export function cropSharesAt(c: number) {
-  const q = Q_EYE.map((v) => c * v);
+  const q = Q_KK.map((v) => c * v);
   const soft = softmax(X.map((k) => score(q, k)));
   const kern = X.map((k) => dot(phi(q), phi(k))), tot = sum(kern);
   return { soft, kern: kern.map((v) => v / tot), outSoft: mix(soft, X), outKern: mix(kern.map((v) => v / tot), X) };
 }
-/** As c grows without bound, φ(cq) tends to [0, 1]: the kernel shares tend to the second entry of φ(k), normalised. */
+/** As c grows without bound, φ(cq) points along [0, 1]: the kernel shares tend to the second entry of φ(k), normalised. */
 export const CROP_KERNEL_LIMIT = (() => { const y = X.map((k) => phi(k)[1]), t = sum(y); return y.map((v) => v / t); })();
 
 /* ---- 06 · decoding with a batch: weights are read once per step, each sequence reads its own cache ---- */

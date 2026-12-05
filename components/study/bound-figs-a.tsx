@@ -11,7 +11,7 @@ import {
   BAYES, BAYES_RISK, N2, POOL, TRAIN, absDevQuantile, bestOfK, coinLabels, erm, hoeffEps, hoeffN, lineThrough, maxDevIndep, mean, pacN,
   poolErrors, predict, rng, samplePts, testSet, trueRisk, unionDraws, unionEps, type Line, type P2, type Pt,
 } from "./bound-essay-math";
-import { C, axes, bar, blobs, chart, clipChart, comma, dot, drawLine, frame, lineEnds, polyline, sides } from "./bound-figkit";
+import { C, axes, axisNames, bar, blobs, chart, clipChart, comma, dot, drawLine, frame, lineEnds, polyline, sides } from "./bound-figkit";
 
 export const B2: Bounds = [-2.4, 2.4, -1.9, 1.9];
 const F = boundFig;
@@ -21,17 +21,17 @@ function handlesFor(L: Line): [P2, P2] {
   const e = lineEnds({ X: (u) => u, Y: (v) => v, U: (u) => u, V: (v) => v, k: 1, b: B2 }, L);
   if (!e) return [[-1.5, 0], [1.5, 0]];
   const at = (t: number): P2 => [e[0][0] + t * (e[1][0] - e[0][0]), e[0][1] + t * (e[1][1] - e[0][1])];
-  // keep the cat side on the left of a → b
+  // keep the 매운맛 (+1) side on the left of a → b
   const a = at(0.22), b = at(0.78), Lab = lineThrough(a, b);
   return Lab.w[0] * L.w[0] + Lab.w[1] * L.w[1] >= 0 ? [a, b] : [b, a];
 }
 
-/** Legend: cat disc, dog square. */
+/** Legend: 매운맛 disc, 순한맛 square. */
 function legend(ctx: Ctx, x: number, y: number) {
   dot(ctx, x + 5, y, 1, 5);
-  tag(ctx, F.cat, x + 15, y, MUTED, 12, "left", 700);
+  tag(ctx, F.spicy, x + 15, y, MUTED, 12, "left", 700);
   dot(ctx, x + 66, y, -1, 5);
-  tag(ctx, F.dog, x + 76, y, MUTED, 12, "left", 700);
+  tag(ctx, F.mild, x + 76, y, MUTED, 12, "left", 700);
 }
 
 /* ------------------------------------------------------------------ */
@@ -57,6 +57,7 @@ export function GapLineFig() {
     const L = lineThrough(ends.current[0], ends.current[1]);
     ctx.save(); clipTo(ctx, P); sides(ctx, P, L, 0.08); blobs(ctx, P); ctx.restore();
     frame(ctx, P);
+    axisNames(ctx, P, F.axisX, F.axisY);
     drawLine(ctx, P, L, INK, 2.4);
     let wrong = 0;
     TRAIN.forEach((p) => { const bad = predict(L, p.x) !== p.y; if (bad) wrong++; dot(ctx, P.X(p.x[0]), P.Y(p.x[1]), p.y, 5.5, 1, bad ? C.bad : null); });

@@ -1,15 +1,18 @@
 import { ChapterPage } from "./chapter-page";
 import lesson from "./gukbap/lora.json";
-import { HourglassFig, PlaidFig, PlaneMapFig, SquashFig, StorageFig } from "./lora-figs-a";
+import { FullTuneFig, HourglassFig, PlaidFig, PlaneMapFig, PushFig, SquashFig, StorageFig, WiresFig } from "./lora-figs-a";
 import { AlphaFig, LayersFig, RankFloorFig, ShapesFig, SideTrainFig } from "./lora-figs-b";
 import { FitFig, FoldFig, MixFig, ModulesFig, SnapFig } from "./lora-figs-c";
 
 const scenes = {
   "wall:stack": <StorageFig />,
+  "matrix:wires": <WiresFig />,
+  "matrix:tune": <FullTuneFig />,
   "simple:plaid": <PlaidFig />,
   "simple:hourglass": <HourglassFig />,
   "direction:map": <PlaneMapFig />,
   "direction:squash": <SquashFig />,
+  "direction:push": <PushFig />,
   "rank:layers": <LayersFig />,
   "lora:shapes": <ShapesFig />,
   "learn:train": <SideTrainFig />,

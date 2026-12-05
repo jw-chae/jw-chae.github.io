@@ -5,34 +5,27 @@
 
 import { useRef, useState } from "react";
 import { INK, MUTED, chip, clamp, disc, grip, hbar, rgba, seg, tag, text, textWidth, useFig } from "./fig-kit";
-import { useImg } from "./vit-figs-kit";
 import { Figure } from "./fig-frame";
 import {
-  COUNT_STOPS, CUP10, CUP5, DN_DIRS, DN_L1, DN_L2, GT_CAT, IMG, K_POINTS, OFFSETS, PSEUDO_THR, QUERIES, REF, SCALES, STUDENT, TEACHER, TOK,
-  TOKENS, argmax, banks, bilinearTaps, classHead, deformAt, densePairs, deformPairs, dnBox, iou, maxShare, pseudoLabels, read, scaleTable, tokens,
-  tokensAt, type Bank, type Offset,
+  BG_BANK, COUNT_STOPS, DN_DIRS, DN_L1, DN_L2, GT_BOWL, IMG, K_POINTS, OFFSETS, PSEUDO_THR, QUERIES, REF, SCALES, STUDENT, TEACHER, TOK,
+  TOKENS, allScaleTokens, banks, bilinearTaps, classHead, deformAt, densePairs, deformPairs, dnBox, iou, maxShare, pseudoLabels, read, scaleTable,
+  shareMaps, tokens, tokensAt, topDish, type Bank, type Offset,
 } from "./detr-math";
-import { ATT, BAD, CAT, CUP, GTC, NONE, X, Y, U, V, box, boxTag, cellText, clsCol, cross, fillCell, grid, head, note, outlineCell, pic, probBar, split, wrap, type Pic } from "./detr-figs-kit";
+import { ATT, BAD, CAT, GTC, NONE as NONE_COL, X, Y, U, V, box, boxTag, cellText, clsCol, cross, fillCell, grid, head, note, outlineCell, pic, probBar, split, wrap, type Pic } from "./detr-figs-kit";
+import { outBars } from "./detr-figs-a";
+import { DISH_COL } from "./yolo-fig-kit";
 import { detrFig } from "./detr-essay-copy";
 
 const N = detrFig.names;
-const NAMES3 = [N.cat, N.cup, N.none];
+const NAMES5 = [N.bowl, N.plate, N.rice, N.spoon, N.none];
 const num = (v: number) => Math.round(v).toLocaleString("en-US");
-
-/** Two bars for what a slot gathered (cat share, cup share). */
-function outBars(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, out: number[]) {
-  const bw = w - 112;
-  [0, 1].forEach((j) => {
-    tag(ctx, j === 0 ? N.cat : N.cup, x, y + 6 + j * 22, j === 0 ? CAT : CUP, 12.5, "left", 700);
-    hbar(ctx, x + 52, y + j * 22, bw, 12, out[j], j === 0 ? CAT : CUP);
-    tag(ctx, out[j].toFixed(3), x + 60 + bw, y + 6 + j * 22, INK, 12.5, "left", 700);
-  });
-  return y + 44;
-}
+const SPOON = DISH_COL[3];
 
 /* ------------------------------------------------------------------ */
 /* 06 · Grow slot 1's Q from zero: spread out, then gathered            */
 /* ------------------------------------------------------------------ */
+
+const TOP_FULL = Math.max(...read(QUERIES[0]).share);
 
 export function SpreadFig() {
   const T = detrFig.spread;
@@ -41,23 +34,23 @@ export function SpreadFig() {
     const S = split(w, h, { share: 0.4 }), L = S.L, r = read(QUERIES[0], "both", TOKENS, s), p = classHead(r.out), top = Math.max(...r.share);
     pic(ctx, L, { loading: T.loading });
     TOKENS.forEach((tk, i) => {
-      fillCell(ctx, L, TOK, tk.r, tk.c, rgba(ATT, 0.05 + 0.6 * (r.share[i] / 0.31)));
-      cellText(ctx, L, TOK, tk.r, tk.c, `${(r.share[i] * 100).toFixed(r.share[i] < 0.1 ? 1 : 0)}%`, r.share[i] > 0.15 ? INK : MUTED, S.wide ? 11.5 : 11);
+      fillCell(ctx, L, TOK, tk.r, tk.c, rgba(ATT, 0.05 + 0.6 * Math.min(1, r.share[i] / TOP_FULL)));
+      cellText(ctx, L, TOK, tk.r, tk.c, `${(r.share[i] * 100).toFixed(r.share[i] < 0.1 ? 1 : 0)}%`, r.share[i] > TOP_FULL * 0.5 ? INK : MUTED, S.wide ? 10.5 : 9.5);
     });
     grid(ctx, L, TOK);
     cross(ctx, L, QUERIES[0].u, QUERIES[0].v, rgba(CAT, 0.35 + 0.65 * s), 6, 2.4);
     let y = S.y + 6;
     head(ctx, `${T.head} × ${s.toFixed(2)}`, S.x, y); y += 30;
     tag(ctx, `${T.top} ${(top * 100).toFixed(1)}%`, S.x, y, ATT, 13.5, "left", 700); y += 22;
-    tag(ctx, T.even, S.x, y, MUTED, 12.5, "left", 600); y += 30;
-    tag(ctx, T.out, S.x, y, INK, 13, "left", 700); y += 18;
-    y = outBars(ctx, S.x, y, S.pw, r.out) + 10;
+    tag(ctx, T.even, S.x, y, MUTED, 12.5, "left", 600); y += 28;
+    tag(ctx, T.out, S.x, y, INK, 13, "left", 700); y += 16;
+    y = outBars(ctx, S.x, y, S.pw, r.out) + 8;
     tag(ctx, T.probs, S.x, y, INK, 13, "left", 700); y += 14;
-    y = probBar(ctx, S.x, y, S.pw, 26, p, NAMES3, 1, true) + 22;
+    y = probBar(ctx, S.x, y, S.pw, 26, p, NAMES5, 1, true) + 20;
     wrap(ctx, T.big, S.x, y, S.pw, MUTED, 12.5);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={380} hm={660}>
+    <Figure canvasRef={ref} props={props} h={410} hm={700}>
       <label className="ad-ctl" style={{ flex: "1 1 240px" }}>
         <span>{T.slider} <b>× {s.toFixed(2)}</b></span>
         <input type="range" min={0} max={1} step={0.01} value={s} onChange={(e) => setS(Number(e.target.value))} />
@@ -71,38 +64,38 @@ export function SpreadFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 06 · Stride 32 or 16: the cup gets its own tokens, the table grows 16× */
+/* 06 · Stride 32 or 16: the spoon gets its own tokens, the table grows 16× */
 /* ------------------------------------------------------------------ */
 
 export function StrideFig() {
   const T = detrFig.stride;
   const [fine, setFine] = useState(false);
   const { ref, props } = useFig((ctx, w, h) => {
-    const S = split(w, h, { share: 0.4 }), L = S.L, n = fine ? 10 : TOK, toks = tokens(n), cup = fine ? CUP10 : CUP5;
-    const r = read(QUERIES[2], "both", toks), p = classHead(r.out), mx = maxShare(cup), Nn = n * n;
+    const S = split(w, h, { share: 0.4 }), L = S.L, n = fine ? 16 : TOK, toks = tokens(n), sp = shareMaps(n)[3];
+    const r = read(QUERIES[4], "both", toks), p = classHead(r.out), mx = maxShare(sp), Nn = n * n, small = TOK * TOK;
     pic(ctx, L, { loading: T.loading });
-    toks.forEach((tk) => { if (tk.cup > 0.004) fillCell(ctx, L, n, tk.r, tk.c, rgba(CUP, 0.12 + 0.7 * tk.cup)); });
+    toks.forEach((tk) => { if (tk.sh[3] > 0.004) fillCell(ctx, L, n, tk.r, tk.c, rgba(SPOON, 0.12 + 0.7 * tk.sh[3])); });
     grid(ctx, L, n);
-    const bi = toks.findIndex((tk) => tk.cup === mx), bt = toks[bi];
-    outlineCell(ctx, L, n, bt.r, bt.c, CUP, 2.4);
-    cellText(ctx, L, n, bt.r, bt.c, mx.toFixed(2), INK, 11);
+    const bi = toks.findIndex((tk) => tk.sh[3] === mx), bt = toks[bi];
+    outlineCell(ctx, L, n, bt.r, bt.c, SPOON, 2.4);
+    cellText(ctx, L, n, bt.r, bt.c, mx.toFixed(2), INK, 10.5);
     let y = S.y + 6;
     head(ctx, `stride ${fine ? 16 : 32} · ${T.tokens} ${Nn}${T.unit}`, S.x, y); y += 30;
-    tag(ctx, `${T.maxCup} ${mx.toFixed(3)}`, S.x, y, CUP, 13.5, "left", 700); y += 28;
+    tag(ctx, `${T.maxSpoon} ${mx.toFixed(3)}`, S.x, y, SPOON, 13.5, "left", 700); y += 28;
     tag(ctx, T.probs, S.x, y, INK, 13, "left", 700); y += 14;
-    y = probBar(ctx, S.x, y, S.pw, 26, p, NAMES3, 1, true) + 22;
+    y = probBar(ctx, S.x, y, S.pw, 26, p, NAMES5, 1, true) + 22;
     // the encoder's attention table, to scale
     tag(ctx, T.table, S.x, y, INK, 13, "left", 700); y += 16;
-    const big = Math.min(S.wide ? 150 : 130, S.pw * 0.45, h - y - 14), small = big / 4;
+    const big = Math.min(S.wide ? 150 : 130, S.pw * 0.45, h - y - 14), sm = big / 4;
     const bx = S.x, by = y;
     ctx.save(); ctx.strokeStyle = rgba(ATT, fine ? 0.9 : 0.35); ctx.lineWidth = 1.4; ctx.setLineDash(fine ? [] : [4, 3]); ctx.strokeRect(bx + 0.5, by + 0.5, big, big); ctx.restore();
     if (fine) { ctx.save(); ctx.fillStyle = rgba(ATT, 0.22); ctx.fillRect(bx, by, big, big); ctx.restore(); }
-    ctx.save(); ctx.fillStyle = rgba(ATT, fine ? 0.25 : 0.55); ctx.fillRect(bx, by, small, small); ctx.restore();
-    tag(ctx, `25 × 25 = ${num(625)}${T.cells}`, bx + big + 12, by + small / 2, fine ? MUTED : ATT, 12.5, "left", 700);
-    tag(ctx, `100 × 100 = ${num(10000)}${T.cells}`, bx + big + 12, by + big - 10, fine ? ATT : MUTED, 12.5, "left", 700);
+    ctx.save(); ctx.fillStyle = rgba(ATT, fine ? 0.25 : 0.55); ctx.fillRect(bx, by, sm, sm); ctx.restore();
+    tag(ctx, `${small} × ${small} = ${num(small * small)}${T.cells}`, bx + big + 12, by + sm / 2, fine ? MUTED : ATT, 12.5, "left", 700);
+    tag(ctx, `${small * 4} × ${small * 4} = ${num(small * small * 16)}${T.cells}`, bx + big + 12, by + big - 10, fine ? ATT : MUTED, 12.5, "left", 700);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={400} hm={720}>
+    <Figure canvasRef={ref} props={props} h={410} hm={740}>
       <div className="ad-ctl ad-seg" role="group" aria-label="stride">
         <span>stride</span>
         {["32", "16"].map((s, i) => <button key={s} type="button" className={(i === 1) === fine ? "on" : ""} onClick={() => setFine(i === 1)}>{s}</button>)}
@@ -137,7 +130,7 @@ export function DeformFig() {
     d.pts.forEach((pt, k) => {
       const x = X(L, pt.x), y = Y(L, pt.y);
       disc(ctx, x, y, 4 + 12 * pt.w, rgba(PT_COL[k], 0.85), "#ffffff", 2);
-      tag(ctx, pt.cat.toFixed(2), x + 9 + 12 * pt.w, y - 10, PT_COL[k], 12, "left", 800);
+      tag(ctx, pt.sh[0].toFixed(2), x + 9 + 12 * pt.w, y - 10, PT_COL[k], 12, "left", 800);
       f.add({ id: `p${k}`, x, y, r: 16, move: (mx, my) => {
         const o = offs.current[k];
         offs.current[k] = { ...o, dx: clamp(U(L, mx), 0, IMG) - rp.current.x, dy: clamp(V(L, my), 0, IMG) - rp.current.y };
@@ -155,14 +148,14 @@ export function DeformFig() {
       disc(ctx, S.x + 6, y, 5, PT_COL[k]);
       tag(ctx, `${T.pt} ${k + 1}`, S.x + 18, y, INK, 12.5, "left", 700);
       tag(ctx, `${T.w} ${pt.w.toFixed(2)}`, S.x + 74, y, MUTED, 12.5, "left", 600);
-      tag(ctx, `${T.v} ${pt.cat.toFixed(3)}`, S.x + (S.wide ? 170 : 160), y, PT_COL[k], 12.5, "left", 700);
+      tag(ctx, `${T.v} ${N.bowl} ${pt.sh[0].toFixed(3)}`, S.x + (S.wide ? 170 : 160), y, PT_COL[k], 12.5, "left", 700);
       y += 22;
     });
     y += 8;
     tag(ctx, `${T.gathered} ${d.out[0].toFixed(3)}`, S.x, y, CAT, 13.5, "left", 700); y += 16;
-    y = probBar(ctx, S.x, y, S.pw, 26, d.p, NAMES3) + 28;
-    tag(ctx, `${T.four} ${N.cat} ${d.p[0].toFixed(3)}   ·   ${K_POINTS}${T.times}`, S.x, y, INK, 13, "left", 700); y += 22;
-    tag(ctx, `${T.all} ${N.cat} ${pd[0].toFixed(3)}   ·   ${TOKENS.length}${T.times}`, S.x, y, MUTED, 13, "left", 600);
+    y = probBar(ctx, S.x, y, S.pw, 26, d.p, NAMES5) + 28;
+    tag(ctx, `${T.four} ${N.bowl} ${d.p[0].toFixed(3)}   ·   ${K_POINTS}${T.times}`, S.x, y, INK, 13, "left", 700); y += 22;
+    tag(ctx, `${T.all} ${N.bowl} ${pd[0].toFixed(3)}   ·   ${TOKENS.length}${T.times}`, S.x, y, MUTED, 13, "left", 600);
   });
   return (
     <Figure canvasRef={ref} props={props} h={400} hm={680}>
@@ -235,7 +228,7 @@ export function CountFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 08 · DINO: noise the cat's box; small noise is positive, large is negative */
+/* 08 · DINO: noise the 뚝배기's box; small noise is positive, large is negative */
 /* ------------------------------------------------------------------ */
 
 export function DnFig() {
@@ -243,15 +236,17 @@ export function DnFig() {
   const n = useRef(0.5);
   const [di, setDi] = useState(0);
   const { ref, props } = useFig((ctx, w, h, t, f) => {
-    const S = split(w, h, { share: 0.38 }), L = S.L, b = dnBox(n.current, DN_DIRS[di]), pos = n.current < DN_L1, col = pos ? CAT : BAD, I = iou(b, GT_CAT);
+    const S = split(w, h, { share: 0.38 }), L = S.L, G = GT_BOWL, b = dnBox(n.current, DN_DIRS[di]), pos = n.current < DN_L1, col = pos ? CAT : BAD, I = iou(b, G);
     pic(ctx, L, { loading: T.loading });
-    box(ctx, L, GT_CAT, GTC, 2.2, [6, 4]);
+    box(ctx, L, G, GTC, 2.2, [6, 4]);
+    ctx.save(); ctx.beginPath(); ctx.rect(L.px, L.py, L.s, L.s); ctx.clip();
     box(ctx, L, b, col, 2.6);
+    ctx.restore();
     if (pos) {
-      const pairs: [number, number, number, number][] = [[b[0], b[1], GT_CAT[0], GT_CAT[1]], [b[2], b[3], GT_CAT[2], GT_CAT[3]], [b[2], b[1], GT_CAT[2], GT_CAT[1]], [b[0], b[3], GT_CAT[0], GT_CAT[3]]];
+      const pairs: [number, number, number, number][] = [[b[0], b[1], G[0], G[1]], [b[2], b[3], G[2], G[3]], [b[2], b[1], G[2], G[1]], [b[0], b[3], G[0], G[3]]];
       pairs.forEach(([a, c, d, e]) => { if (Math.hypot(d - a, e - c) > 2) seg(ctx, X(L, a), Y(L, c), X(L, d), Y(L, e), rgba(CAT, 0.9), 1.6, undefined, "round"); disc(ctx, X(L, d), Y(L, e), 2.6, CAT); });
     }
-    boxTag(ctx, L, GT_CAT, T.gt, GTC, "bl");
+    boxTag(ctx, L, G, T.gt, GTC, "bl");
     boxTag(ctx, L, b, pos ? T.posTag : T.negTag, col, "tr");
     // the noise axis
     let y = S.y + 6;
@@ -290,28 +285,28 @@ const SC_COL = ["#7c3aed", "#2a6fd6", "#c27300"];
 
 export function RtFig() {
   const T = detrFig.rt;
-  const image = useImg("/study/gukbap-table.webp");
   const [on, setOn] = useState([true, true, true]);
   const { ref, props } = useFig((ctx, w, h) => {
-    const S = split(w, h, { share: 0.38 }), L = S.L, Nn = SCALES.reduce((a, s, i) => a + (on[i] ? s.n : 0), 0), tab = scaleTable(on), tab5 = SCALES[2].n ** 2;
-    if (image.current) ctx.drawImage(image.current, L.px, L.py, L.s, L.s);
+    const S = split(w, h, { share: 0.38 }), L = S.L, Nn = SCALES.reduce((a, s, i) => a + (on[i] ? s.n : 0), 0), tab = scaleTable(on), n5 = SCALES[2].n, tab5 = n5 ** 2;
+    pic(ctx, L, { loading: T.loading });
     SCALES.forEach((s, i) => { if (on[i]) grid(ctx, L, IMG / s.stride, rgba(SC_COL[i], i === 2 ? 0.9 : 0.55)); });
     let y = S.y + 6;
     head(ctx, T.head, S.x, y); y += 30;
     SCALES.forEach((s, i) => {
-      tag(ctx, `${s.name} · stride ${s.stride} · ${s.n}${T.unit}`, S.x, y, on[i] ? SC_COL[i] : rgba("#6b7280", 0.6), 13, "left", on[i] ? 700 : 500);
-      if (!on[i]) seg(ctx, S.x, y, S.x + textWidth(ctx, `${s.name} · stride ${s.stride} · ${s.n}${T.unit}`, 13, 500), y, rgba("#6b7280", 0.6), 1);
+      const lab = `${s.name} · stride ${s.stride} · ${num(s.n)}${T.unit}`;
+      tag(ctx, lab, S.x, y, on[i] ? SC_COL[i] : rgba("#6b7280", 0.6), 13, "left", on[i] ? 700 : 500);
+      if (!on[i]) seg(ctx, S.x, y, S.x + textWidth(ctx, lab, 13, 500), y, rgba("#6b7280", 0.6), 1);
       y += 22;
     });
     y += 8;
-    tag(ctx, `${T.tokens} ${Nn}${T.unit}  ·  ${T.table} ${num(tab)}${T.cells}`, S.x, y, INK, 13.5, "left", 800); y += 16;
+    tag(ctx, `${T.tokens} ${num(Nn)}${T.unit}  ·  ${T.table} ${num(tab)}${T.cells}`, S.x, y, INK, 13.5, "left", 800); y += 16;
     // squares to scale: side ∝ number of tokens
-    const big = Math.min(S.wide ? 190 : 150, S.pw * 0.55, h - y - 46), side = big * (Nn / 525), s5 = big * (25 / 525);
+    const big = Math.min(S.wide ? 190 : 150, S.pw * 0.55, h - y - 46), side = big * (Nn / allScaleTokens), s5 = big * (n5 / allScaleTokens);
     ctx.save(); ctx.strokeStyle = "rgba(15,23,42,0.18)"; ctx.setLineDash([4, 3]); ctx.strokeRect(S.x + 0.5, y + 0.5, big, big); ctx.restore();
     ctx.save(); ctx.fillStyle = rgba(ATT, 0.28); ctx.fillRect(S.x, y, side, side); ctx.restore();
     ctx.save(); ctx.fillStyle = rgba(CAT, 0.9); ctx.fillRect(S.x, y, Math.max(2, s5), Math.max(2, s5)); ctx.restore();
     const lx = S.x + big + 14;
-    tag(ctx, `${T.all} ${num(SCALES.reduce((a, s) => a + s.n, 0) ** 2)}${T.cells}`, lx, y + 12, MUTED, 12.5, "left", 600);
+    tag(ctx, `${T.all} ${num(allScaleTokens ** 2)}${T.cells}`, lx, y + 12, MUTED, 12.5, "left", 600);
     tag(ctx, `${T.s5} ${num(tab5)}${T.cells}`, lx, y + 36, CAT, 12.5, "left", 700);
     if (tab > tab5) tag(ctx, `${T.ratio} ${((tab5 / tab) * 100).toFixed(2)}%`, lx, y + 60, INK, 12.5, "left", 700);
     wrap(ctx, `${T.real} ${num(tokensAt(8) + tokensAt(16) + tokensAt(32))}${T.unit}`, S.x, y + big + 24, S.pw, MUTED, 12);
@@ -330,37 +325,38 @@ export function RtFig() {
 /* 09 · FRANCK's memory banks: matching or a score threshold; the teacher's threshold */
 /* ------------------------------------------------------------------ */
 
-const BANK_COL: Record<Bank, string> = { cat: CAT, cup: CUP, bg: NONE };
-const WALL = 3;
+const bankCol = (k: Bank) => (k === BG_BANK ? NONE_COL : DISH_COL[k]);
+const TABLE_SLOT = 5;                                   // slot 6 reads bare table
+const BANK_ORDER: Bank[] = [0, 1, 2, 3, BG_BANK];
 
 function drawBanks(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, b: Bank[]) {
-  const T = detrFig.bank, gap = 10, bw = (w - 2 * gap) / 3, per = bw > 150 ? 2 : 1;
-  const most = Math.max(...(["cat", "cup", "bg"] as Bank[]).map((k) => b.filter((v) => v === k).length)), bh = Math.max(70, 38 + Math.ceil(most / per) * 26 + 4);
-  (["cat", "cup", "bg"] as Bank[]).forEach((k, j) => {
-    const bx = x + j * (bw + gap);
-    ctx.save(); ctx.fillStyle = rgba(BANK_COL[k], 0.08); ctx.strokeStyle = rgba(BANK_COL[k], 0.7); ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.roundRect(bx, y, bw, bh, 8); ctx.fill(); ctx.stroke(); ctx.restore();
-    text(ctx, T.banks[j], bx + bw / 2, y + 14, k === "bg" ? MUTED : BANK_COL[k], 12.5, "center", 800);
+  const T = detrFig.bank, gap = 8, perRow = w >= 440 ? 5 : 3, bw = (w - (perRow - 1) * gap) / perRow;
+  const most = Math.max(1, ...BANK_ORDER.map((k) => b.filter((v) => v === k).length)), bh = 34 + most * 25 + 6;
+  BANK_ORDER.forEach((k, j) => {
+    const bx = x + (j % perRow) * (bw + gap), by = y + Math.floor(j / perRow) * (bh + 26);
+    ctx.save(); ctx.fillStyle = rgba(bankCol(k), 0.08); ctx.strokeStyle = rgba(bankCol(k), 0.7); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke(); ctx.restore();
+    text(ctx, T.banks[j], bx + bw / 2, by + 14, k === BG_BANK ? MUTED : bankCol(k), 12.5, "center", 800);
     const inside = b.map((v, i) => (v === k ? i : -1)).filter((i) => i >= 0);
     inside.forEach((i, m) => {
-      const cw = per === 2 ? (bw - 24) / 2 : bw - 16, cx = bx + 8 + (m % per) * (cw + 8) + cw / 2, cy = y + 38 + Math.floor(m / per) * 26;
-      const wrong = k === "cat" && i === WALL;
-      chip(ctx, cx, cy, cw, 22, `${T.slot} ${i + 1}`, { fill: wrong ? rgba(BAD, 0.12) : "#ffffff", stroke: wrong ? BAD : rgba(BANK_COL[k], 0.8), color: wrong ? BAD : INK, size: 12, lw: wrong ? 2 : 1.4 });
+      const cw = bw - 14, cx = bx + bw / 2, cy = by + 36 + m * 25;
+      const wrong = k !== BG_BANK && i === TABLE_SLOT;
+      chip(ctx, cx, cy, cw, 21, `${T.slot} ${i + 1}`, { fill: wrong ? rgba(BAD, 0.12) : "#ffffff", stroke: wrong ? BAD : rgba(bankCol(k), 0.8), color: wrong ? BAD : INK, size: 12, lw: wrong ? 2 : 1.4 });
     });
-    if (k === "cat" && b[WALL] === "cat") text(ctx, T.wall, bx + bw / 2, y + bh + 14, BAD, 12, "center", 700);
-    if (k === "cup" && !inside.length) text(ctx, T.empty, bx + bw / 2, y + bh / 2 + 8, MUTED, 12, "center", 600);
+    if (k !== BG_BANK && b[TABLE_SLOT] === k) text(ctx, T.wall, bx + bw / 2, by + bh + 13, BAD, 11.5, "center", 700);
+    if (k !== BG_BANK && !inside.length) text(ctx, T.empty, bx + bw / 2, by + bh / 2 + 8, MUTED, 11.5, "center", 600);
   });
-  return y + bh + 22;
+  const rowsN = Math.ceil(BANK_ORDER.length / perRow);
+  return y + rowsN * (bh + 26);
 }
 
+const FOG_AT: ("tl" | "tr" | "bl" | "br")[] = ["bl", "tl", "tr", "bl", "bl", "tl"];
 function drawFog(ctx: CanvasRenderingContext2D, L: Pic, b: Bank[], tthr: number) {
   const T = detrFig.bank, pl = pseudoLabels(tthr);
   pic(ctx, L, { fog: 0.5, loading: T.loading });
   pl.forEach((g) => box(ctx, L, g.box, GTC, 2.2, [6, 4]));
-  STUDENT.forEach((s, i) => box(ctx, L, s.box, rgba(BANK_COL[b[i]], b[i] === "bg" ? 0.8 : 1), b[i] === "bg" ? 1.4 : 2.4));
-  const corners: ("tl" | "tr" | "bl" | "br")[] = ["bl", "tl", "tl", "bl", "tl"];
-  STUDENT.forEach((s, i) => boxTag(ctx, L, s.box, String(i + 1), i === WALL && b[i] === "cat" ? BAD : BANK_COL[b[i]], corners[i], 11));
-  pl.forEach((g, j) => boxTag(ctx, L, g.box, `${T.pl} ${g.cls === "cat" ? N.cat : N.cup}`, GTC, g.cls === "cup" ? "bl" : pl.slice(0, j).some((o) => o.cls === "cat") ? "br" : "tr", 11));
+  STUDENT.forEach((s, i) => box(ctx, L, s.box, rgba(bankCol(b[i]), b[i] === BG_BANK ? 0.8 : 1), b[i] === BG_BANK ? 1.4 : 2.4));
+  STUDENT.forEach((s, i) => boxTag(ctx, L, s.box, String(i + 1), i === TABLE_SLOT && b[i] !== BG_BANK ? BAD : bankCol(b[i]), FOG_AT[i], 11));
 }
 
 export function BankFig() {
@@ -372,21 +368,20 @@ export function BankFig() {
     let y = S.y + 6;
     head(ctx, rule === "match" ? T.headMatch : T.headThr, S.x, y); y += 28;
     STUDENT.forEach((s, i) => {
-      const k = argmax(s.p.slice(0, 2)), v = s.p[k], yy = y + i * 24;
+      const { k, v } = topDish(s.p), yy = y + i * 23;
       tag(ctx, `${T.slot} ${i + 1}`, S.x, yy, INK, 12.5, "left", 700);
-      tag(ctx, `${NAMES3[k]} ${v.toFixed(2)}`, S.x + 58, yy, clsCol(k), 12.5, "left", 700);
-      const bx = S.x + 140, bw = S.pw - 140 - 96;
+      tag(ctx, `${NAMES5[k]} ${v.toFixed(2)}`, S.x + 56, yy, clsCol(k), 12.5, "left", 700);
+      const bx = S.x + 142, bw = S.pw - 142 - 70;
       hbar(ctx, bx, yy - 5, bw, 10, v, rgba(clsCol(k), 0.75));
       if (rule === "thr") seg(ctx, bx + bw * PSEUDO_THR, yy - 9, bx + bw * PSEUDO_THR, yy + 9, INK, 1.6);
-      const dest = T.banks[["cat", "cup", "bg"].indexOf(b[i])];
-      tag(ctx, dest, bx + bw + 10, yy, i === WALL && b[i] === "cat" ? BAD : BANK_COL[b[i]] === NONE ? MUTED : BANK_COL[b[i]], 12, "left", 700);
+      tag(ctx, `${T.banks[BANK_ORDER.indexOf(b[i])]}`, bx + bw + 10, yy, i === TABLE_SLOT && b[i] !== BG_BANK ? BAD : b[i] === BG_BANK ? MUTED : bankCol(b[i]), 12, "left", 700);
     });
-    y += 5 * 24 + 4;
+    y += STUDENT.length * 23 + 2;
     y = wrap(ctx, rule === "match" ? T.byMatch : T.byThr, S.x, y, S.pw, MUTED, 12, 17) + 2;
     drawBanks(ctx, S.x, y, S.pw, b);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={420} hm={720}>
+    <Figure canvasRef={ref} props={props} h={380} hm={820}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.rule}>
         <span>{T.rule}</span>
         {T.rules.map((s, i) => <button key={s} type="button" className={(i === 0) === (rule === "match") ? "on" : ""} onClick={() => setRule(i === 0 ? "match" : "thr")}>{s}</button>)}
@@ -405,13 +400,13 @@ export function TeacherFig() {
     head(ctx, T.headTeacher, S.x, y); y += 30;
     const nameW = S.wide ? 70 : 22, bx = S.x + nameW + 76, bw = S.pw - nameW - 76 - (S.wide ? 70 : 34), lineX = bx + bw * thr.current;
     TEACHER.forEach((s, i) => {
-      const k = argmax(s.p.slice(0, 2)), v = s.p[k], yy = y + i * 24, keep = v > thr.current;
+      const { k, v } = topDish(s.p), yy = y + i * 23, keep = v > thr.current;
       tag(ctx, S.wide ? `${T.tslot} ${i + 1}` : String(i + 1), S.x, yy, keep ? INK : MUTED, 12.5, "left", 700);
-      tag(ctx, `${NAMES3[k]} ${v.toFixed(2)}`, S.x + nameW, yy, keep ? clsCol(k) : MUTED, 12.5, "left", 700);
+      tag(ctx, `${NAMES5[k]} ${v.toFixed(2)}`, S.x + nameW, yy, keep ? clsCol(k) : MUTED, 12.5, "left", 700);
       hbar(ctx, bx, yy - 5, bw, 10, v, keep ? rgba(GTC, 0.8) : "rgba(15,23,42,0.18)");
       if (keep) tag(ctx, T.plShort, bx + bw + 8, yy, GTC, 12, "left", 700);
     });
-    const ly0 = y - 14, ly1 = y + 4 * 24 + 12;
+    const ly0 = y - 14, ly1 = y + (TEACHER.length - 1) * 23 + 12;
     seg(ctx, lineX, ly0, lineX, ly1, INK, 2);
     grip(ctx, lineX, ly1 + 4, INK, t, f.fresh && !f.reduce);
     tag(ctx, `${T.keep} ${thr.current.toFixed(2)}`, lineX + 20, ly1 + 6, INK, 13, "left", 800);
@@ -421,6 +416,5 @@ export function TeacherFig() {
     tag(ctx, `${T.plCount} ${pl.length}${T.unit}`, S.x, y, GTC, 12.5, "left", 700); y += 18;
     drawBanks(ctx, S.x, y, S.pw, b);
   });
-  return <Figure canvasRef={ref} props={props} h={460} hm={710} />;
+  return <Figure canvasRef={ref} props={props} h={400} hm={890} />;
 }
-

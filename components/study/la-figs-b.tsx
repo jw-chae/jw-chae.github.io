@@ -15,11 +15,12 @@ import { I2, cubeSlice, det2, foldAt, fromCols, inv2, lerpM, mm2, mul2, seenAs, 
 import {
   EYE_COL, TWIN_COL, arrowPx, blitMap, cam3, catOn, clipPoly, drawCube, gridAfter, liveMap, mapSlot, rgbCss, stageOf, stages, swatchPx, turnHandle, view3,
 } from "./la-figkit";
-import { LAYERS, YCC, YCC_INV, cell, matVec, rankOf, relu, type LayerKey } from "./la-math";
+import { CELLS, LAYERS, YCC, YCC_INV, cell, matVec, rankOf, relu, type LayerKey } from "./la-math";
 import { vtxt } from "./la-figs-a";
 
 const EYE = cell(LA_RGB32, "eyeL");
 const TWIN = cell(LA_RGB32, "twin");
+const [ER, EC] = CELLS.eyeL, [TR, TC] = CELLS.twin;
 const ALL: V[] = LA_RGB32.flat();
 
 /** Animation clock that restarts whenever `key` changes. */
@@ -46,7 +47,7 @@ const QUADS: [V, V, (r: number) => M][] = [
   [[0, -1], [1, 0], (r) => [[1, 0], [0, 1 - r]]],
 ];
 
-/** The cat after W, the ReLU and D up to stage s: one piece per quadrant of the space between the layers. */
+/** The photo after W, the ReLU and D up to stage s: one piece per quadrant of the space between the layers. */
 function drawFold(ctx: CanvasRenderingContext2D, P: Plane, img: HTMLImageElement | null, s: number, useRelu: boolean) {
   if (s <= 1) { catOn(ctx, P, img, lerpM(I2, FW, s), FOLD_BOX, 0.95); return; }
   const r = useRelu ? Math.min(clamp(s - 1, 0, 1), 0.955) : 0, Dt = lerpM(I2, FD, clamp(s - 2, 0, 1));
@@ -143,7 +144,7 @@ export function ColorFig() {
       text(ctx, (wide ? T.maps : T.mapsShort)[i], xx, my - 12, i === 1 ? INK : MUTED, 12, "left", 800);
       blitMap(ctx, cv, xx, my, ms, ms);
       const k = ms / 32;
-      ctx.save(); ctx.strokeStyle = EYE_COL; ctx.lineWidth = 2; ctx.strokeRect(xx + 14 * k - 1, my + 22 * k - 1, k + 2, k + 2); ctx.restore();
+      ctx.save(); ctx.strokeStyle = EYE_COL; ctx.lineWidth = 2; ctx.strokeRect(xx + EC * k - 1, my + ER * k - 1, k + 2, k + 2); ctx.restore();
     });
     const changed = diff.flat().filter((d) => d > 1e-6).length;
     tag(ctx, `${T.changed} ${changed.toLocaleString("en-US")} / 1,024`, wide ? x0 + 2 * (ms + gap) : x0, my + ms + 14, changed ? COL.q : MUTED, 12, "left", 700);
@@ -189,7 +190,8 @@ export function ColorFig() {
 
 const LKEYS: LayerKey[] = ["y", "cc", "ycc", "ycc4"];
 const Y_ROW = YCC[0];
-const DARK_EYE = EYE.map((v) => v - 0.3);
+/** The 깍두기 with every channel lowered by the same 0.1 (0.3 would push its blue below 0). */
+const DARK_EYE = EYE.map((v) => v - 0.1);
 /** yaw, pitch the cube returns to when the layer changes: the gray line seen long and the planes of equal brightness seen open. */
 const LAYER_VIEW = [[-0.3, 0.45], [-0.3, 0.45], [-0.3, 0.45], [-0.3, 0.45]];
 
@@ -242,7 +244,7 @@ export function CollapseFig() {
     turnHandle(f, V, bx, by, bw, bh, () => { aim.current = null; });
     if (f.fresh) tag(ctx, T.turn, bx + bw - 6, by + bh - 4, MUTED, 11.5, "right", 600);
 
-    // readouts: what the layer outputs for the eye and its twin, the picture it leaves, rank and null space
+    // readouts: what the layer outputs for the 깍두기 and its twin, the picture it leaves, rank and null space
     const L = LAYERS[key], rank = rankOf(L), rx = wide ? bx + bw + 16 : 16, ry = wide ? 30 : by + bh + 24, rw = w - 16 - rx;
     text(ctx, `${T.rank} ${rank}   ·   ${T.nullDim} ${3 - rank}`, rx, ry, INK, 15, "left", 800);
     const eo = matVec(L, EYE);
@@ -254,8 +256,8 @@ export function CollapseFig() {
     text(ctx, T.picture, mx, myy - 10, MUTED, 12, "left", 700);
     blitMap(ctx, cv, mx, myy, ms, ms);
     const k = ms / 32;
-    ctx.save(); ctx.strokeStyle = EYE_COL; ctx.lineWidth = 2; ctx.strokeRect(mx + 14 * k - 1, myy + 22 * k - 1, k + 2, k + 2);
-    if (key === "y") { ctx.strokeStyle = TWIN_COL; ctx.strokeRect(mx + 14 * k - 1, myy + 14 * k - 1, k + 2, k + 2); }
+    ctx.save(); ctx.strokeStyle = EYE_COL; ctx.lineWidth = 2; ctx.strokeRect(mx + EC * k - 1, myy + ER * k - 1, k + 2, k + 2);
+    if (key === "y") { ctx.strokeStyle = TWIN_COL; ctx.strokeRect(mx + TC * k - 1, myy + TR * k - 1, k + 2, k + 2); }
     ctx.restore();
   });
   return (

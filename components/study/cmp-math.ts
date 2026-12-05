@@ -1,4 +1,4 @@
-/** Arithmetic behind the compression chapter: one photo with a three-class output followed through distillation,
+/** Arithmetic behind the compression chapter: one 국밥 photo with a three-menu output followed through distillation,
  *  then one small weight table written in fewer bits. Import-free so node can run it. Every number the prose quotes comes from here. */
 
 export type Mat = number[][];
@@ -26,15 +26,14 @@ export const matVec = (A: Mat, x: number[]) => A.map((row) => dot(row, x));
 /* 01 · one photo, a hard label, and the teacher's three probabilities  */
 /* ------------------------------------------------------------------ */
 
-/** Classes in order: cat, dog, car. The label of both photos is "cat".
- *  Photo A is the owner's whole Siamese cat drawing (public/study/cat-square.png, 512 x 512).
- *  Photo B is the lower middle quarter of the same drawing (CROP_B): cream haunch, dark legs, paws and tail; ears, eyes and face are cut away. */
+/** Classes in order: 돼지국밥, 순대국, 설렁탕. The label of both photos is "돼지국밥".
+ *  Photo A is the whole table (public/study/gukbap-table.webp, 256 x 256): 뚝배기, 깍두기, rice and spoon.
+ *  Photo B is a close crop inside the 뚝배기 (CROP_B): pork slices in milky broth with some 파; the bowl, the sides and the table are cut away. */
 export const HARD = [1, 0, 0];
-/** Where photo B is cut from the 512 x 512 square: x 128..384, y 256..512, a quarter of the area.
- *  On the 16 x 16 grids of cat-grids.ts (32 px cells) that is rows 8..15, columns 4..11. */
-export const CROP_B = { x: 128, y: 256, size: 256 };
-/** Teacher scores (logits) for the two photos. Hand-set, not measured: A gets some dog share, and B, where the head is cut away and only
- *  the dark legs and tail remain, gets more. The car score is the same in both; nothing in either picture looks like a car. */
+/** Where photo B is cut from the 256 x 256 photo: x 46..110, y 98..162, inside the 뚝배기. */
+export const CROP_B = { x: 46, y: 98, size: 64 };
+/** Teacher scores (logits) for the two photos. Hand-set, not measured: A gets some 순대국 share (the same pork broth), and B, where only
+ *  the pork slices and broth remain, gets more. The 설렁탕 score is the same in both; neither photo shows 소면 or a beef-bone broth. */
 export const Z_A = [3, 2, -1];
 export const Z_B = [3, 2.5, -1];
 export const P_A = softmax(Z_A);
@@ -142,14 +141,14 @@ export const CAIT_TABLE = [
 /* 07–09 · the student's last table written in fewer bits               */
 /* ------------------------------------------------------------------ */
 
-/** The student's last table: one row per class (cat, dog, car), six columns, one per feature. Hand-set.
- *  The car row carries one large weight in column 3, the outlier of section 08. */
+/** The student's last table: one row per class (돼지국밥, 순대국, 설렁탕), six columns, one per feature. Hand-set.
+ *  The 설렁탕 row carries one large weight in column 3, the outlier of section 08: column 3 is the feature that lights up for 소면. */
 export const W_LAST: Mat = [
   [0.42, -0.17, 0.08, 0.61, 0.88, -0.32],
   [0.35, 0.22, -0.05, 0.40, 0.51, 0.12],
   [-0.25, 0.10, 2.40, -0.36, -0.20, 0.05],
 ];
-/** The six features the student computed for photo A. Hand-set; non-negative, as after a ReLU. Column 3 is 0 for this photo. */
+/** The six features the student computed for photo A. Hand-set; non-negative, as after a ReLU. Column 3 (소면) is 0 for this photo. */
 export const X_A = [1, 0.5, 0, 2, 1.5, 0.5];
 
 export type Scheme = "sym" | "zp";
@@ -257,7 +256,7 @@ export function kmeans1d(v: number[], k: number, iters = 50): { centers: number[
   }
   return { centers, assign };
 }
-/** The cat row through the paper's recipe: normalise with the row's mean and standard deviation, cluster, restore. */
+/** The 돼지국밥 row through the paper's recipe: normalise with the row's mean and standard deviation, cluster, restore. */
 export function promptStyle(w: number[], bits: number) {
   const mu = w.reduce((a, b) => a + b, 0) / w.length;
   const sd = Math.sqrt(w.reduce((a, b) => a + (b - mu) ** 2, 0) / w.length);
@@ -267,10 +266,10 @@ export function promptStyle(w: number[], bits: number) {
   return { mu, sd, centers, assign, deq, err: deq.map((v, i) => v - w[i]) };
 }
 
-/** The picture itself is stored as integers. Copied from cat-grids.ts (CAT_GRAY_16, row 14, columns 4..9): block-mean brightness
- *  (luminance 0..1) of six 32 px cells along the tail and paws, the second row from the bottom of the 512 x 512 square.
+/** The photo itself is stored as integers. Copied from meal-grids.json (gray16, row 14, columns 2..7): block-mean brightness
+ *  (luminance 0..1) of six cells of the table in the soft shadow under the 뚝배기, the second row from the bottom.
  *  Brightness is never negative, so the zero-point scheme over the fixed range 0..1 fits: S = 1 / (2^b − 1), Z = 0. */
-export const PAWS_ROW = [0.2, 0.21, 0.22, 0.22, 0.22, 0.2];
+export const SHADOW_ROW = [0.8906, 0.8784, 0.8667, 0.8639, 0.8655, 0.8698];
 export const pixelQuant = (v: number[], bits: number) => quantize(v, bits, "zp", { lo: 0, hi: 1 });
 
 /** Storage, in bytes, of n weights at a given bit width, plus the scales kept beside them (32-bit floats). */
@@ -363,7 +362,7 @@ export function pruneBy(score: number[][], perHead: number, rule: "score" | "eve
   return cut;
 }
 
-/** 08 · The same table with the outlier (car row, column 3) set to v. */
+/** 08 · The same table with the outlier (설렁탕 row, column 3) set to v. */
 export const withOutlier = (v: number): Mat => W_LAST.map((row, i) => row.map((x, j) => (i === 2 && j === 2 ? v : x)));
 export function tableProbs(W: Mat, bits: number, perChannel: boolean) {
   const t = quantizeTable(W, bits, perChannel);
@@ -393,7 +392,7 @@ export function levelsFor(v: number[], bits: number, kind: "uniform" | "kmeans")
 }
 export const snapTo = (x: number, lv: number[]) => lv.reduce((best, c) => (Math.abs(x - c) < Math.abs(x - best) ? c : best), lv[0]);
 export const mseOn = (v: number[], lv: number[]) => v.reduce((s, x) => s + (snapTo(x, lv) - x) ** 2, 0) / v.length;
-/** 08 · Mean absolute rounding error over the cat and dog rows, the two rows without the outlier. */
+/** 08 · Mean absolute rounding error over the 돼지국밥 and 순대국 rows, the two rows without the outlier. */
 export const otherRowsError = (W: Mat, bits: number, perChannel: boolean) => {
   const t = quantizeTable(W, bits, perChannel), e = t.rows.slice(0, 2).flatMap((r) => r.err.map(Math.abs));
   return e.reduce((a, b) => a + b, 0) / e.length;

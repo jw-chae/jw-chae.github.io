@@ -1,7 +1,8 @@
 "use client";
 
-/** Linear-algebra essay figures added for the "why" rewrite: 04 (what a ReLU buys: |Cr| from two ReLUs, which no single row can
- *  compute) and 06 (a 3 x 3 picture split into rank-1 sheets; tap a cell and a second sheet appears). */
+/** Linear-algebra essay figures added for the "why" rewrite: 04 (what a ReLU adds: |d| from two ReLUs, which no single row can
+ *  compute; d is a cell's brightness minus the photo's mean brightness) and 06 (a 3 x 3 picture split into rank-1 sheets; tap a
+ *  cell and a second sheet appears). */
 
 import { useRef, useState } from "react";
 import { COL, INK, MUTED, clamp, clipTo, disc, fmt, grip, hbar, paper, plane, rgba, seg, tag, text, useFig, type Bounds } from "./fig-kit";
@@ -13,18 +14,22 @@ import { EYE_COL, blitMap, liveMap, mapSlot, rgbCss, signedRgb } from "./la-figk
 import { CELLS, YCC, dot, svd } from "./la-math";
 
 /* ------------------------------------------------------------------ */
-/* 04 · one row gives f(−x) = −f(x); two ReLUs give |Cr|                */
+/* 04 · one row gives f(−x) = −f(x); two ReLUs give |d|                 */
 /* ------------------------------------------------------------------ */
 
-const CR: number[][] = LA_RGB32.map((row) => row.map((v) => dot(YCC[2], v)));
+/** d: a cell's brightness (the JPEG Y row) minus the mean brightness of all 1,024 cells, i.e. the Y row applied to the centred colour. */
+const Y_OF: number[][] = LA_RGB32.map((row) => row.map((v) => dot(YCC[0], v)));
+const Y_MEAN = Y_OF.flat().reduce((s, v) => s + v, 0) / 1024;
+const CR: number[][] = Y_OF.map((row) => row.map((v) => v - Y_MEAN));
 const CR_ALL = CR.flat();
-const EYE_RC = CELLS.eyeL, EAR_RC = CELLS.ear;
+/** The 파 cell sits 0.145 below the mean, the 밥 cell 0.144 above it. */
+const EYE_RC = CELLS.ear, EAR_RC = CELLS.cream;
 const CR_EYE = CR[EYE_RC[0]][EYE_RC[1]], CR_EAR = CR[EAR_RC[0]][EAR_RC[1]];
 const EAR_COL = "#c2417a";
-const AB: Bounds = [-0.175, 0.175, -0.165, 0.175];
-const HX = 0.08;
+const AB: Bounds = [-0.21, 0.21, -0.2, 0.21];
+const HX = 0.1;
 const A0 = 1;
-/** The output for a cell with this Cr: one row a·Cr, ReLU(Cr), or ReLU(Cr) + ReLU(−Cr) = |Cr|. */
+/** The output for a cell with this d: one row a·d, ReLU(d), or ReLU(d) + ReLU(−d) = |d|. */
 const outOf = (mode: number, a: number, x: number) => (mode === 0 ? a * x : mode === 1 ? Math.max(0, x) : Math.max(0, x) + Math.max(0, -x));
 const sgn = (v: number) => (v > 0.0005 ? `+${fmt(v, 3)}` : fmt(v, 3));
 
@@ -39,9 +44,9 @@ export function AbsFig() {
     const L = P.X(AB[0]), R = P.X(AB[1]), Y0 = P.Y(0);
 
     ctx.save(); clipTo(ctx, P); paper(ctx, P, 0.05);
-    // every cell's Cr as a tick on the axis
+    // every cell's d as a tick on the axis (the darkest cells fall off the left edge)
     CR_ALL.forEach((x) => seg(ctx, P.X(x), Y0 - 4, P.X(x), Y0 + 4, "rgba(15,23,42,0.16)", 1));
-    // the target |Cr|, dashed
+    // the target |d|, dashed
     ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = rgba(COL.q, 0.75); ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(L, P.Y(-AB[0])); ctx.lineTo(P.X(0), Y0); ctx.lineTo(R, P.Y(AB[1])); ctx.stroke(); ctx.restore();
     // the current output
@@ -53,7 +58,7 @@ export function AbsFig() {
     }
     ctx.stroke();
     ctx.restore();
-    // the eye and the inside of the ear: Cr of opposite sign, nearly the same size
+    // the 파 and the 밥 cell: d of opposite sign, nearly the same size
     const pts: [number, string, string][] = [[CR_EYE, T.eye, EYE_COL], [CR_EAR, T.ear, EAR_COL]];
     pts.forEach(([x, name, c], i) => {
       const y = outOf(mode, a, x), px = P.X(x), py = P.Y(y);
@@ -78,7 +83,7 @@ export function AbsFig() {
     const ms = wide ? Math.min(186, h - 120) : 128;
     const mx = wide ? w * 0.53 : 16, my = wide ? 50 : 34 + 228 + 38;
     text(ctx, T.map, mx, my - 16, INK, 12.5, "left", 800);
-    const cv = liveMap(slot.current, `${mode}:${a.toFixed(3)}`, 32, 32, (r, c) => signedRgb(outOf(mode, a, CR[r][c]), 0.14));
+    const cv = liveMap(slot.current, `${mode}:${a.toFixed(3)}`, 32, 32, (r, c) => signedRgb(outOf(mode, a, CR[r][c]), 0.2));
     blitMap(ctx, cv, mx, my, ms, ms);
     const k = ms / 32;
     ([[EYE_RC, EYE_COL], [EAR_RC, EAR_COL]] as [[number, number], string][]).forEach(([[r, c], col]) => {
@@ -90,7 +95,7 @@ export function AbsFig() {
     const rx = mx + ms + (wide ? 22 : 14), ry = my + 6, size = wide ? 13 : 12;
     pts.forEach(([x, name, c], i) => {
       const yy = ry + i * (wide ? 58 : 52);
-      text(ctx, `${name}  Cr ${sgn(x)}`, rx, yy, c, size, "left", 700);
+      text(ctx, `${name}  ${T.xAxis} ${sgn(x)}`, rx, yy, c, size, "left", 700);
       text(ctx, `${T.out} ${sgn(outOf(mode, a, x))}`, rx, yy + 22, INK, size + 2, "left", 800);
     });
     const vy = wide ? my + ms + 46 : ry + 2 * 52 + 4;

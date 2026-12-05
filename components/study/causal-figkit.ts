@@ -6,12 +6,12 @@ import { INK, MUTED, disc, rgba, seg, tag, text } from "./fig-kit";
 import type { Ctx } from "./kit";
 
 export const C = {
-  A: "#c27300",          // treatment A, open surgery
-  B: "#2a6fd6",          // treatment B, percutaneous nephrolithotomy
-  ok: "#0f9d6a",         // success
-  bad: "#e0314f",        // failure
-  large: "#6d28d9",      // large stone, the confounder
-  small: "#c4b5fd",      // small stone
+  A: "#c27300",          // got the free 수육
+  B: "#2a6fd6",          // did not
+  ok: "#0f9d6a",         // came back
+  bad: "#e0314f",        // did not come back
+  reg: "#6d28d9",        // 단골, the confounder
+  fresh: "#c4b5fd",      // 신규
   z: "#7c3aed",          // the third variable in a graph
   truth: "#1f2430",
   causal: "#0f9d6a",
@@ -100,9 +100,9 @@ export function histBars(ctx: Ctx, counts: number[], x: number, y: number, w: nu
   ctx.restore();
 }
 
-/** Signed percentage points, e.g. "+5.3%p". */
+/** Signed percentage points, e.g. "−10.0%p". */
 export const pp = (v: number, d = 1) => { const s = (v * 100).toFixed(d); return Number(s) === 0 ? `${(0).toFixed(d)}%p` : v > 0 ? `+${s}%p` : `−${s.slice(1)}%p`; };
-/** Percentage with one decimal, e.g. "78.0%". */
+/** Percentage with one decimal, e.g. "73.0%". */
 export const pc = (v: number, d = 1) => `${(v * 100).toFixed(d)}%`;
 
 /** A horizontal axis with ticks in a box. */

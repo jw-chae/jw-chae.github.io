@@ -1,23 +1,26 @@
 /** Arithmetic behind the open-vocabulary essay figures. Import-free so node can run it.
  *
- *  The picture is the YOLO chapter's: 160 × 160 pixels, the Siamese cat and a cup, a 4 × 4 grid of 40-pixel cells.
- *  Everything lives in a plane (D = 2) so it can be drawn: names are unit arrows (what a text encoder returns), each
- *  cell has an object embedding (an arrow whose length carries confidence), and a cell's score for a name is
- *  sigmoid(o · t + BIAS). All vectors are hand-set or computed from hand-set targets; published numbers carry their
- *  source in a comment. */
+ *  The picture is the 국밥 table photo (public/study/gukbap-table.webp, 256 × 256 pixels) under a 4 × 4 grid of 64-pixel
+ *  cells. The boxes are meal-parts.json's: the 뚝배기, the 깍두기 접시 and the 밥공기. Everything lives in a plane (D = 2)
+ *  so it can be drawn: names are unit arrows (what a text encoder returns), each cell has an object embedding (an arrow
+ *  whose length carries confidence), and a cell's score for a name is sigmoid(o · t + BIAS). All vectors are hand-set or
+ *  computed from hand-set targets; published numbers carry their source in a comment. */
 
 export type V = number[];
 export type Box = [number, number, number, number];
 
-/* ---- the picture (constants copied from yolo-math.ts) ---- */
+/* ---- the picture ---- */
 
-export const IMG = 160, GRID = 4, CELL = IMG / GRID, NC = GRID * GRID;
-export const GT_CAT: Box = [15, 32, 76, 139];
-export const GT_CUP: Box = [114, 94, 148, 138];
+export const IMG = 256, GRID = 4, CELL = IMG / GRID, NC = GRID * GRID;
+/** meal-parts.json boxes, [x0, y0, x1, y1] in photo pixels. */
+export const GT_BOWL: Box = [10, 61, 148, 194];
+export const GT_KKAK: Box = [136, 29, 217, 112];
+export const GT_RICE: Box = [145, 138, 220, 213];
 export type CellId = "A" | "B" | "C" | "D" | "E";
-/** A chest and front legs, B face, C haunch, D edge of the left ear (mostly wall), E the cup. */
-export const RC: Record<CellId, [number, number]> = { A: [2, 1], B: [1, 1], C: [2, 0], D: [1, 0], E: [2, 3] };
-export const IDX: Record<CellId, number> = { A: 9, B: 5, C: 8, D: 4, E: 11 };
+/** A the soup and scallions in the middle of the 뚝배기, B the lower soup, C the left rim and handle (38% table),
+ *  D the lower-left rim (39% table), E the 깍두기 on the plate (meal-parts.json parts64 inside each cell). */
+export const RC: Record<CellId, [number, number]> = { A: [1, 1], B: [2, 1], C: [1, 0], D: [2, 0], E: [1, 2] };
+export const IDX: Record<CellId, number> = { A: 5, B: 9, C: 4, D: 8, E: 6 };
 export const idAt = (i: number): CellId | "" => (Object.keys(IDX) as CellId[]).find((k) => IDX[k] === i) ?? "";
 export const cellCenter = (i: number): [number, number] => [(i % GRID) * CELL + CELL / 2, Math.floor(i / GRID) * CELL + CELL / 2];
 export const centerIn = (i: number, b: Box) => { const [x, y] = cellCenter(i); return x > b[0] && x < b[2] && y > b[1] && y < b[3]; };
@@ -38,28 +41,32 @@ const inv2 = (M: number[][]) => { const d = M[0][0] * M[1][1] - M[0][1] * M[1][0
 
 /* ---- names: unit arrows from the text encoder (hand-set directions) ---- */
 
-export type Name = "cat" | "siam" | "cup" | "hat";
-export const NAMES: Name[] = ["cat", "siam", "cup", "hat"];
-/** "Siamese cat" sits near "cat", as text encoders tend to place names of similar meaning; "hat" points where nothing in the picture does. */
-export const NAME_DEG: Record<Name, number> = { cat: 62, siam: 80, cup: -42, hat: 222 };
-export const TEXT: Record<Name, V> = { cat: fromDeg(62), siam: fromDeg(80), cup: fromDeg(-42), hat: fromDeg(222) };
+/** 국밥 and 깍두기 are the closed head's two classes; 들깨순대국 is the menu item added today; 소주병 is on no cell of the photo. */
+export type Name = "gukbap" | "deulkkae" | "kkak" | "soju";
+export const NAMES: Name[] = ["gukbap", "deulkkae", "kkak", "soju"];
+/** 들깨순대국 sits near 국밥, as text encoders tend to place names of similar meaning; 소주병 points where nothing in the photo does. */
+export const NAME_DEG: Record<Name, number> = { gukbap: 62, deulkkae: 80, kkak: -42, soju: 222 };
+export const TEXT: Record<Name, V> = { gukbap: fromDeg(62), deulkkae: fromDeg(80), kkak: fromDeg(-42), soju: fromDeg(222) };
 
 /* ---- 04 · object embeddings of the trained detector ---- */
 
 /** Score bias: detectors start their class scores near 0 with a negative bias (a prior of about 1%). */
 export const BIAS = -4;
 export const score = (o: V, t: V) => sigmoid(dot(o, t) + BIAS);
-/** Where training ends for each cell, as scores for (cat, cup). The cells whose centres fall in the cat box (A, B, C, D) and
- *  the cup box (E) are the positives; D is mostly wall, the tail, paw and cup-bottom cells hold parts. Hand-set. */
+/** Where training ends for each cell, as scores for (국밥, 깍두기), hand-set from what meal-parts.json says the cell shows:
+ *  the four cells whose centres fall in the 뚝배기 box (5, 9, 4, 8) and the two in the 깍두기 접시 box (2, 6) are the
+ *  positives (the left rim cell 4 holds more scallions than cell 8, so it scores higher); the cells with the plate's edge
+ *  (3, 7) get a little 깍두기, the 밥 cell with the 뚝배기's right rim (10) a little
+ *  국밥. The toy detector learned only these two names, so the 밥공기 and the 숟가락 count as background. */
 export const TARGET: [number, number][] = [
-  [0.02, 0.01], [0.03, 0.01], [0.012, 0.009], [0.009, 0.012],
-  [0.55, 0.01], [0.93, 0.01], [0.008, 0.014], [0.014, 0.008],
-  [0.88, 0.01], [0.96, 0.01], [0.01, 0.03], [0.01, 0.95],
-  [0.15, 0.01], [0.22, 0.01], [0.01, 0.015], [0.01, 0.35],
+  [0.012, 0.009], [0.02, 0.01], [0.01, 0.7], [0.01, 0.12],
+  [0.85, 0.01], [0.96, 0.01], [0.04, 0.95], [0.01, 0.15],
+  [0.7, 0.01], [0.93, 0.01], [0.05, 0.02], [0.01, 0.03],
+  [0.009, 0.012], [0.015, 0.008], [0.01, 0.02], [0.01, 0.015],
 ];
-/** With two names in a plane, the targets fix each cell's embedding: solve o · t_cat = logit(y_cat) − BIAS, o · t_cup = logit(y_cup) − BIAS. */
+/** With two names in a plane, the targets fix each cell's embedding: solve o · t_국밥 = logit(y_국밥) − BIAS, o · t_깍두기 = logit(y_깍두기) − BIAS. */
 export const solveCell = (y: [number, number]): V => {
-  const M = [TEXT.cat, TEXT.cup], r = [logit(y[0]) - BIAS, logit(y[1]) - BIAS];
+  const M = [TEXT.gukbap, TEXT.kkak], r = [logit(y[0]) - BIAS, logit(y[1]) - BIAS];
   return matVec(inv2(M), r);
 };
 export const EMB: V[] = TARGET.map(solveCell);
@@ -69,10 +76,11 @@ export const heatFor = (t: V, emb: V[] = EMB) => emb.map((o) => score(o, t));
  *  binary cross-entropy of both names (soft targets above). Starts from short random-looking arrows. */
 export const EMB0: V[] = Array.from({ length: NC }, (_, i) => fromDeg((i * 137.5 + 40) % 360, 0.35 + 0.15 * ((i * 7) % 3)));
 export const ALIGN_LR = 2.5;
+const TRAINED: Name[] = ["gukbap", "kkak"];
 export function alignStep(emb: V[], lr = ALIGN_LR): V[] {
   return emb.map((o, i) => {
     const g = [0, 0];
-    (["cat", "cup"] as Name[]).forEach((n, k) => {
+    TRAINED.forEach((n, k) => {
       const t = TEXT[n], e = sigmoid(dot(o, t) + BIAS) - TARGET[i][k];
       g[0] += e * t[0]; g[1] += e * t[1];
     });
@@ -81,7 +89,7 @@ export function alignStep(emb: V[], lr = ALIGN_LR): V[] {
 }
 export function alignLoss(emb: V[]) {
   let s = 0;
-  emb.forEach((o, i) => (["cat", "cup"] as Name[]).forEach((n, k) => {
+  emb.forEach((o, i) => TRAINED.forEach((n, k) => {
     const p = sigmoid(dot(o, TEXT[n]) + BIAS), y = TARGET[i][k];
     s += -(y * Math.log(p) + (1 - y) * Math.log(1 - p));
   }));
@@ -102,8 +110,8 @@ const KA = (-28 * Math.PI) / 180;
 export const K: number[][] = [[1.25 * Math.cos(KA), -0.8 * Math.sin(KA)], [1.25 * Math.sin(KA), 0.8 * Math.cos(KA)]];
 export const KT = transpose(K);
 export const FEAT: V[] = EMB.map((o) => matVec(inv2(K), o));
-/** A closed head: one row per class in the feature plane. Set to Kᵀ t so its cat and cup scores equal the open head's. */
-export const ROW: Record<"cat" | "cup", V> = { cat: matVec(KT, TEXT.cat), cup: matVec(KT, TEXT.cup) };
+/** A closed head: one row per class in the feature plane. Set to Kᵀ t so its 국밥 and 깍두기 scores equal the open head's. */
+export const ROW: Record<"gukbap" | "kkak", V> = { gukbap: matVec(KT, TEXT.gukbap), kkak: matVec(KT, TEXT.kkak) };
 export const closedHeat = (row: V) => FEAT.map((x) => sigmoid(dot(row, x) + BIAS));
 
 /* ---- 05 · RepRTA: refine the names once, then fold them into the last convolution ---- */
@@ -116,7 +124,7 @@ export const fTheta = (p: V): V => {
   const a = matVec(W1, p), b = matVec(W3, p), hdn = [silu(a[0]) * b[0], silu(a[1]) * b[1]], d = matVec(W2, hdn);
   return [p[0] + d[0], p[1] + d[1]];
 };
-export const REFINED: Record<Name, V> = { cat: fTheta(TEXT.cat), siam: fTheta(TEXT.siam), cup: fTheta(TEXT.cup), hat: fTheta(TEXT.hat) };
+export const REFINED: Record<Name, V> = { gukbap: fTheta(TEXT.gukbap), deulkkae: fTheta(TEXT.deulkkae), kkak: fTheta(TEXT.kkak), soju: fTheta(TEXT.soju) };
 /** K′ row for one name: Kᵀ p̃. Then I · K′row equals (K I) · p̃. */
 export const foldRow = (p: V) => matVec(KT, p);
 export const twoStep = (cell: number, p: V) => dot(matVec(K, FEAT[cell]), p);
@@ -125,8 +133,9 @@ export const oneStep = (cell: number, p: V) => dot(FEAT[cell], foldRow(p));
 /* ---- 02 · CLIP's contrastive training on three (image, caption) pairs ---- */
 
 export const SCALE = 10;
-/** Start: angles (degrees) of the three image vectors and the three caption vectors, scrambled so each image sits
- *  next to another pair's caption (the cat image next to the mug caption). */
+/** The batch: three crops of the photo (뚝배기, 깍두기 접시, 밥공기) and the captions they came with. Start: angles
+ *  (degrees) of the three image vectors and the three caption vectors, scrambled so each image sits next to another
+ *  pair's caption (the 국밥 photo next to the 깍두기 caption). Hand-set. */
 export const CLIP0 = { img: [33, -82, 148], txt: [118, 3, 233] };
 export const CLIP_LR = 0.01;
 export type ClipState = { img: number[]; txt: number[] };   // angles in degrees
@@ -174,11 +183,13 @@ export function collapse(f: number): ClipState {
 
 /* ---- 03 · zero-shot classification: one vector for a whole picture or a crop ---- */
 
-export type Pic = "all" | "cat" | "cup";
-export const CROPS: Record<Pic, Box> = { all: [0, 0, IMG, IMG], cat: GT_CAT, cup: GT_CUP };
-/** Image vectors of a trained CLIP (hand-set): the whole picture between the cat and the cup, the cat crop a little
- *  nearer "Siamese cat" than "cat", the cup crop on "cup". */
-export const PIC_VEC: Record<Pic, V> = { all: fromDeg(17), cat: fromDeg(74), cup: fromDeg(-38) };
+export type Pic = "all" | "bowl" | "kkak";
+export const CROPS: Record<Pic, Box> = { all: [0, 0, IMG, IMG], bowl: GT_BOWL, kkak: GT_KKAK };
+/** The batch of 02 in crop order: 뚝배기, 깍두기 접시, 밥공기. */
+export const BATCH_CROPS: Box[] = [GT_BOWL, GT_KKAK, GT_RICE];
+/** Image vectors of a trained CLIP (hand-set): the whole photo between 국밥 and 깍두기, the 뚝배기 crop a little nearer
+ *  "국밥" than "들깨순대국", the 깍두기 crop on "깍두기". */
+export const PIC_VEC: Record<Pic, V> = { all: fromDeg(17), bowl: fromDeg(68), kkak: fromDeg(-38) };
 export const TEMP_MARKS = { toy: SCALE, init: 1 / 0.07, max: 100 };
 export function zeroShot(u: V, names: Name[], scale = SCALE) {
   const cos = names.map((n) => dot(u, TEXT[n]));
@@ -187,12 +198,13 @@ export function zeroShot(u: V, names: Name[], scale = SCALE) {
 
 /* ---- 06 · visual prompt (SAVPE, toy with one group) and prompt-free (LRPC) ---- */
 
-/** Activation-branch logits per cell (hand-set: high where an object covers the cell, low on the wall and floor). */
+/** Activation-branch logits per cell (hand-set: high where 국밥 or 깍두기 covers the cell, lower where the 뚝배기 cell is
+ *  partly table, low on the table). */
 export const ACT: number[] = [
-  -1.2, -0.8, -1.6, -1.6,
-  0.2, 1.6, -1.6, -1.4,
-  1.4, 2.0, -1.0, 2.0,
-  0.4, 0.8, -1.2, 1.0,
+  -1.2, -1.0, 1.0, -0.6,
+  0.6, 2.0, 2.0, -0.6,
+  0.4, 1.8, -0.4, -1.0,
+  -1.6, -1.4, -1.2, -1.4,
 ];
 /** Prompt embedding from the cells whose centres fall in the box: softmax-weighted (SAVPE) or uniform (mask pooling)
  *  sum of the semantic features (here the direction of each cell's embedding), scaled to length 1. */
@@ -203,7 +215,9 @@ export function visualPrompt(box: Box, pooled: boolean) {
   const s = cells.reduce((a, i, k) => { const u = unit(EMB[i]); return [a[0] + w[k] * u[0], a[1] + w[k] * u[1]]; }, [0, 0]);
   return { cells, w, p: unit(s) };
 }
-export const PROMPT_BOX0: Box = [13, 30, 78, 139];
+/** The prompt box drawn around the 뚝배기, and the loose one that takes the whole left half of the table. */
+export const PROMPT_BOX0: Box = [8, 58, 150, 197];
+export const LOOSE_BOX: Box = [0, 0, 150, 256];
 
 /** LRPC: one embedding P_s trained to find every object, and its bias; a cell is kept when sigmoid(o · P_s + b) > δ
  *  (the Ultralytics implementation applies the sigmoid; the paper's Eq. 5 writes o · P_sᵀ > δ). Hand-set. */

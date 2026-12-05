@@ -1,10 +1,30 @@
 import { ChapterPage } from "./chapter-page";
 import lesson from "./gukbap/detr.json";
-import { CountFig, RtFig } from "./detr-figs-c";
+import { FlatFig, NmsFig, PartsFig, PeFig, ReadFig, SlotReadFig, SlotsFig } from "./detr-figs-a";
+import { AssignFig, CostFig, NmsLayersFig, OrderFig, SelfFig } from "./detr-figs-b";
+import { BankFig, CountFig, DeformFig, DnFig, RtFig, SpreadFig, StrideFig, TeacherFig } from "./detr-figs-c";
 
 const scenes = {
+  "set:slots": <SlotsFig />,
+  "set:nms": <NmsFig />,
+  "tokens:flat": <FlatFig />,
+  "tokens:pe": <PeFig />,
+  "query:read": <ReadFig />,
+  "query:parts": <PartsFig />,
+  "query:slots": <SlotReadFig />,
+  "match:cost": <CostFig />,
+  "match:assign": <AssignFig />,
+  "match:order": <OrderFig />,
+  "dedup:self": <SelfFig />,
+  "dedup:nms": <NmsLayersFig />,
+  "cost:spread": <SpreadFig />,
+  "cost:stride": <StrideFig />,
+  "deform:points": <DeformFig />,
   "deform:count": <CountFig />,
+  "later:dn": <DnFig />,
   "later:rt": <RtFig />,
+  "sfod:rule": <BankFig />,
+  "sfod:thr": <TeacherFig />,
 };
 
 export function DetrPage() {

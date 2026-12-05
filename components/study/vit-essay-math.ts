@@ -1,7 +1,7 @@
 /**
  * Numbers behind the ViT essay figures. Import-free so node can run it.
- * Brightness and colours are measured from the owner's cat drawing (passed in or copied from cat-grids.ts);
- * every weight matrix, position vector and logit is hand-set and said once in the folded notes.
+ * Brightness, colours and part labels are measured from the 국밥 photo (public/study/gukbap-table.webp): copied from or passed in
+ * from meal-grids.json and meal-parts.json. Every weight matrix, position vector and logit is hand-set and said once in the text.
  */
 
 export type V2 = number[];
@@ -36,13 +36,14 @@ export const IMG = 392;
 export const tokens = (p: number) => (IMG / p) ** 2;
 export const pairs = (p: number) => tokens(p) ** 2;
 
-/* ---------------- 01–05 · the head cut 2 × 2 ---------------- */
+/* ---------------- 01–05 · the table cut 2 × 2 ---------------- */
 
-/** Mean brightness of the head drawing in 4 × 4 blocks (CAT_HEAD_GRAY_4 in cat-grids.ts). Measured. */
-export const GRAY4 = [[0.83, 0.95, 0.81, 0.69], [0.56, 0.58, 0.57, 0.65], [0.76, 0.51, 0.21, 0.58], [0.95, 0.73, 0.41, 0.8]];
-/** Brightness of the plain background colour (253, 236, 226). */
-export const BG = 0.94;
-/** Brightness of quarter i (0 left ear, 1 right ear, 2 left eye, 3 nose) shrunk to 2 × 2: top left, top right, bottom left, bottom right. */
+/** Mean brightness of the 국밥 photo in 4 × 4 blocks of 64 px: means of 4 × 4 cells of meal-grids.json gray16, to two decimals. Measured. */
+export const GRAY4 = [[0.91, 0.9, 0.8, 0.88], [0.63, 0.58, 0.59, 0.76], [0.62, 0.57, 0.69, 0.82], [0.87, 0.8, 0.77, 0.83]];
+/** Brightness of the plain table colour (235, 230, 224), 0.299 R + 0.587 G + 0.114 B. */
+export const BG = 0.9;
+/** Brightness of quarter i shrunk to 2 × 2 (top left, top right, bottom left, bottom right). 0: the 뚝배기's upper half under bare table,
+ *  1: the 깍두기 plate and the spoon's head, 2: the 뚝배기's lower half above bare table, 3: the rice bowl and the spoon's handle. */
 export function quarter(i: number): number[] {
   const r = Math.floor(i / 2), c = i % 2, G = GRAY4;
   return [G[2 * r][2 * c], G[2 * r][2 * c + 1], G[2 * r + 1][2 * c], G[2 * r + 1][2 * c + 1]];
@@ -76,10 +77,10 @@ export const layer = (bg = 0): V2[] => [Z[0], Z[1], thirdAt(bg), Z[3]];
 /* ---------------- 04 · [CLS] ---------------- */
 
 /** [CLS]'s starting vector: the same for every photo. Hand-set. */
-export const CLS0 = [0, 0.5];
-export const CLASSES = ["고양이", "개", "빈 배경"];
+export const CLS0 = [0.3, 0.3];
+export const CLASSES = ["국밥", "설렁탕", "빈 식탁"];
 /** One row per class. Hand-set. */
-export const W_OUT = [[4, 3], [1, 2], [-3, -1]];
+export const W_OUT = [[4, 0], [0, 2], [-4, 2]];
 export type ClsPass = { read: Read; logits: number[]; probs: number[] };
 /** [CLS] reads the four patches and itself; the answer comes from its new vector alone. */
 export function clsPass(xs: V2[]): ClsPass {
@@ -92,7 +93,7 @@ export function clsPass(xs: V2[]): ClsPass {
 
 /** One position vector per slot of the 2 × 2 grid. Hand-set. */
 export const POS = [[0, 0.2], [0.2, 0], [0, -0.2], [-0.2, 0]];
-/** Which patch sits in each slot: original, or the ear (0) and the eye (2) exchanged. */
+/** Which patch sits in each slot: original, or the bowl's upper half (0) and lower half (2) exchanged. */
 export const ORIG = [0, 1, 2, 3], SWAP = [2, 1, 0, 3];
 export type Arrange = { slots: number[]; x: V2[]; earSlot: number; ear: Read; cls: ClsPass };
 export function arrange(slots: number[], pos: boolean): Arrange {
@@ -101,11 +102,12 @@ export function arrange(slots: number[], pos: boolean): Arrange {
   return { slots, x, earSlot, ear: readBy(earSlot, x), cls: clsPass(x) };
 }
 
-/* ---------------- 02 · 07 · attention over the 16 × 16 head ---------------- */
+/* ---------------- 02 · 07 · attention over the 32 × 32 table ---------------- */
 
-/** Score between two cells: high when they are the same part, lower the more their colours differ. Hand-set rule on measured parts and colours. */
+/** Score between two cells: high when they are the same part, lower the more their colours differ. Hand-set rule on measured parts
+ *  (meal-parts.json parts32) and colours (meal-grids.json rgb32). */
 export const SAME_PART = 3, COLOR_W = 6;
-export function cellScores(parts: string[][], rgb: number[][][], qr: number, qc: number): number[] {
+export function cellScores(parts: (string | number)[][], rgb: number[][][], qr: number, qc: number): number[] {
   const n = parts.length, out: number[] = [];
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
     const d2 = rgb[r][c].reduce((s, v, k) => s + (v - rgb[qr][qc][k]) ** 2, 0);
@@ -113,7 +115,7 @@ export function cellScores(parts: string[][], rgb: number[][][], qr: number, qc:
   }
   return out;
 }
-export const cellWeights = (parts: string[][], rgb: number[][][], qr: number, qc: number) => softmax(cellScores(parts, rgb, qr, qc));
+export const cellWeights = (parts: (string | number)[][], rgb: number[][][], qr: number, qc: number) => softmax(cellScores(parts, rgb, qr, qc));
 /** Weight mass by ring distance (Chebyshev) from the query cell. */
 export function ringMass(w: number[], n: number, qr: number, qc: number): number[] {
   const out = Array.from({ length: n }, () => 0);
@@ -134,9 +136,9 @@ export function conv3(gray: number[][], r: number, c: number): number {
   }
   return s;
 }
-/** Paint the cells of one part on one side of the face with plain background. */
-export function paintOver<T>(grid: T[][], parts: string[][], part: string, minCol: number, value: T): T[][] {
-  return grid.map((row, r) => row.map((v, c) => (parts[r][c] === part && c >= minCol ? value : v)));
+/** Paint the cells of one part above row `maxRow` (the spoon's head) with plain table. */
+export function paintOver<T>(grid: T[][], parts: (string | number)[][], part: string | number, maxRow: number, value: T): T[][] {
+  return grid.map((row, r) => row.map((v, c) => (parts[r][c] === part && r <= maxRow ? value : v)));
 }
 
 /* ---------------- 06 · position embeddings on a plane ---------------- */

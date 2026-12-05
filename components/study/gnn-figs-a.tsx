@@ -191,7 +191,7 @@ export function SpreadFig() {
     });
     const fy = wide ? y0 + 186 : y0 + 104;
     const fx = wide ? x0 : col2 - (w / 2 - 6);
-    wrap(ctx, T.field(sel + 1, k, field), wide ? x0 : fx, fy, wide ? w - x0 - 10 : w - 20, C.sel, 12.5, 17, 700);
+    wrap(ctx, T.field(F.m(sel), k, field), wide ? x0 : fx, fy, wide ? w - x0 - 10 : w - 20, C.sel, 12.5, 17, 700);
     const v = now[sel], known = v[0] + v[1] > 0;
     const by = fy + (wide ? 42 : 24);
     tag(ctx, known ? `(${fmt(v[0], 3)}, ${fmt(v[1], 3)})` : T.empty, wide ? x0 : fx, by, known ? INK : MUTED, 12.5, "left", 700);
@@ -239,7 +239,7 @@ export function AggFig() {
       if (on) tag(ctx, String(i + 1), ptsG[i][0] + rG + 3, ptsG[i][1] - rG - 2, i === sel ? C.sel : INK, 11, "left", 700);
       f.add({ id: `n${i}`, x: ptsG[i][0], y: ptsG[i][1], r: Math.max(12, rG + 3), tap: () => setSel(i) });
     }
-    tag(ctx, T.friends(sel + 1, fr.length), GB.x + 4, 12, INK, 12.5, "left", 800);
+    tag(ctx, T.friends(F.m(sel), fr.length), GB.x + 4, 12, INK, 12.5, "left", 800);
     if (f.fresh) tag(ctx, T.hint, GB.x + 4, GB.y + GB.h - 2, rgba(C.sel, 0.9), 12, "left", 700);
 
     // the evidence plane, zoom eased toward what this result needs
@@ -291,7 +291,7 @@ export function AggFig() {
     const vx = wide ? x0 : w / 2 + 20, vy = wide ? y0 + 64 : y0;
     tag(ctx, T.verdict, vx, vy, MUTED, 12, "left", 600);
     tag(ctx, verdict, vx, vy + 24, sh > 0.5 ? C.john : C.hi, wide ? 17 : 15, "left", 800);
-    if (wide) tag(ctx, `John A. ${Math.round(sh * 100)}%`, x0, vy + 52, MUTED, 12.5, "left", 700);
+    if (wide) tag(ctx, `${F.short.john} ${Math.round(sh * 100)}%`, x0, vy + 52, MUTED, 12.5, "left", 700);
     if (isWrong(sh, sel)) tag(ctx, T.wrongNote(F.sides[CLUB[sel] ? "john" : "hi"]), wide ? x0 : 12, wide ? vy + 74 : vy + 44, C.wrong, 12, "left", 700);
   });
   return (

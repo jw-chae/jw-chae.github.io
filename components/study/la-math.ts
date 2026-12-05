@@ -1,4 +1,4 @@
-/** Arithmetic behind the linear-algebra study scenes. Import-free so node can run it: the measured cat grids live in la-cat.ts and are
+/** Arithmetic behind the linear-algebra study scenes. Import-free so node can run it: the measured photo grids live in meal-grids.json and are
  *  passed in as arguments. Every number the chapter quotes is computed here and checked by a node script. */
 
 export type Vec = number[];
@@ -46,20 +46,22 @@ export function rankOf(A: Mat, tol = 1e-9): number {
   return rank;
 }
 
-/* ---- the running scene: cells of the cat head (32 × 32 grid of LA_RGB32), [row, col] counted from 0 ---- */
+/* ---- the running scene: cells of the 국밥 table photo (32 × 32 grid of meal-grids.json rgb32), [row, col] counted from 0 ---- */
 
 export type CellKey = "eyeL" | "eyeR" | "ear" | "bg" | "mask" | "cream" | "twin";
-/** eyeL is the tracked cell: the iris of the picture's left eye. twin is a cream forehead cell picked because its gray value equals the eye's. */
+/** Key names are kept from the old cat drawing; the parts come from meal-parts.json parts32.
+ *  eyeL: the tracked 깍두기 cell. eyeR: another 깍두기 cell. ear: a 파 cell in the broth. bg: the table. mask: the dark 뚝배기 wall.
+ *  cream: a 밥 cell, about as far above the mean brightness as the 파 cell is below it. twin: a 뚝배기 rim cell whose gray value equals the 깍두기's. */
 export const CELLS: Record<CellKey, [number, number]> = {
-  eyeL: [8, 22], eyeR: [9, 20], ear: [14, 10], bg: [2, 2], mask: [18, 16], cream: [21, 22], twin: [14, 10],
+  eyeL: [8, 22], eyeR: [9, 20], ear: [12, 6], bg: [2, 2], mask: [18, 16], cream: [19, 22], twin: [8, 6],
 };
 export const COMPARE: CellKey[] = ["eyeR", "ear", "bg", "mask", "cream"];
 export const cell = (rgb: number[][][], k: CellKey): Vec => { const [r, c] = CELLS[k]; return rgb[r][c]; };
-/** The four fine cells that make up one cell of the coarser 16 × 16 grid around the eye. */
+/** The four fine cells that make up one cell of the coarser 16 × 16 grid around the tracked 깍두기 cell. */
 export const QUAD: [number, number][] = [[8, 22], [8, 23], [9, 22], [9, 23]];
 export const allCells = (rgb: number[][][]): Vec[] => rgb.flat();
 export const BG_RGB = [0.9255,0.9059,0.8824];
-/** A cell counts as background when its colour is within 0.08 (sum over channels) of the drawing's flat background. */
+/** A cell counts as background when its colour is within 0.08 (sum over channels) of the table colour. */
 export const isBg = (v: Vec) => Math.abs(v[0] - BG_RGB[0]) + Math.abs(v[1] - BG_RGB[1]) + Math.abs(v[2] - BG_RGB[2]) < 0.08;
 
 /** Nearest compared cell under each measure, for the tracked eye dimmed by `shade`. */
@@ -104,7 +106,7 @@ export const LAYERS: Record<LayerKey, Mat> = {
 const reject = (b: Vec, r: Vec) => sub(b, scale(r, dot(b, r) / dot(r, r)));
 
 /** The invisible change used by the figure, scaled by t in 0..1:
- *  for the Y layer, the step from the eye to the cream twin with its brightness component removed (so Y stays exactly the same);
+ *  for the Y layer, the step from the 깍두기 to its 뚝배기 twin with its brightness component removed (so Y stays exactly the same);
  *  for the Cb, Cr layer, darkening every channel by the same 0.5; for rank 3 there is nothing invisible. */
 export function invisibleStep(rgb: number[][][], key: LayerKey): Vec | null {
   if (key === "y") return reject(sub(cell(rgb, "twin"), cell(rgb, "eyeL")), YCC[0]);
@@ -167,7 +169,7 @@ export function rms(A: Mat, B: Mat, r0 = 0, r1 = A.length, c0 = 0, c1 = A[0].len
 export const leftShare = (S: number[], k: number) => S.slice(k).reduce((s, v) => s + v * v, 0) / S.reduce((s, v) => s + v * v, 0);
 /** Numbers kept for k sheets of an n × m table: k column profiles, k row profiles and k strengths. */
 export const stored = (k: number, n = 64, m = 64) => k * (n + m + 1);
-/** The block of LA_GRAY64 around the picture's left eye (rows 40..46, columns 26..34). */
+/** The block of the 64 × 64 gray table over the 깍두기 pile (rows 13..21, columns 40..48). */
 export const EYE64 = { r0: 13, r1: 22, c0: 40, c1: 49 };
 export const KS = [1, 2, 4, 8, 16, 32, 64];
 

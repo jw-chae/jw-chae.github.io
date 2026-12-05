@@ -1,6 +1,6 @@
 "use client";
 
-/** Generative 01 and 02 as essay figures: shrinking the cat, one patch through an encoder, its latent numbers, the budget, then tokens and their cost. */
+/** Generative 01 and 02 as essay figures: shrinking the 국밥 photo, one patch through an encoder, its latent numbers, the budget, then tokens and their cost. */
 
 import { useRef, useState } from "react";
 import { INK, MUTED, clamp, grip, lerp, seg, tag, text, useFig } from "./fig-kit";
@@ -170,7 +170,8 @@ export function CodeFig() {
         if (!moved) setMoved(true);
       } });
     });
-    if (F.fresh) tag(ctx, T.hint, bx0 + bw + 14, mid - zz[0] * k - 24, ORANGE, 12, "left", 600);
+    // the hint sits past the end of z₁'s bar and its value, on whichever side the bar points
+    if (F.fresh) tag(ctx, T.hint, bx0 + bw + 14, zz[0] < 0 ? mid - zz[0] * k + 50 : mid - zz[0] * k - 24, ORANGE, 12, "left", 600);
     // the patch they rebuild, the dragged number's pattern, and the original for comparison
     const cell = wide ? 40 : 30, px = wide ? bx0 + 8 * step + 36 : 16, py = wide ? 64 : bot + 52;
     tag(ctx, T.rebuilt, px + 2 * cell, py - 18, INK, 12.5, "center", 700);
@@ -213,8 +214,8 @@ export function BudgetFig() {
     const wide = w >= 620;
     // the chart: loss (share of the picture's variation) against the numbers each patch keeps, on a doubling axis
     const cx0 = wide ? 64 : 52, cx1 = wide ? w * 0.47 : w - 18, cy0 = wide ? 44 : 40, cy1 = wide ? h - 46 : 210;
-    const X = (kk: number) => cx0 + (Math.log2(kk) / 4) * (cx1 - cx0), Y = (v: number) => cy1 - (v / 0.25) * (cy1 - cy0);
-    [0, 0.05, 0.1, 0.15, 0.2, 0.25].forEach((v) => { seg(ctx, cx0, Y(v), cx1, Y(v), "rgba(15,23,42,0.07)", 1); text(ctx, `${Math.round(v * 100)}%`, cx0 - 8, Y(v), MUTED, 11, "right", 500); });
+    const X = (kk: number) => cx0 + (Math.log2(kk) / 4) * (cx1 - cx0), Y = (v: number) => cy1 - (v / 0.3) * (cy1 - cy0);
+    [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3].forEach((v) => { seg(ctx, cx0, Y(v), cx1, Y(v), "rgba(15,23,42,0.07)", 1); text(ctx, `${Math.round(v * 100)}%`, cx0 - 8, Y(v), MUTED, 11, "right", 500); });
     KS.forEach((kk) => text(ctx, String(kk), X(kk), cy1 + 14, kk === k ? INK : MUTED, 11.5, "center", kk === k ? 800 : 500));
     tag(ctx, T.axis, (cx0 + cx1) / 2, cy1 + 32, MUTED, 12, "center", 600);
     tag(ctx, T.yaxis, cx0 - 40, cy0 - 20, MUTED, 12, "left", 600);

@@ -8,10 +8,10 @@ import { COL, INK, MUTED, clamp, ease, grip, lerp, rgba, seg, tag, text, textWid
 import { Figure } from "./fig-frame";
 import { attnFig } from "./attn-essay-labels";
 import {
-  BR_STEPS, EYE16, G, GLOBAL, GPU, MB, N_FLASH, TAIL16, attnFlops, balanceBytes, flashBytes, gpuTime, hasGlobal2, keysOf2, pairs2, reach2,
+  BR_STEPS, G, GLOBAL, GPU, KK16, MB, N_FLASH, TIP16, attnFlops, balanceBytes, flashBytes, gpuTime, hasGlobal2, keysOf2, pairs2, reach2,
   sramNeed, standardBytes, type Pattern2,
 } from "./attn-math";
-import { bytes, drawCat, useCatImage } from "./attn-draw";
+import { bytes, drawPhoto, usePhoto } from "./attn-draw";
 import { Seg, axisText, box, comma, logMap } from "./attn-fig-util";
 
 const TABLE = COL.b, PROB = "#7c3aed", HBM = "#64748b", CHIP = COL.win, RED = COL.neg;
@@ -230,7 +230,7 @@ export function TileFig() {
 /* ------------------------------------------------------------------ */
 
 const MASKS: Pattern2[] = ["full", "swin", "slide2", "strided", "slideGlobal"];
-const EYE_IDX = EYE16[0] * G + EYE16[1];
+const KK_IDX = KK16[0] * G + KK16[1];
 
 function maskCanvas(cache: Record<string, HTMLCanvasElement>, p: Pattern2) {
   if (cache[p]) return cache[p];
@@ -248,15 +248,15 @@ function maskCanvas(cache: Record<string, HTMLCanvasElement>, p: Pattern2) {
 export function MaskFig() {
   const T = attnFig.mask;
   const [p, setP] = useState<Pattern2>("swin");
-  const q = useRef(EYE_IDX);
+  const q = useRef(KK_IDX);
   const cache = useRef<Record<string, HTMLCanvasElement>>({});
-  const img = useCatImage();
+  const img = usePhoto();
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     if (w < 100) return;
     const wide = w >= 620, S = wide ? 300 : Math.floor((w - 48) / 2), cx = 16, cy = wide ? 44 : 40, mx = cx + S + (wide ? 46 : 16), my = cy;
     const c = S / G, keys = keysOf2(p, q.current, 1), qr = Math.floor(q.current / G), qc = q.current % G, glob = hasGlobal2(p);
-    tag(ctx, T.catTitle, cx, cy - 16, INK, 12.5, "left", 800);
-    drawCat(ctx, img.current, cx, cy, S);
+    tag(ctx, T.photoTitle, cx, cy - 16, INK, 12.5, "left", 800);
+    drawPhoto(ctx, img.current, cx, cy, S);
     ctx.save(); ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(cx, cy, S, S); ctx.restore();
     keys.forEach((k) => { if (k < G * G) { ctx.save(); ctx.fillStyle = rgba(TABLE, 0.5); ctx.fillRect(cx + (k % G) * c, cy + Math.floor(k / G) * c, c, c); ctx.restore(); } });
     ctx.save(); ctx.strokeStyle = "rgba(20,24,33,0.18)"; ctx.lineWidth = 1; ctx.beginPath();
@@ -267,7 +267,7 @@ export function MaskFig() {
     ctx.save(); ctx.fillStyle = rgba(COL.q, 0.85); ctx.fillRect(cx + qc * c, cy + qr * c, c, c); ctx.restore();
     grip(ctx, cx + qc * c + c / 2, cy + qr * c + c / 2, COL.q, t, f.fresh && !f.reduce);
     if (f.fresh) tag(ctx, T.hint, cx + 6, cy + S - 12, COL.q, 12, "left", 700);
-    f.add({ id: "cat", x: cx + S / 2, y: cy + S / 2, w: S, hh: S, move: (px, py) => {
+    f.add({ id: "photo", x: cx + S / 2, y: cy + S / 2, w: S, hh: S, move: (px, py) => {
       const r = clamp(Math.floor((py - cy) / c), 0, G - 1), cc = clamp(Math.floor((px - cx) / c), 0, G - 1); q.current = r * G + cc;
     } });
     if (glob) { const gx = cx + S - 52, gy = cy - 16; box(ctx, gx - 4, gy - 9, 58, 18, 9, rgba(TABLE, 0.85)); text(ctx, T.global, gx + 25, gy, "#ffffff", 11.5, "center", 800); }
@@ -304,7 +304,7 @@ export function MaskFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 04b · How many layers until the eye reaches the tail                 */
+/* 04b · How many layers until the 깍두기 reaches the spoon tip         */
 /* ------------------------------------------------------------------ */
 
 const REACH: Pattern2[] = ["swin", "swinShift", "slide2", "slideGlobal"];
@@ -314,15 +314,15 @@ const reachAt = (p: Pattern2, l: number) => {
   if (!REACH_TABLE[p]) REACH_TABLE[p] = Array.from({ length: LMAX + 1 }, (_, i) => reach2(p, i));
   return REACH_TABLE[p][l];
 };
-const TAIL_IDX = TAIL16[0] * G + TAIL16[1];
-const tailLayer = (p: Pattern2) => { for (let l = 1; l <= LMAX; l++) if (reachAt(p, l)[TAIL_IDX]) return l; return null; };
+const TIP_IDX = TIP16[0] * G + TIP16[1];
+const tipLayer = (p: Pattern2) => { for (let l = 1; l <= LMAX; l++) if (reachAt(p, l)[TIP_IDX]) return l; return null; };
 const LINE_COL: Record<string, string> = { swin: "#7a828f", swinShift: COL.q, slide2: TABLE, slideGlobal: PROB };
 
 export function ReachFig() {
   const T = attnFig.reach;
   const [p, setP] = useState<Pattern2>("swinShift");
   const [L, setL] = useState(1);
-  const img = useCatImage();
+  const img = usePhoto();
   const stampR = useRef({ key: "", t0: 0 });
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     if (w < 100) return;
@@ -331,7 +331,7 @@ export function ReachFig() {
     if (R.key !== key) { R.key = key; R.t0 = t; }
     const e = f.reduce ? 1 : ease((t - R.t0) / 0.6);
     const now = reachAt(p, L), before = reachAt(p, L - 1);
-    drawCat(ctx, img.current, cx, cy, S);
+    drawPhoto(ctx, img.current, cx, cy, S);
     ctx.save(); ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.fillRect(cx, cy, S, S); ctx.restore();
     for (let i = 0; i < G * G; i++) {
       if (!now[i]) continue;
@@ -348,11 +348,12 @@ export function ReachFig() {
       ctx.stroke(); ctx.restore();
     }
     box(ctx, cx, cy, S, S, 0, null, "rgba(15,23,42,0.3)", 1);
-    const [er, ec] = EYE16, [tr, tc] = TAIL16, got = now[TAIL_IDX];
-    ctx.save(); ctx.strokeStyle = COL.q; ctx.lineWidth = 3; ctx.strokeRect(cx + ec * c + 1.5, cy + er * c + 1.5, c - 3, c - 3);
+    const [kr, kc] = KK16, [tr, tc] = TIP16, got = now[TIP_IDX];
+    ctx.save(); ctx.strokeStyle = COL.q; ctx.lineWidth = 3; ctx.strokeRect(cx + kc * c + 1.5, cy + kr * c + 1.5, c - 3, c - 3);
     ctx.strokeStyle = got ? CHIP : RED; ctx.strokeRect(cx + tc * c + 1.5, cy + tr * c + 1.5, c - 3, c - 3); ctx.restore();
-    tag(ctx, T.eye, cx + ec * c + c / 2, cy + er * c - 9, COL.q, 12, "center", 800);
-    tag(ctx, T.tailName, cx + tc * c + c + 4, cy + tr * c + c / 2, got ? CHIP : RED, 12, "left", 800);
+    tag(ctx, T.kk, cx + kc * c + c / 2, cy + kr * c - 9, COL.q, 12, "center", 800);
+    const tipLeft = tc >= G / 2;
+    tag(ctx, T.tipName, tipLeft ? cx + tc * c - 4 : cx + tc * c + c + 4, cy + tr * c + c / 2, got ? CHIP : RED, 12, tipLeft ? "right" : "left", 800);
     if (p === "slideGlobal") { const gx = cx + S - 52, gy = cy - 16; box(ctx, gx - 4, gy - 9, 58, 18, 9, now[GLOBAL] ? rgba(TABLE, 0.85) : "rgba(31,36,48,0.15)"); text(ctx, T.global, gx + 25, gy, "#ffffff", 11.5, "center", 800); }
 
     // spread chart
@@ -382,12 +383,12 @@ export function ReachFig() {
     ctx.save(); ctx.fillStyle = LINE_COL[p]; ctx.beginPath(); ctx.arc(Xl(L), Yc(cnt), 5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 
     // readouts
-    const tl = tailLayer(p), tailTxt = tl === null ? T.never : got ? `${tl}${T.at}` : T.notYet;
+    const tl = tipLayer(p), tipTxt = tl === null ? T.never : got ? `${tl}${T.at}` : T.notYet;
     const rx = wide ? ch.x0 : 16, ry = wide ? ch.y1 + 52 : ch.y1 + 40;
     text(ctx, T.reached, rx, ry, MUTED, 12, "left", 700);
     text(ctx, `${cnt} / ${G * G}`, wide ? rx : w - 16, wide ? ry + 24 : ry, TABLE, wide ? 20 : 14, wide ? "left" : "right", 800);
-    text(ctx, T.tail, wide ? rx + 220 : 16, wide ? ry : ry + 26, MUTED, 12, "left", 700);
-    text(ctx, tailTxt, wide ? rx + 220 : w - 16, wide ? ry + 24 : ry + 26, got ? CHIP : tl === null ? RED : INK, wide ? 20 : 14, wide ? "left" : "right", 800);
+    text(ctx, T.tip, wide ? rx + 220 : 16, wide ? ry : ry + 26, MUTED, 12, "left", 700);
+    text(ctx, tipTxt, wide ? rx + 220 : w - 16, wide ? ry + 24 : ry + 26, got ? CHIP : tl === null ? RED : INK, wide ? 20 : 14, wide ? "left" : "right", 800);
   });
   return (
     <Figure canvasRef={ref} props={props} h={400} hm={656}>

@@ -1,22 +1,23 @@
 "use client";
 
-/** Helpers shared by the ViT essay figures: the owner's cat drawing cut 2 × 2, patch colours, weighted V chains. */
+/** Helpers shared by the ViT essay figures: the 국밥 photo cut 2 × 2, patch colours, weighted V chains. */
 
 import { useEffect, useRef } from "react";
-import { CAT_SRC } from "./cat-grids";
 import { INK, MUTED, disc, fmt, rgba, seg, tag, text, textWidth, vec, type Plane } from "./fig-kit";
 import type { Ctx } from "./kit";
 
-/** ① left ear, ② right ear, ③ left eye, ④ nose: one colour each, kept across the chapter. */
+/** ① the 뚝배기's upper half, ② the 깍두기 plate and spoon head, ③ the 뚝배기's lower half, ④ the rice bowl and spoon handle: one colour each. */
 export const P_COL = ["#db2777", "#7c3aed", "#0e7fc7", "#8b5e3c"];
 export const CLS_COL = "#0f766e";
 export const MARKS = ["①", "②", "③", "④"];
-export const BG_RGB = "rgb(253,236,226)";
+/** The plain table colour, used to paint a patch empty. */
+export const BG_RGB = "rgb(235,230,224)";
+export const PHOTO_SRC = "/study/gukbap-table.webp";
 
 export const vfmt = (v: number[], d = 2) => `[${v.map((x) => fmt(x, d)).join(", ")}]`;
 
 /** The image at `src`; the ref stays empty until it has loaded (figures repaint every frame). */
-export function useImg(src: string = CAT_SRC.head) {
+export function useImg(src: string = PHOTO_SRC) {
   const ref = useRef<HTMLImageElement | null>(null);
   useEffect(() => {
     const img = new window.Image();
@@ -26,7 +27,7 @@ export function useImg(src: string = CAT_SRC.head) {
   return ref;
 }
 
-/** Quarter q of the head (0 left ear … 3 nose) into a box; q < 0 is plain background. `fade` mixes in background. */
+/** Quarter q of the photo (0 top left … 3 bottom right) into a box; q < 0 is plain table. `fade` mixes in the table colour. */
 export function quarter(ctx: Ctx, img: HTMLImageElement | null, q: number, x: number, y: number, s: number, fade = 0) {
   if (q >= 0 && img) {
     const n = img.naturalWidth / 2;
@@ -40,7 +41,7 @@ export function quarter(ctx: Ctx, img: HTMLImageElement | null, q: number, x: nu
   }
 }
 
-/** The head cut 2 × 2. `slots[i]` is the quarter shown in slot i; grid lines and slot badges on top. */
+/** The photo cut 2 × 2. `slots[i]` is the quarter shown in slot i; grid lines and slot badges on top. */
 export function photo4(ctx: Ctx, img: HTMLImageElement | null, x: number, y: number, S: number, slots: number[] = [0, 1, 2, 3], opts: { fade?: number[]; badges?: boolean } = {}) {
   const c = S / 2;
   slots.forEach((q, i) => quarter(ctx, img, q, x + (i % 2) * c, y + Math.floor(i / 2) * c, c, opts.fade?.[i] ?? 0));

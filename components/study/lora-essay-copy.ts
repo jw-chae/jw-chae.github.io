@@ -374,28 +374,30 @@ export const loraEssay: Record<string, Partial<StudySection>> = {
 
 /** Canvas labels of the essay figures. */
 export const loraFig = {
+  /** The three outputs of the running 3 × 3 example: how much broth, green onion and meat goes into the bowl. */
+  outNames: ["육수", "파", "고기"],
   wall: {
     tasks: "맞출 일의 수", full: "일마다 통째로 저장 (full fine-tuning)", crate: "한 칸 = GPT-3 한 벌, 350GB", copies: "모델", unit: "개",
     lora: "모델 한 벌 + 일마다 작은 파일 (LoRA)", hair: "파일", fileEach: "파일 하나", ratio: "차이", times: "배", same: "일이 하나면 거의 같다",
   },
-  wires: { inputs: "입력 x", outputs: "출력 y = W x", hint: "막대 끝을 끌어보자", tap: "출력을 누르면 그 행의 계산이 보인다", row: "계산을 볼 출력", reset: "x = [2, 1, 1]로" },
+  wires: { inputs: "주문 특징 x", outputs: "배식량 y = W x", hint: "막대 끝을 끌어보자", tap: "재료를 누르면 그 행의 계산이 보인다", row: "계산을 볼 재료", reset: "x = [2, 1, 1]로" },
   tune: {
-    w: "W", dw: "ΔW = 지금의 W − 처음의 W", nonzero: "0이 아닌 칸", ringNote: "테두리: 처음과 달라진 칸", out: "입력 [2, 1, 1]의 출력",
-    legW: "처음 W가 내던 값", legDw: "ΔW가 더한 몫", legWant: "나와야 할 출력", legShort: "회색: 처음 W · 주황: ΔW가 더한 몫 · 빨강: 정답",
+    w: "W", dw: "ΔW = 지금의 W − 처음의 W", nonzero: "0이 아닌 칸", ringNote: "테두리: 처음과 달라진 칸", out: "주문 [2, 1, 1]의 배식량",
+    legW: "본점 표대로의 양", legDw: "ΔW가 더한 몫", legWant: "부산점이 원하는 양", legShort: "회색: 본점 · 주황: ΔW가 더한 몫 · 빨강: 부산점",
     play: "재생", pause: "멈춤", step: "full fine-tuning step",
   },
   plaid: {
-    a: "A (기준이 되는 행)", b: "B (행마다의 배수)", hint: "막대 끝을 끌어보자", eq: "ΔW = B · A", count: "들고 있는 숫자: B 3개 + A 3개 = 6개",
+    a: "A (기준이 되는 행)", b: "B (재료마다의 배수)", hint: "막대 끝을 끌어보자", eq: "ΔW = B · A", count: "들고 있는 숫자: B 3개 + A 3개 = 6개",
     cell: "칸 하나 = B의 그 행 숫자 × A의 그 열 숫자", example: "2행 3열:", reset: "처음 값으로",
   },
-  hour: { input: "입력 x", mid: "A · x", output: "더해지는 것", hint: "입력 막대 끝을 끌어보자", bIs: "B", dashed: "점선: B", filled: "주황: B × (A · x)", preset: "입력" },
+  hour: { input: "주문 특징 x", mid: "보정량 A · x", output: "더해지는 양", hint: "주문 막대 끝을 끌어보자", bIs: "B", dashed: "점선: B", filled: "주황: B × (A · x)", preset: "주문" },
   map: {
     c1: "첫째 열", c2: "둘째 열", now: "지금의 W", colNote1: "첫째 열: (1, 0)이 가는 자리", colNote2: "둘째 열: (0, 1)이 가는 자리",
-    dots: "점 81개가 입력이다.", dots2: "전부 W를 곱한 자리로 옮겨 간다.", colShort: "두 열 = 두 화살표", apply: "W 적용", reset: "W 되돌리기",
+    dots: "점 81개가 주문 81가지다.", dots2: "전부 W를 곱한 자리로 옮겨 간다.", colShort: "두 열 = 두 화살표", apply: "W 적용", reset: "W 되돌리기",
   },
   squash: {
     zero: "A · p = 0", line: "B 방향 직선", hint: "A 끝을 끌어보자", dw: "ΔW = B · A", rows: "둘째 행 =", rowsEnd: " × 첫째 행",
-    color: "점의 색: A가 잰 숫자 A · p", color2: "모든 점이 B 방향 직선 위로 간다", colorShort: "색: A · p, 모두 B 방향 직선 위로", apply: "B · A 적용", reset: "A, B 되돌리기",
+    color: "점의 색: A가 잰 보정량 A · p", color2: "모든 점이 B 방향 직선 위로 간다", colorShort: "색: A · p, 모두 B 방향 직선 위로", apply: "B · A 적용", reset: "A, B 되돌리기",
   },
   push: {
     hint: "B 끝을 끌어보자", base: "W로 옮긴 자리", added: "ΔW가 더하는 몫", after: "W + ΔW로 옮긴 자리", sayOne: "화살표가 전부 B와 나란하다", sayTwo: "화살표 방향이 점마다 다르다",
@@ -403,20 +405,20 @@ export const loraFig = {
   },
   layers: {
     original: "원래 행렬", sum: "겹친 것:", unit: "장", layer: "방금 더한 성분:", nth: "번째", none: "아직 겹친 게 없다", left: "남는 오차", numbers: "적어야 할 숫자",
-    sigma: "성분마다의 세기 (특이값)", hint: "막대를 따라 끌어보자", matrix: "행렬", names: { times: "구구단표", cat: "상차림 사진", noise: "잡음" }, layers: "겹친 성분 수",
+    sigma: "성분마다의 세기 (특이값)", hint: "막대를 따라 끌어보자", matrix: "행렬", names: { times: "구구단표", meal: "상차림 사진", noise: "잡음" }, layers: "겹친 성분 수",
   },
   shapes: {
     w: "W: d × d", frozen: "얼림", ba: "B · A", notBuilt: "만들지 않는다", thick: "두께", frozenN: "W의 숫자 (고치지 않는다)", trainN: "A와 B의 숫자 (학습한다)",
     ratio: "W에 대한 비율", r: "rank r", d: "행렬 크기 d",
   },
   side: {
-    w: "W (얼림)", wChanged: "바뀐 칸", ba: "B · A", out: "입력 [2, 1, 1]의 출력", startNoisy: "B가 0이 아니라 처음부터 출력이 흐트러졌다", startZero: "B = 0이라 출력이 W x 그대로다",
+    w: "W (얼림)", wChanged: "바뀐 칸", ba: "B · A", out: "주문 [2, 1, 1]의 배식량", startNoisy: "B가 0이 아니라 첫 그릇부터 양이 흐트러졌다", startZero: "B = 0이라 본점 양 W x 그대로다",
     going: "테두리: 처음과 달라진 칸", play: "재생", pause: "멈춤", step: "training step", bStart: "B의 처음 값", zero: "0", noisy: "아무 값",
   },
   rank: { loss: "남는 오차 (log 눈금)", floor: "이 rank의 바닥", steps: "training step", final: "240 step 뒤", share: "목표 ΔW의 성분마다의 몫", held: "branch가 잡는 성분", unit: "개", rest: "남는 몫", r: "rank r" },
   alpha: { loss: "남는 오차 (log 눈금), r = 2", floor: "바닥", steps: "training step", diverged: "발산", to10: "10% 아래까지", boom: "발산", scale: "α / r" },
-  fold: { merged: "W' = W + B · A", w: "W (얼림)", ba: "B · A", out: "출력", twoPath: "두 경로:", onePath: "합친 행렬 하나:", gap: "차이", mults: "입력 하나에 드는 곱셈", mode: "계산 방식", split: "두 경로", merge: "merge" },
-  mix: { merged: "합친 행렬 W'", back: "세기가 둘 다 0이면 원래 W다", leg1: "주황: adapter 1", leg2: "보라: adapter 2", gap: "따로 계산한 것과의 차이", w1: "adapter 1의 세기", w2: "adapter 2의 세기" },
+  fold: { merged: "W' = W + B · A", w: "W (얼림)", ba: "B · A", out: "배식량", twoPath: "두 경로:", onePath: "합친 행렬 하나:", gap: "차이", mults: "주문 하나에 드는 곱셈", mode: "계산 방식", split: "두 경로", merge: "merge" },
+  mix: { merged: "합친 행렬 W'", back: "세기가 둘 다 0이면 본점 W다", leg1: "주황: 부산점 adapter", leg2: "보라: 대전점 adapter", gap: "따로 계산한 것과의 차이", w1: "부산점 adapter 세기", w2: "대전점 adapter 세기" },
   modules: {
     attn: "attention", mlp: "MLP", names: { q: "W_Q", k: "W_K", v: "W_V", o: "W_O", mlp: "MLP" } as Record<string, string>, mlpNames: ["gate", "up", "down"],
     hint: "행렬을 눌러보자", scale: "정사각형 한 변이 4096이다. 주황 띠가 branch", count: "학습되는 숫자 (블록 32개)", share: "전체 67억 개 중", file: "파일",

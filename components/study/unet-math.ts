@@ -20,17 +20,17 @@ function mulberry(seed: number) {
   };
 }
 
-/** Ground truth: a round "cell" with a thin arm, on a 24×24 grid. */
+/** Ground truth of a made-up 24×24 bowl, valued by greenness like U-Net 01–04: one round scallion piece with a thin strand of scallion. */
 export const TRUTH: Grid = grid(UN, (r, c) => {
   const body = ((r - 11.5) / 6.2) ** 2 + ((c - 9.5) / 5.4) ** 2 <= 1;
   const arm = r >= 10 && r <= 11 && c >= 14 && c <= 21;
   return body || arm ? 1 : 0;
 });
 
-/** Isolated bright specks in the background: at most one per 4×4 block, never touching the cell. */
+/** Bits of chopped green chilli (청양고추) on the soup: green like the scallion, one cell each, at most one per 4×4 block, never touching it. */
 export const SPECKS: [number, number][] = [[1, 2], [2, 13], [1, 21], [2, 17], [6, 1], [17, 20], [21, 3], [22, 12], [19, 17], [17, 1], [21, 22], [3, 7]];
 
-/** The noisy photograph the network would see. */
+/** The greenness the network would see: scallion about 0.86, soup about 0.14, a little noise, the chilli bits 0.92. */
 export const PHOTO: Grid = (() => {
   const r = mulberry(31);
   const g = grid(UN, (y, x) => Math.min(1, Math.max(0, 0.14 + 0.72 * TRUTH.d[y * UN + x] + (r() - 0.5) * 0.14)));
@@ -64,7 +64,7 @@ export function patchMean(img: Grid, k: number, r: number, c: number): number {
 /** Scene 1: classify every pixel from the mean brightness of the k×k patch around it. */
 export const patchPredict = (img: Grid, k: number): Grid => grid(img.n, (r, c) => (patchMean(img, k, r, c) > 0.5 ? 1 : 0));
 
-/** The two pixels the patch scene follows: one on the thin arm (cell) and one noise speck (background). */
+/** The two cells the patch scene follows: one on the thin scallion strand (파) and one chilli bit (not 파). */
 export const PATCH_PICKS: { arm: [number, number]; speck: [number, number] } = { arm: [10, 18], speck: [2, 13] };
 
 export function avgPool(g: Grid): Grid {
@@ -74,23 +74,8 @@ export function avgPool(g: Grid): Grid {
 
 export const nearestUp = (g: Grid, factor: number): Grid => grid(g.n * factor, (r, c) => g.d[Math.floor(r / factor) * g.n + Math.floor(c / factor)]);
 
-/**
- * Scene 2's mask: the owner's whole cat (public/study/cat-square.png, 512×512) as 32×32 blocks of 16×16 px, 1 where more than half
- * of the block lies inside the cat's outline. The outside is the flood fill from the image border over pixels within 40
- * (|R−r|+|G−g|+|B−b|, 0–255 scale) of the background colour (253, 236, 226). Rows 0–7, columns 11–18 are the crop of U-Net 01–04.
- */
-const CAT_ROWS = [
-  "00000000000000000000000000000000", "00000000000000000000001000000000", "00000000000000000000011000000000", "00000000000000110000011100000000",
-  "00000000000000111101111100000000", "00000000000000111111111100000000", "00000000000000011111111100000000", "00000000000000011111111100000000",
-  "00000000000000001111111100000000", "00000000000000001111111000000000", "00000000000000000111111000000000", "00000000000000000111111000000000",
-  "00000000000000011111111000000000", "00000000000001111111111100000000", "00000000000011111111111100000000", "00000000000111111111111000000000",
-  "00000000000111111111111000000000", "00000000001111111111110000000000", "00000000001111111111110000000000", "00000000001111111111110000000000",
-  "00000000011111111111110000000000", "00000000011111111111110000000000", "00000000011111111111110000000000", "00000000011111111111110000000000",
-  "00000000011111111111110000000000", "00000000011111111111110000000000", "00000000111111111111110000000000", "00000000111111111111111000000000",
-  "00000001111111111111111100000000", "00000001111111111111111000000000", "00000000001111111111000000000000", "00000000000000000000000000000000",
-];
-export const CAT_N = 32;
-export const CAT_MASK: Grid = grid(CAT_N, (r, c) => (CAT_ROWS[r][c] === "1" ? 1 : 0));
+/** Scene 2's masks come from meal-parts.json: `labels` is a grid of part indices, `parts` the indices that count as the object. */
+export const partMask = (labels: number[][], parts: number[]): Grid => grid(labels.length, (r, c) => (parts.includes(labels[r][c]) ? 1 : 0));
 
 /** Scene 2: shrink `depth` times by 2×2 averaging, then blow straight back up. */
 export function downThenUp(mask: Grid, depth: number): { small: Grid; back: Grid } {
@@ -113,17 +98,18 @@ export function bilinearUp(g: Grid): Grid {
 export const transposedUp = (g: Grid, kernel: number[]): Grid =>
   grid(2 * g.n, (r, c) => g.d[Math.floor(r / 2) * g.n + Math.floor(c / 2)] * kernel[(r % 2) * 2 + (c % 2)]);
 
-/** Scene 3 grows the 4×4 map of U-Net 02 (the cat crop pooled once, from unet-walk-math.ts). Its stamp is hand-set. */
+/** Scene 3 grows the 4×4 map of U-Net 02 (the scallion crop pooled once, from unet-walk-math.ts). Its stamp is hand-set:
+ *  the top-left weight raised so that cell ①, top left in its 2×2 block, comes back at its own greenness. */
 export const STAMP_COPY = [1, 1, 1, 1];
-export const STAMP_LEARNED = [1.0, 0.7, 0.7, 0.4];
+export const STAMP_LEARNED = [1.33, 1, 1, 1];
 
 /** Scene 4: what the decoder gets from below (coarse) and across the bridge (fine), and their combination. */
 export function skipFusion(img: Grid): { coarseSmall: Grid; coarse: Grid; fine: Grid; fused: Grid } {
-  const coarseSmall = avgPool(avgPool(img));                       // 24 → 6: knows "cell region", not the border
+  const coarseSmall = avgPool(avgPool(img));                       // 24 → 6: knows "scallion region", not the border
   const coarse = threshold(nearestUp(coarseSmall, 4), 0.26);
-  const fine = threshold(img, 0.5);                                 // full resolution: exact border, but specks too
+  const fine = threshold(img, 0.5);                                 // full resolution: exact border, but the chilli bits too
   const n = img.n;
-  // a pixel survives if the fine map says "bright" and the coarse map says "cell region" here or in a touching block
+  // a cell survives if the fine map says "green" and the coarse map says "scallion region" here or in a touching block
   const near = grid(n, (r, c) => {
     for (const [dr, dc] of [[0, 0], [-4, 0], [4, 0], [0, -4], [0, 4]]) {
       const y = r + dr, x = c + dc;
@@ -192,8 +178,8 @@ export function encoderRF(input = 256, levels = 4, ch0 = 64): RFStep[] {
   return out;
 }
 
-/** 06 · The cat mask shrunk `depth` times and copied back, and its IoU with the full mask. */
-export const maskIoU = (depth: number) => iou(downThenUp(CAT_MASK, depth).back, CAT_MASK);
+/** 06 · A mask shrunk `depth` times and copied back, and its IoU with the full mask. */
+export const maskIoU = (mask: Grid, depth: number) => iou(downThenUp(mask, depth).back, mask);
 
 /** 07 · The single 2×2 stamp that comes closest (least squares) to the original when it grows `small` back to `big`. */
 export function bestStamp(small: Grid, big: Grid): number[] {

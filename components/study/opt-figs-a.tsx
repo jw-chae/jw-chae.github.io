@@ -9,18 +9,18 @@ import type { Ctx } from "./kit";
 import { optFig } from "./opt-essay-copy";
 import { MON, START, P_GRAD, add2, curv, dot2, f, grad, norm2, runGD, stepCurves, stepsTo, type Fit, type V2 } from "./opt-essay-math";
 import {
-  C, arrowPx, bottom, cX, cY, chartAxes, curve, dKg, dX, dY, decades, ellipseAt, ellipses, heat, kittens, levelsOf, mapFrame,
+  C, arrowPx, bottom, bowls, cX, cY, chartAxes, curve, dSalt, dX, dY, decades, ellipseAt, ellipses, heat, levelsOf, mapFrame,
   newClock, pathP, proj3, sg, sci, surface, surfaceContour, tick, useTurn, wrapTag, type Box, type Chart, type Surf,
 } from "./opt-figkit";
 
-export const MAP_B: Bounds = [-0.65, 1.55, -0.22, 0.86];
+export const MAP_B: Bounds = [-2.6, 6.2, -0.88, 3.44];
 const LEVELS = levelsOf(MON);
 const fMon = (u: number, v: number) => f(MON, [u, v]);
 const clampP = (p: V2, b: Bounds = MAP_B): V2 => [clamp(p[0], b[0] + 0.01, b[1] - 0.01), clamp(p[1], b[2] + 0.01, b[3] - 0.01)];
 
-/** The (b, w) map of the kitten loss: wash, contour ellipses, frame and the bottom. */
-export function lineMap(ctx: Ctx, P: Plane, F: Fit, key: string, nb: string, nw: string, small: boolean, levels = LEVELS, tickStep = 0.5, bottomLabel?: string) {
-  heat(ctx, P, key, (u, v) => f(F, [u, v]), F.fOpt, F.fOpt + 6);
+/** The (b, w) map of the salting rule's loss: wash, contour ellipses, frame and the bottom. */
+export function lineMap(ctx: Ctx, P: Plane, F: Fit, key: string, nb: string, nw: string, small: boolean, levels = LEVELS, tickStep = 1, bottomLabel?: string) {
+  heat(ctx, P, key, (u, v) => f(F, [u, v]), F.fOpt, F.fOpt + 96);
   ctx.save();
   ctx.beginPath();
   ctx.rect(P.X(P.b[0]), P.Y(P.b[3]), (P.X(P.b[1]) - P.X(P.b[0])), (P.Y(P.b[2]) - P.Y(P.b[3])));
@@ -32,7 +32,7 @@ export function lineMap(ctx: Ctx, P: Plane, F: Fit, key: string, nb: string, nw:
 }
 
 /* ------------------------------------------------------------------ */
-/* 01a · One line is one point on the map                              */
+/* 01a · One salting rule is one point on the map                      */
 /* ------------------------------------------------------------------ */
 
 export function FitFig() {
@@ -48,16 +48,16 @@ export function FitFig() {
     const [b, wv] = p.current, fv = f(MON, p.current);
 
     // the map
-    lineMap(ctx, P, MON, "mon", T.bName, T.wName, !wide, LEVELS, 0.5, best ? T.best : undefined);
+    lineMap(ctx, P, MON, "mon", T.bName, T.wName, !wide, LEVELS, 1, best ? T.best : undefined);
     ellipseAt(ctx, P, MON, fv, rgba(C.step, 0.55), 1.4, [5, 4]);
     const mx = P.X(b), my = P.Y(wv);
     grip(ctx, mx, my, INK, t, false);
     disc(ctx, mx, my, 6, INK, "#ffffff", 2);
-    tag(ctx, `(${fmt(b)}, ${fmt(wv)})`, mx + 14, my - 14, INK, wide ? 12.5 : 11.5, mx > P.X(1.1) ? "right" : "left", 700);
+    tag(ctx, `(${fmt(b)}, ${fmt(wv)})`, mx + 14, my - 14, INK, wide ? 12.5 : 11.5, mx > P.X(4.4) ? "right" : "left", 700);
     fr.add({ id: "p", x: mx, y: my, move: (px, py) => { p.current = clampP([P.U(px), P.V(py)]); if (!moved) setMoved(true); } });
 
-    // the kittens and the line
-    kittens(ctx, DB, p.current, { xName: T.age, yName: T.kg, resid: true, small: !wide });
+    // the bowls and the rule
+    bowls(ctx, DB, p.current, { xName: T.cup, yName: T.salt, resid: true, small: !wide });
     if (best) seg(ctx, dX(DB, 0), dY(DB, MON.opt[0]), dX(DB, 4.4), dY(DB, MON.opt[0] + MON.opt[1] * 4.4), rgba(C.opt, 0.9), 2, [6, 4]);
     const XA = 0.3, XB = 4.1;
     const ya = b + wv * XA, yb = b + wv * XB;
@@ -70,14 +70,14 @@ export function FitFig() {
     disc(ctx, ax, ay, 5.5, C.step, "#ffffff", 1.8);
     grip(ctx, bx, by, C.step, t, fr.fresh && !fr.reduce);
     disc(ctx, bx, by, 5.5, C.step, "#ffffff", 1.8);
-    if (fr.fresh) tag(ctx, T.hint, bx - 16, by - 26, C.step, 12, "right", 700);
-    fr.add({ id: "a", x: ax, y: ay, move: (_px, py) => setLine(clamp(dKg(DB, py), -0.4, 2.6), b + wv * XB) });
-    fr.add({ id: "b", x: bx, y: by, move: (_px, py) => setLine(b + wv * XA, clamp(dKg(DB, py), -0.4, 2.6)) });
+    if (fr.fresh) tag(ctx, T.hint, bx - 16, by + 26, C.step, 12, "right", 700);
+    fr.add({ id: "a", x: ax, y: ay, move: (_px, py) => setLine(clamp(dSalt(DB, py), -1.6, 10.4), b + wv * XB) });
+    fr.add({ id: "b", x: bx, y: by, move: (_px, py) => setLine(b + wv * XA, clamp(dSalt(DB, py), -1.6, 10.4)) });
 
     // readout
     tag(ctx, T.loss, DB.x, wide ? 20 : 16, MUTED, 12.5, "left", 700);
-    tag(ctx, fv.toFixed(3), DB.x + (wide ? 124 : 118), wide ? 20 : 16, C.step, wide ? 22 : 18, "left", 800);
-    tag(ctx, `${T.minIs} ${MON.fOpt.toFixed(4)}`, DB.x + (wide ? 196 : 182), wide ? 21 : 17, C.opt, wide ? 12 : 11, "left", 700);
+    tag(ctx, fv.toFixed(2), DB.x + (wide ? 124 : 118), wide ? 20 : 16, C.step, wide ? 22 : 18, "left", 800);
+    tag(ctx, `${T.minIs} ${MON.fOpt.toFixed(2)}`, DB.x + (wide ? 196 : 182), wide ? 21 : 17, C.opt, wide ? 12 : 11, "left", 700);
     if (wide) tag(ctx, T.pointIs, P.X(P.b[1]), 14, MUTED, 12, "right", 600);
   });
   return (
@@ -92,8 +92,8 @@ export function FitFig() {
 /* 01b · The same landscape from the side, filled with water            */
 /* ------------------------------------------------------------------ */
 
-const SURF_B: Bounds = [-0.65, 1.55, -0.22, 0.98];
-const z3 = (fv: number) => 1 - Math.exp(-fv / 2.2);
+const SURF_B: Bounds = [-2.6, 6.2, -0.88, 3.92];
+const z3 = (fv: number) => 1 - Math.exp(-fv / 35.2);
 const SURF: Omit<Surf, "water"> = { key: "mon", b: SURF_B, fn: fMon, z: z3, n: 30, fh: 0.55 };
 
 export function SurfaceFig() {
@@ -102,7 +102,7 @@ export function SurfaceFig() {
   const [lvl, setLvl] = useState(0.24);   // slider 0..1 on a log scale of f
   const [top, setTop] = useState(false);
   const blend = useRef(0);
-  const water = MON.fOpt * Math.exp(lvl * Math.log(1.6 / MON.fOpt));
+  const water = MON.fOpt * Math.exp(lvl * Math.log(25.6 / MON.fOpt));
   const { ref, props } = useFig((ctx, w, h, _t, fr) => {
     if (w < 200) return;
     const wide = w >= 620;
@@ -130,12 +130,12 @@ export function SurfaceFig() {
     lineMap(ctx, P, MON, "mon", T.bName, T.wName, true);
     ellipseAt(ctx, P, MON, water, C.soft, 2.4);
     tag(ctx, T.above, P.X(P.b[0]), P.Y(P.b[3]) - 34, INK, 12.5, "left", 800);
-    tag(ctx, `${T.level} ${water.toFixed(3)}`, wide ? P.X(P.b[0]) : 14, wide ? P.Y(P.b[2]) + 46 : h - 14, C.soft, 13, "left", 800);
+    tag(ctx, `${T.level} ${water.toFixed(2)}`, wide ? P.X(P.b[0]) : 14, wide ? P.Y(P.b[2]) + 46 : h - 14, C.soft, 13, "left", 800);
   });
   return (
     <Figure canvasRef={ref} props={props} h={420} hm={540}>
       <label className="ad-ctl" style={{ flex: "1 1 220px" }}>
-        <span>{T.levelCtl} <b>{water.toFixed(3)}</b></span>
+        <span>{T.levelCtl} <b>{water.toFixed(2)}</b></span>
         <input type="range" min={0} max={1} step={0.01} value={lvl} onChange={(e) => setLvl(Number(e.target.value))} />
       </label>
       <label className="ad-ctl" style={{ flex: "1 1 160px" }}>
@@ -151,7 +151,7 @@ export function SurfaceFig() {
 /* 02a · The slope in every direction, and the one that climbs fastest  */
 /* ------------------------------------------------------------------ */
 
-const GSCALE = 0.16;   // map units per unit of gradient, for drawing ∇f
+const GSCALE = 0.12;   // map units per unit of gradient, for drawing ∇f
 export function CompassFig() {
   const T = optFig.compass;
   const p = useRef<V2>([...P_GRAD]);
@@ -180,7 +180,7 @@ export function CompassFig() {
     const slope = dot2(g, d);
     disc(ctx, cx, cy, 5.5, INK, "#ffffff", 2);
     grip(ctx, hx, hy, C.step, t, fr.fresh && !fr.reduce);
-    if (fr.fresh) tag(ctx, T.hint, wide ? hx + 14 : hx + 10, wide ? hy - 16 : hy + 26, C.step, 12, wide ? "left" : "right", 700);
+    if (fr.fresh) tag(ctx, T.hint, wide ? hx + 14 : hx - 16, wide ? hy - 16 : hy - 20, C.step, 12, wide ? "left" : "right", 700);
     fr.add({ id: "d", x: hx, y: hy, move: (px, py) => { ang.current = Math.atan2(-(py - cy), px - cx); if (!moved) setMoved(true); } });
     fr.add({ id: "p", x: cx, y: cy, r: 16, move: (px, py) => { p.current = clampP([P.U(px), P.V(py)]); if (!moved) setMoved(true); } });
 
@@ -217,7 +217,7 @@ export function CompassFig() {
 export function TaylorFig() {
   const T = optFig.taylor;
   const [dir, setDir] = useState(0);
-  const [tt, setTt] = useState(0.3);
+  const [tt, setTt] = useState(1.2);
   const p = useRef<V2>([...P_GRAD]);
   const { ref, props } = useFig((ctx, w, h, t, fr) => {
     if (w < 200) return;
@@ -229,7 +229,7 @@ export function TaylorFig() {
     lineMap(ctx, P, MON, "mon", T.bName, T.wName, true);
     // the line through θ along d
     ctx.save(); ctx.beginPath(); ctx.rect(P.X(P.b[0]), P.Y(P.b[3]), (P.X(P.b[1]) - P.X(P.b[0])), (P.Y(P.b[2]) - P.Y(P.b[3]))); ctx.clip();
-    seg(ctx, P.X(th[0] - 3 * d[0]), P.Y(th[1] - 3 * d[1]), P.X(th[0] + 3 * d[0]), P.Y(th[1] + 3 * d[1]), rgba(C.step, 0.7), 1.6);
+    seg(ctx, P.X(th[0] - 12 * d[0]), P.Y(th[1] - 12 * d[1]), P.X(th[0] + 12 * d[0]), P.Y(th[1] + 12 * d[1]), rgba(C.step, 0.7), 1.6);
     ctx.restore();
     const q = add2(th, d, tt);
     disc(ctx, P.X(q[0]), P.Y(q[1]), 4.5, C.step, "#ffffff", 1.4);
@@ -250,20 +250,20 @@ export function TaylorFig() {
     }
 
     // the slice
-    const tm = 0.5;
+    const tm = 2;
     const yv = (x: number) => f0 + s * x + 0.5 * k * x * x;
     const ys = [yv(-tm), yv(tm), f0 + s * -tm, f0 + s * tm, yv(0)];
     const lo = Math.min(...ys, 0), hi = Math.max(...ys);
     const G: Chart = wide
       ? { x: w * 0.36 + 44, y: 40, w: w * 0.64 - 66, h: h - 132, x0: -tm, x1: tm, y0: lo - 0.05 * (hi - lo), y1: hi + 0.08 * (hi - lo) }
       : { x: 44, y: P.Y(P.b[2]) + 52, w: w - 62, h: 190, x0: -tm, x1: tm, y0: lo - 0.05 * (hi - lo), y1: hi + 0.08 * (hi - lo) };
-    chartAxes(ctx, G, T.tAxis, T.fAxis, [[-0.5, "−0.5"], [-0.25, "−0.25"], [0, "0"], [0.25, "0.25"], [0.5, "0.5"]], [[f0, fmt(f0)]], !wide);
+    chartAxes(ctx, G, T.tAxis, T.fAxis, [[-2, "−2"], [-1, "−1"], [0, "0"], [1, "1"], [2, "2"]], [[f0, fmt(f0)]], !wide);
     curve(ctx, G, Array.from({ length: 81 }, (_, i) => { const x = -tm + (2 * tm * i) / 80; return [x, f0 + s * x] as [number, number]; }), rgba(C.step, 0.9), 2, [6, 4]);
     curve(ctx, G, Array.from({ length: 81 }, (_, i) => { const x = -tm + (2 * tm * i) / 80; return [x, yv(x)] as [number, number]; }), INK, 2.6);
     const X = cX(G, tt), ya = cY(G, yv(tt)), yl = cY(G, f0 + s * tt);
     if (Math.abs(ya - yl) > 3) {
       seg(ctx, X, yl, X, ya, rgba(C.up, 0.85), 3);
-      tag(ctx, `${T.gap} ${fmt(0.5 * k * tt * tt, 3)}`, X + (tt > 0.2 ? -8 : 8), (ya + yl) / 2, C.up, 12, tt > 0.2 ? "right" : "left", 800);
+      tag(ctx, `${T.gap} ${fmt(0.5 * k * tt * tt, 2)}`, X + (tt > 0.8 ? -8 : 8), (ya + yl) / 2, C.up, 12, tt > 0.8 ? "right" : "left", 800);
     }
     disc(ctx, X, ya, 5, INK, "#ffffff", 1.6);
     disc(ctx, X, yl, 4.5, C.step, "#ffffff", 1.4);
@@ -285,7 +285,7 @@ export function TaylorFig() {
       </div>
       <label className="ad-ctl" style={{ flex: "1 1 200px" }}>
         <span>{T.tCtl} <b>{fmt(tt)}</b></span>
-        <input type="range" min={-0.5} max={0.5} step={0.01} value={tt} onChange={(e) => setTt(Number(e.target.value))} />
+        <input type="range" min={-2} max={2} step={0.05} value={tt} onChange={(e) => setTt(Number(e.target.value))} />
       </label>
     </Figure>
   );
@@ -394,14 +394,14 @@ export function RunFig() {
 
     // f − f* over the steps, log scale
     const G: Chart = wide
-      ? { x: w * 0.58 + 40, y: 44, w: w * 0.42 - 62, h: h - 150, x0: 0, x1: RUN_N, y0: 1e-6, y1: 10, logY: true }
-      : { x: 50, y: P.Y(P.b[2]) + 52, w: w - 68, h: 170, x0: 0, x1: RUN_N, y0: 1e-6, y1: 10, logY: true };
-    chartAxes(ctx, G, T.stepAxis, T.gapAxis, [[0, "0"], [50, "50"], [100, "100"], [150, "150"]], decades(1e-6, 10, 2), !wide);
+      ? { x: w * 0.58 + 40, y: 44, w: w * 0.42 - 62, h: h - 150, x0: 0, x1: RUN_N, y0: 1e-5, y1: 100, logY: true }
+      : { x: 50, y: P.Y(P.b[2]) + 52, w: w - 68, h: 170, x0: 0, x1: RUN_N, y0: 1e-5, y1: 100, logY: true };
+    chartAxes(ctx, G, T.stepAxis, T.gapAxis, [[0, "0"], [50, "50"], [100, "100"], [150, "150"]], decades(1e-5, 100, 2), !wide);
     const vals = pts.map((q, i) => [i, f(MON, q) - MON.fOpt] as [number, number]);
     curve(ctx, G, vals.slice(0, kk + 1), C.step, 2);
     const fk = cur ? f(MON, cur) - MON.fOpt : Infinity;
     const ry = wide ? h - 66 : G.y + G.h + 44, rx = wide ? G.x : 14;
-    const blown = !isFinite(fk) || fk > 50;
+    const blown = !isFinite(fk) || fk > 800;
     tag(ctx, `${T.step} ${kk}   f − f* ${blown ? T.blown : sci(fk)}`, rx, ry, blown ? C.up : INK, 12.5, "left", 800);
     const need = stepsTo(MON, pts);
     tag(ctx, need >= 0 ? `${T.need} ${need}` : e > 2 ? T.diverge : `${T.need} > ${RUN_N}`, rx, ry + 22, need >= 0 ? MUTED : C.up, 12, "left", 700);

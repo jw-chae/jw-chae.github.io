@@ -276,15 +276,18 @@ export function pokeRun(dist: number): { layers: Grid[] } {
 }
 
 /* ================================================================== */
-/* The owner's Siamese cat: the running picture of sections 01–06      */
+/* The 국밥 table photo (meal-grids.json gray9): the running picture   */
 /* ================================================================== */
 
 export const CAT9_ROWS: number[][] = samples.gray9;
 export const CAT_IMG: Grid = { n: 9, d: CAT9_ROWS.flat() };
 export const CAT_SRC_HEAD = "/study/gukbap-table.webp";
-// Top-left corners of four 3 × 3 sampling windows on the meal.
-export const CAT_SPOTS: [number, number][] = [[3, 4], [3, 1], [1, 5], [5, 5]];
-/** Section 01 dims the whole picture by this much. The darkest cell is 0.15, so nothing drops below 0. */
+/** Window top-left corners of section 01 on the 9 × 9 meal: 0 right outline of the 뚝배기 (dark rim | bright table, +0.86),
+ *  1 inside the 뚝배기 (broth and meat mixed, +0.09, same mean brightness 0.64 as window 0), 2 left end of the 깍두기
+ *  (table | red 깍두기, −0.61), 3 top rim of the 뚝배기 (table above, rim below: a horizontal edge, −0.14 here, −1.11 with the
+ *  horizontal kernel). Values from oneCell(CAT_IMG, WALK_KERNEL, r, c). */
+export const CAT_SPOTS: [number, number][] = [[3, 4], [3, 1], [0, 4], [0, 1]];
+/** Section 01 dims the whole picture by this much. The darkest cell is 0.43, so nothing drops below 0. */
 export const CAT_DIM = -0.1;
 /** Add d to every pixel but keep each inside 0..1, as a real pixel must. */
 export const brightenClip = (g: Grid, d: number): Grid => ({ n: g.n, d: g.d.map((v) => Math.min(1, Math.max(0, v + d))) });
@@ -294,9 +297,9 @@ export function rowDiffs(img: Grid, r: number, c: number): number[] {
   return [0, 1, 2].map((u) => img.d[(r + u) * img.n + c + 2] - img.d[(r + u) * img.n + c]);
 }
 
-/* ---- 03 · the trained kernels laid on the cat, and why the cat itself is not the training set ---- */
+/* ---- 03 · the trained kernels laid on the meal photo, and why the photo itself is not the training set ---- */
 
-/** The three bar pictures of the figure plus the cat head, which has no label and was never trained on. */
+/** The three bar pictures of the figure plus the meal photo, which has no label and was never trained on. */
 export const LEARN_SHOW: { x: Grid; y: 0 | 1 | null }[] = [...BAR_SHOW, { x: CAT_IMG, y: null }];
 
 /** size×size crops of a measured cat grid, `step` cells apart. Label 1 when at least half of the cells are dark points,
@@ -318,12 +321,12 @@ export function catCrops(gray: number[][], parts: string[][], size = 8, step = 2
   return out;
 }
 
-/* ---- 06 · poke one pixel of the cat ---- */
+/* ---- 06 · poke one pixel of the meal photo ---- */
 
 export const REACH_MID = 4;
-/** The poked pixel is brightened by this much. The brightest pixel it can hit is 0.78, so it stays at or below 1. */
+/** The poked pixel moves by this much: brighter when it is at most 0.8, darker otherwise (pokeAt), so it stays inside 0..1. */
 export const REACH_DELTA = 0.2;
-/** Three 3×3 averaging layers (padding 1) on the cat head. `dist` = 0 leaves the picture alone, otherwise the pixel
+/** Three 3×3 averaging layers (padding 1) on the meal photo. `dist` = 0 leaves the picture alone, otherwise the pixel
  *  `dist` cells right of the centre is brightened by REACH_DELTA. */
 export function catPokeRun(dist: number): { layers: Grid[] } {
   const input: Grid = { n: 9, d: [...CAT_IMG.d] };
@@ -333,7 +336,7 @@ export function catPokeRun(dist: number): { layers: Grid[] } {
   return { layers };
 }
 
-/* ---- 09 · the hand-built corner units on the cat ---- */
+/* ---- 09 · the hand-built corner units on the meal photo ---- */
 
 /** For each corner unit, the largest "edge map + edge map" sum before the threshold is subtracted. */
 export function cornerPeaks(input: Grid): number[] {

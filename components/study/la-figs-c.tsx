@@ -14,7 +14,7 @@ import { mul2, spreadAt, spreadOf, svd2, svdStage, type M, type V } from "./la-e
 import {
   EYE_COL, arrowPx, blitMap, cam3, catOn, clipPoly, drawCube, liveMap, mapSlot, rgbCss, signedRgb, stageOf, stages, swatchPx, turnHandle, view3,
 } from "./la-figkit";
-import { EYE64, cell, coords, keepK, rms, stored } from "./la-math";
+import { CELLS, EYE64, cell, coords, keepK, rms, stored } from "./la-math";
 import { vtxt } from "./la-figs-a";
 
 const EYE = cell(LA_RGB32, "eyeL");
@@ -100,7 +100,7 @@ export function RsrFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 06 · the cat rebuilt from its strongest rank-1 sheets                */
+/* 06 · the photo rebuilt from its strongest rank-1 sheets              */
 /* ------------------------------------------------------------------ */
 
 const g3 = (v: number): V => [v, v, v];
@@ -235,7 +235,7 @@ export function CloudFig({ keep = false }: { keep?: boolean }) {
     text(ctx, `${k}${T.kept}`, rx, my - 4, INK, 12.5, "left", 800);
     blitMap(ctx, cv, rx, my + 6, ms, ms);
     const kz = ms / 32;
-    ctx.save(); ctx.strokeStyle = EYE_COL; ctx.lineWidth = 2; ctx.strokeRect(rx + 14 * kz - 1, my + 6 + 22 * kz - 1, kz + 2, kz + 2); ctx.restore();
+    ctx.save(); ctx.strokeStyle = EYE_COL; ctx.lineWidth = 2; ctx.strokeRect(rx + CELLS.eyeL[1] * kz - 1, my + 6 + CELLS.eyeL[0] * kz - 1, kz + 2, kz + 2); ctx.restore();
     const sx = rx + ms + 16, re = keepK(p, EYE, k);
     if (sx + 80 < w) {
       [[EYE, T.eye], [re, T.eyeRec]].forEach(([v, n], j) => {
@@ -273,7 +273,7 @@ export function CloudFig({ keep = false }: { keep?: boolean }) {
 const PALL = pcaOf(false);
 const PTS = CELLS32.map((v) => coords(PALL, v).slice(0, 2));
 const EYE_PT = coords(PALL, EYE).slice(0, 2);
-const SB: Bounds = [-1.02, 0.62, -0.3, 0.52];
+const SB: Bounds = [-1.1, 0.45, -0.5, 0.32];
 
 export function SpinFig() {
   const T = laFig.spin;
@@ -294,10 +294,10 @@ export function SpinFig() {
     disc(ctx, P.X(EYE_PT[0]), P.Y(EYE_PT[1]), 5.5, rgbCss(EYE), EYE_COL, 2);
     ctx.restore();
     tag(ctx, T.ax1, P.X(SB[1]) - 6, P.Y(0) + 14, MUTED, 11.5, "right", 700);
-    tag(ctx, T.ax2, P.X(0) + 6, P.Y(SB[3]) + 12, MUTED, 11.5, "left", 700);
-    const R = 0.42, hx = P.X(R * u[0]), hy = P.Y(R * u[1]);
+    tag(ctx, T.ax2, P.X(0) - 6, P.Y(SB[3]) + 12, MUTED, 11.5, "right", 700);
+    const R = 0.27, hx = P.X(R * u[0]), hy = P.Y(R * u[1]);
     grip(ctx, hx, hy, COL.q, t, f.fresh && !f.reduce);
-    if (f.fresh) tag(ctx, T.hint, hx > w - 110 ? hx - 16 : hx + 16, hy - 14, COL.q, 12, hx > w - 110 ? "right" : "left", 700);
+    if (f.fresh) { const left = hx > w - 130; tag(ctx, T.hint, left ? hx - 16 : hx + 18, left ? hy + 26 : hy + 4, COL.q, 12, left ? "right" : "left", 700); }
     f.add({ id: "line", x: hx, y: hy, move: (mx, my) => {
       const a = Math.atan2(P.V(my), P.U(mx));
       phi.current = a < 0 ? a + Math.PI : a;

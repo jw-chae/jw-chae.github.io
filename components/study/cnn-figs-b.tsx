@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { INK, MUTED, chip, clamp, disc, grip, pct, rgba, seg, tag, text, useFig } from "./fig-kit";
 import { Figure } from "./fig-frame";
 import { cnnFig } from "./cnn-essay-copy";
-import { CAT40, CAT40_N } from "./cnn-cat-fine";
+import samples from "./meal-grids.json";
 import {
   CAT_IMG, KERNELS, KERNEL_SEEDS, KERNEL_STEPS, barAt, conv, outSize, pokeAt, predictBar, predictDense, rfSteps, trainDense, trainKernel,
   type Grid,
@@ -222,14 +222,15 @@ export function PokeFig() {
 /* 07 · Stack layers, flip strides; the cone of one top cell widens      */
 /* ------------------------------------------------------------------ */
 
-const CAT: Grid = { n: CAT40_N, d: CAT40 };
+const CAT40_N = samples.gray40.length;
+const CAT: Grid = { n: CAT40_N, d: samples.gray40.flat() };
 const MAX_L = 8;
 
 export function StackFig() {
   const T = cnnFig.stack;
   const [n, setN] = useState(3);
   const [strides, setStrides] = useState<number[]>(() => new Array<number>(MAX_L).fill(1));
-  const centre = useRef<[number, number]>([26, 18]);
+  const centre = useRef<[number, number]>([11, 27]);   // the middle of the 깍두기 plate
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     const st = strides.slice(0, n), steps = rfSteps(st), r = steps[n - 1].r;
     const jumps = [1, ...steps.map((s) => s.j)];          // spacing of layer ℓ's cells, in input pixels
@@ -268,7 +269,7 @@ export function StackFig() {
     tag(ctx, `${T.rf} ${r}×${r} · ${T.jump} ${jumps[n]}`, wide ? fx0 - 60 : 12, wide ? 30 : 22, INK, 13.5, "left", 800);
     if (f.fresh) tag(ctx, T.tap, wide ? fx1 : w - 12, wide ? 30 : fy1 + 26, ORANGE, 12, "right", 700);
 
-    // the same cone on the cat: a square of r×r input pixels
+    // the same cone on the meal photo: a square of r×r input pixels
     const cc = wide ? Math.min((w * 0.44 - 40) / CAT40_N, (h - 90) / CAT40_N) : Math.min(6.5, (w - 28) / CAT40_N);
     const kx = wide ? w - 24 - CAT40_N * cc : (w - CAT40_N * cc) / 2, ky = wide ? 64 : fy1 + 70;
     tag(ctx, T.cat, kx, ky - 18, INK, 12.5, "left", 700);

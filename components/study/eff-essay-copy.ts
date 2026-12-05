@@ -328,11 +328,11 @@ export const effRelated = {
 export const effFig = {
   sweep: {
     map: "feature map", hint: "모서리를 끌어 보자", params: "파라미터", macs: "MACs", same: "그대로", base: "56×56 = 1",
-    stamped: "찍은 자리", perPos: "한 자리에 MAC 36,864번 = 파라미터 수", size: "크기", kernels: "도장 한 벌: 커널 64개, 하나에 3×3×64",
+    stamped: "찍은 자리", perPos: "한 자리에 MAC 36,864번 = 파라미터 수", size: "크기", kernels: "kernel 한 벌: 64개, 하나에 3×3×64",
   },
   area: {
-    width: "파라미터 (커널 한 벌의 숫자 수)", height: "커널을 찍는 자리 H×W", base: "원래 layer", area: "넓이 = MACs",
-    rows: ["파라미터", "자리 수", "MACs"], variants: ["원래", "해상도 절반", "채널 두 배", "1×1 커널"], rule: "MACs = 파라미터 × 자리 수", change: "바꾸기",
+    width: "파라미터 (kernel 한 벌의 숫자 수)", height: "kernel을 찍는 자리 H×W", base: "원래 layer", area: "넓이 = MACs",
+    rows: ["파라미터", "자리 수", "MACs"], variants: ["원래", "해상도 절반", "channel 두 배", "1×1 kernel"], rule: "MACs = 파라미터 × 자리 수", change: "바꾸기",
   },
   race: {
     compute: "계산", peak: "4 TFLOP/s", memory: "메모리 I/O", wait: "기다림", parts: ["가중치", "입력", "출력"], time: "이 layer의 시간",
@@ -344,7 +344,7 @@ export const effFig = {
     mb: "memory-bound", cb: "compute-bound", flops: "FLOPs는 그대로 2억 3121만", bw: "대역폭", reset: "원래 layer로",
   },
   anat: {
-    input: "입력", mid: "depthwise 출력", output: "출력", both: "이웃과 채널을 한 번에", gather: "이웃 모으기", mix: "채널 섞기",
+    input: "입력", mid: "depthwise 출력", output: "출력", both: "이웃과 channel을 한 번에", gather: "이웃 모으기", mix: "channel 섞기",
     per: "출력 숫자 하나에 드는 MAC", dw: "depthwise", pw: "pointwise", modes: ["보통 3×3", "depthwise + pointwise"], mode: "layer", replay: "다시 보기",
   },
   sepbars: {

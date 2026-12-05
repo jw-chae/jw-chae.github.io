@@ -1,7 +1,7 @@
 /** Arithmetic behind the SVM chapter's figures. Import-free so node can run it: every number the essay quotes
- *  comes from here and is checked by a node script (the KKT conditions included). The running example is a cookie
- *  inspection line: a camera measures two numbers per cookie, x1 = how much larger than spec, x2 = how much darker
- *  than spec. y = +1 is a defect, y = -1 a good cookie. */
+ *  comes from here and is checked by a node script (the KKT conditions included). The running example is the pass of a
+ *  국밥 kitchen: every bowl gets two readings, x1 = how much saltier than the house standard (염도계), x2 = how much
+ *  denser than the standard (농도계). y = +1 is a bowl the cook rejects (불량), y = -1 a good one. */
 
 export type P = [number, number];
 export type Pt = { p: P; y: number };
@@ -31,20 +31,20 @@ function gaussPair(r: () => number): P {
 }
 
 /* ------------------------------------------------------------------ */
-/* the cookies                                                          */
+/* the bowls                                                          */
 /* ------------------------------------------------------------------ */
 
-/** Good cookies of the first batch, near spec (0, 0). */
+/** Good bowls of the first batch, near spec (0, 0). */
 export const NORMAL1: P[] = [
   [-1.15, -0.35], [-0.6, 0.65], [0.05, -1.05], [0.55, 0.25], [-0.35, -0.25], [0.95, -0.5], [-0.75, -0.95],
 ];
-/** Burnt cookies of the first batch: larger and darker than spec. */
-export const BURNT1: P[] = [
+/** Over-reduced bowls of the first batch (the stock boiled too long): saltier and denser than spec. */
+export const REDUCED1: P[] = [
   [1.75, 1.85], [2.55, 0.95], [1.3, 2.65], [2.75, 2.25], [2.05, 3.05], [3.25, 1.55],
 ];
-export const D1: Pt[] = [...NORMAL1.map((p) => ({ p, y: -1 })), ...BURNT1.map((p) => ({ p, y: 1 }))];
+export const D1: Pt[] = [...NORMAL1.map((p) => ({ p, y: -1 })), ...REDUCED1.map((p) => ({ p, y: 1 }))];
 
-/** 03: one burnt cookie that came out only a little larger and darker, where the reader first finds it. */
+/** 03: one bowl that reduced only a little, slightly saltier and denser, where the reader first finds it. */
 export const ODD0: P = [1.05, 0.9];
 
 /* ---- the ring: defects on every side of spec (05 to 08) ---- */
@@ -62,9 +62,9 @@ function ringSample(seed: number, nNormal: number, nDefect: number): Pt[] {
   }
   return out;
 }
-/** Training cookies for the kernel sections: the first batch plus later batches with pale, small and misshapen defects. */
+/** Training bowls for the kernel sections: the first batch plus later batches with watered-down, double-salted and thin defects. */
 export const RING: Pt[] = [...D1, ...ringSample(7, 9, 14)];
-/** Cookies held out to test the classifiers of 06 (same distribution as the later batches). */
+/** Bowls held out to test the classifiers of 06 (same distribution as the later batches). */
 export const RING_TEST: Pt[] = ringSample(101, 200, 200);
 export const RING_RADII = { inner: R_IN, outer0: R_OUT0, outer1: R_OUT1 };
 
@@ -78,7 +78,7 @@ export const polyK = (d: number): Kern => (a, b) => dotN(a, b) ** d;
 export const rbfK = (gamma: number): Kern => (a, b) => Math.exp(-gamma * dist2(a, b));
 /** The explicit degree-2 feature map whose dot product is (x·z)^2 in 2-D. */
 export const phi2 = (x: P): number[] => [x[0] * x[0], Math.SQRT2 * x[0] * x[1], x[1] * x[1]];
-/** 05: lift a cookie with its squared distance from spec as a third number. */
+/** 05: lift a bowl with its squared distance from spec as a third number. */
 export const lift = (x: P): number[] => [x[0], x[1], x[0] * x[0] + x[1] * x[1]];
 
 /* ------------------------------------------------------------------ */
@@ -225,24 +225,24 @@ export function perceptron(pts: Pt[], order: number[], maxEpochs = 100) {
   }
   return { w, b, steps, visits, epochs };
 }
-/** Visiting orders for the perceptron figure (seeded shuffles of the 13 cookies). */
+/** Visiting orders for the perceptron figure (seeded shuffles of the 13 bowls). */
 export const ORDERS: number[][] = [11, 23, 5, 42, 77].map((s) => {
   const r = rng(s), o = D1.map((_, i) => i);
   for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
   return o;
 });
 
-/** Distance from the line w·x + b = 0 to the nearest cookie, signed: negative when some cookie is on the wrong side. */
+/** Distance from the line w·x + b = 0 to the nearest bowl, signed: negative when some bowl is on the wrong side. */
 export function lineMargin(pts: Pt[], w: P, b: number) {
   const n = Math.hypot(w[0], w[1]);
   return Math.min(...pts.map(({ p, y }) => (y * (w[0] * p[0] + w[1] * p[1] + b)) / n));
 }
 
-/* ---- tomorrow's cookies: each training cookie again with camera noise ---- */
+/* ---- tomorrow's bowls: each training bowl again with gauge noise ---- */
 
 export const NOISE_SD = 0.35;
 export const NOISE_COPIES = 40;
-/** The same 13 cookies measured again 40 times each, with Gaussian noise of sd 0.35 on both numbers. */
+/** The same 13 bowls measured again 40 times each, with Gaussian noise of sd 0.35 on both numbers. */
 export const JITTER: Pt[] = (() => {
   const r = rng(2024), out: Pt[] = [];
   D1.forEach(({ p, y }) => { for (let c = 0; c < NOISE_COPIES; c++) { const g = gaussPair(r); out.push({ p: [p[0] + NOISE_SD * g[0], p[1] + NOISE_SD * g[1]], y }); } });
@@ -254,7 +254,7 @@ export const errRate = (pts: Pt[], w: P, b: number) => pts.filter(({ p, y }) => 
 /* 02 · the street in a given direction                                  */
 /* ------------------------------------------------------------------ */
 
-/** For the direction u = (cos θ, sin θ): the widest street perpendicular to u that has every good cookie on one side and
+/** For the direction u = (cos θ, sin θ): the widest street perpendicular to u that has every good bowl on one side and
  *  every defect on the other. width < 0 means the two groups overlap along u. */
 export function streetAt(pts: Pt[], theta: number) {
   const u: P = [Math.cos(theta), Math.sin(theta)];
@@ -273,7 +273,7 @@ export const widthCurve = (pts: Pt[], from = -30, to = 120, step = 0.25) => {
   return out;
 };
 
-/* ---- the linear SVM on a set of cookies ---- */
+/* ---- the linear SVM on a set of bowls ---- */
 
 export const HARD_C = 1e4;
 export function linearSvm(pts: Pt[], C = HARD_C) {
@@ -349,7 +349,7 @@ export const rotate = (p: P, th: number): P => [p[0] * Math.cos(th) - p[1] * Mat
 /* 05 · lifting and the kernel trick                                     */
 /* ------------------------------------------------------------------ */
 
-/** Linear SVM on the lifted cookies (x1, x2, x1² + x2²): a plane in 3-D, a circle back on the table. */
+/** Linear SVM on the lifted bowls (x1, x2, x1² + x2²): a plane in 3-D, a circle back on the table. */
 export function liftedSvm(pts: Pt[] = RING, C = HARD_C) {
   const f = svmFit(pts.map((q) => lift(q.p)), pts.map((q) => q.y), C, linK);
   const w = weightOf(f.alpha, f.ys, f.xs);
@@ -358,7 +358,7 @@ export function liftedSvm(pts: Pt[] = RING, C = HARD_C) {
   const r2 = cx * cx + cy * cy - f.b / w[2];
   return { fit: f, w, b: f.b, center: [cx, cy] as P, radius: Math.sqrt(Math.max(0, r2)), sv: svIdx(f), width: 2 / Math.hypot(w[0], w[1], w[2]) };
 }
-/** Plain linear SVM on the ring (soft margin, it cannot separate): how many cookies end up on the wrong side. */
+/** Plain linear SVM on the ring (soft margin, it cannot separate): how many bowls end up on the wrong side. */
 export const ringLinear = (C = 1) => {
   const s = linearSvm(RING, C);
   return { ...s, err: errRate(RING, s.w, s.b) };
@@ -463,7 +463,7 @@ export function ntkTrainer(m: number, seed = 5, pts: Pt[] = RING, lr = NTK_LR) {
     for (let j = 0; j < m; j++) { net.a[j] -= lr * ga[j]; net.w0[j] -= lr * g0[j]; net.w1[j] -= lr * g1[j]; net.c[j] -= lr * gc[j]; }
     st.steps++;
   };
-  /** ‖Θ_now − Θ_0‖_F / ‖Θ_0‖_F on the training cookies. */
+  /** ‖Θ_now − Θ_0‖_F / ‖Θ_0‖_F on the training bowls. */
   const change = () => {
     const T1 = ntkGram(net, xs);
     let num = 0, den = 0;
@@ -482,7 +482,7 @@ export function ntkRun(m: number, seed = 5, pts: Pt[] = RING, steps = NTK_STEPS,
 
 /* ---- 01 doubt: the perceptron's mistake bound ---- */
 
-/** Novikoff's bound (R/γ)² on (x1, x2, 1): R = the longest augmented cookie, γ = the best margin of a unit (w, b). The
+/** Novikoff's bound (R/γ)² on (x1, x2, 1): R = the longest augmented bowl, γ = the best margin of a unit (w, b). The
  *  best (w, b) is the hard-margin SVM without a free offset, solved here by coordinate ascent on its dual. */
 export function perceptronBound(pts: Pt[] = D1) {
   const xs = pts.map(({ p }) => [p[0], p[1], 1]), ys = pts.map((q) => q.y), n = xs.length;

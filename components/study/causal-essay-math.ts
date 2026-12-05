@@ -1,45 +1,45 @@
 /** Causal inference chapter: every number on the page is computed here. Import-free so node can run it. */
 
 /* ------------------------------------------------------------------ */
-/* The kidney-stone table (Charig et al., BMJ 1986): successes / patients */
-/* A = open surgery, B = percutaneous nephrolithotomy; small < 2 cm      */
+/* The 수육 ledger: 200 손님 of one month, revisits / 손님              */
+/* A = got the free 수육, B = did not; "reg" = 단골, "new" = 신규       */
 /* ------------------------------------------------------------------ */
 
 export type Arm = "A" | "B";
-export type Size = "small" | "large";
+export type Kind = "new" | "reg";
 export const ARMS: Arm[] = ["A", "B"];
-export const SIZES: Size[] = ["small", "large"];
+export const KINDS: Kind[] = ["new", "reg"];
 
-export const KIDNEY: Record<Arm, Record<Size, { s: number; n: number }>> = {
-  A: { small: { s: 81, n: 87 }, large: { s: 192, n: 263 } },
-  B: { small: { s: 234, n: 270 }, large: { s: 55, n: 80 } },
+export const LEDGER: Record<Arm, Record<Kind, { s: number; n: number }>> = {
+  A: { new: { s: 1, n: 10 }, reg: { s: 72, n: 90 } },
+  B: { new: { s: 18, n: 90 }, reg: { s: 9, n: 10 } },
 };
 
-export const armN = (x: Arm) => KIDNEY[x].small.n + KIDNEY[x].large.n;            // 350, 350
-export const armS = (x: Arm) => KIDNEY[x].small.s + KIDNEY[x].large.s;            // 273, 289
-export const sizeN = (z: Size) => KIDNEY.A[z].n + KIDNEY.B[z].n;                  // 357, 343
-export const N_ALL = armN("A") + armN("B");                                        // 700
-export const rate = (x: Arm, z: Size) => KIDNEY[x][z].s / KIDNEY[x][z].n;          // P(y | x, z)
-export const overall = (x: Arm) => armS(x) / armN(x);                               // P(y | x)
-export const largeShare = (x: Arm) => KIDNEY[x].large.n / armN(x);                  // P(large | x)
-export const P_LARGE = sizeN("large") / N_ALL;                                      // P(large)
-/** Success rate of arm x if its patients had a share m of large stones. */
-export const mixRate = (x: Arm, m: number) => (1 - m) * rate(x, "small") + m * rate(x, "large");
+export const armN = (x: Arm) => LEDGER[x].new.n + LEDGER[x].reg.n;               // 100, 100
+export const armS = (x: Arm) => LEDGER[x].new.s + LEDGER[x].reg.s;               // 73, 27
+export const kindN = (z: Kind) => LEDGER.A[z].n + LEDGER.B[z].n;                 // 100, 100
+export const N_ALL = armN("A") + armN("B");                                       // 200
+export const rate = (x: Arm, z: Kind) => LEDGER[x][z].s / LEDGER[x][z].n;         // P(y | x, z)
+export const overall = (x: Arm) => armS(x) / armN(x);                              // P(y | x)
+export const regShare = (x: Arm) => LEDGER[x].reg.n / armN(x);                     // P(단골 | x)
+export const P_REG = kindN("reg") / N_ALL;                                         // P(단골)
+/** Revisit rate of arm x if its 손님 were a share m of 단골. */
+export const mixRate = (x: Arm, m: number) => (1 - m) * rate(x, "new") + m * rate(x, "reg");
 /** Backdoor adjustment: sum_z P(y | x, z) P(z). */
-export const adjusted = (x: Arm) => mixRate(x, P_LARGE);
-/** Propensity of A given stone size, as the hospital chose: P(A | z). */
-export const propA = (z: Size) => KIDNEY.A[z].n / sizeN(z);
-/** IPW on the table with the empirical propensity (equals the backdoor answer). */
+export const adjusted = (x: Arm) => mixRate(x, P_REG);
+/** Propensity of the 수육 given the kind of 손님, as the owner chose: P(A | z). */
+export const propA = (z: Kind) => LEDGER.A[z].n / kindN(z);
+/** IPW on the ledger with the empirical propensity (equals the backdoor answer). */
 export function ipwTable(x: Arm) {
   let tot = 0;
-  for (const z of SIZES) {
+  for (const z of KINDS) {
     const e = x === "A" ? propA(z) : 1 - propA(z);
-    tot += KIDNEY[x][z].s / e;
+    tot += LEDGER[x][z].s / e;
   }
   return tot / N_ALL;
 }
-/** IPW weight of one patient of arm x with stone size z. */
-export const ipwWeight = (x: Arm, z: Size) => 1 / (x === "A" ? propA(z) : 1 - propA(z));
+/** IPW weight of one 손님 of arm x and kind z. */
+export const ipwWeight = (x: Arm, z: Kind) => 1 / (x === "A" ? propA(z) : 1 - propA(z));
 
 /* ------------------------------------------------------------------ */
 /* Seeded randomness                                                    */
@@ -68,79 +68,81 @@ function bits(n: number, k: number, r: () => number): (0 | 1)[] {
 }
 
 /* ------------------------------------------------------------------ */
-/* The same 700 patients with both potential outcomes filled in         */
-/* Observed outcomes are exactly the table; each unseen one is filled   */
-/* at the other arm's success rate for that stone size.                 */
+/* The same 200 손님 with both potential outcomes filled in             */
+/* Observed outcomes are exactly the ledger; each unseen one is filled  */
+/* at the other arm's revisit rate for that kind of 손님.               */
 /* ------------------------------------------------------------------ */
 
-export type Patient = { id: number; large: boolean; yA: 0 | 1; yB: 0 | 1; real: Arm; u: number };
+export type Guest = { id: number; reg: boolean; yA: 0 | 1; yB: 0 | 1; real: Arm; u: number };
 
-export function buildPopulation(seed: number): Patient[] {
+export function buildPopulation(seed: number): Guest[] {
   const r = rng(seed);
-  const out: Patient[] = [];
-  for (const z of SIZES) {
-    const nz = sizeN(z);
-    const group: Omit<Patient, "id" | "u">[] = [];
+  const out: Guest[] = [];
+  for (const z of KINDS) {
+    const nz = kindN(z);
+    const group: Omit<Guest, "id" | "u">[] = [];
     for (const x of ARMS) {
-      const { s, n } = KIDNEY[x][z];
+      const { s, n } = LEDGER[x][z];
       const other: Arm = x === "A" ? "B" : "A";
       const seen = bits(n, s, r), unseen = bits(n, Math.round(n * rate(other, z)), r);
-      for (let i = 0; i < n; i++) group.push({ large: z === "large", real: x, yA: x === "A" ? seen[i] : unseen[i], yB: x === "B" ? seen[i] : unseen[i] });
+      for (let i = 0; i < n; i++) group.push({ reg: z === "reg", real: x, yA: x === "A" ? seen[i] : unseen[i], yB: x === "B" ? seen[i] : unseen[i] });
     }
-    // ranks inside the stratum: the patients the hospital gave A come first, so a rule "A if u < p" reproduces the table at the hospital's p
-    const aIdx = shuffle(group.map((g, i) => i).filter((i) => group[i].real === "A"), r);
-    const bIdx = shuffle(group.map((g, i) => i).filter((i) => group[i].real === "B"), r);
+    // ranks inside the kind: the 손님 the owner gave 수육 come first, so a rule "A if u < p" reproduces the ledger at the owner's p
+    const aIdx = shuffle(group.map((_, i) => i).filter((i) => group[i].real === "A"), r);
+    const bIdx = shuffle(group.map((_, i) => i).filter((i) => group[i].real === "B"), r);
     [...aIdx, ...bIdx].forEach((gi, rank) => out.push({ ...group[gi], id: 0, u: (rank + 0.5) / nz }));
   }
   shuffle(out, r).forEach((p, i) => { p.id = i; });
   return out;
 }
-export const POP_SEED = 969;
-export const POP: Patient[] = buildPopulation(POP_SEED);
+export const POP_SEED = 25;
+export const POP: Guest[] = buildPopulation(POP_SEED);
 export const TRUE_EA = POP.reduce((s, p) => s + p.yA, 0) / POP.length;
 export const TRUE_EB = POP.reduce((s, p) => s + p.yB, 0) / POP.length;
 export const TRUE_ATE = TRUE_EA - TRUE_EB;
 
-/** How much the doctor looks at stone size: s = 0 ignores it, s = 1 is the hospital in the table, s < 0 reverses it. */
-export const S_MAX = 1.85;
+/** How much the owner looks at 단골 여부: s = 0 ignores it, s = 1 is the ledger, s < 0 reverses it. */
+export const S_MAX = 1.15;
+export const S_MIN = -1.15;
 export function ruleP(s: number) {
-  return { large: 0.5 + s * (propA("large") - 0.5), small: 0.5 + s * (propA("small") - 0.5) };
+  return { reg: 0.5 + s * (propA("reg") - 0.5), new: 0.5 + s * (propA("new") - 0.5) };
 }
-export const pOf = (p: Patient, s: number) => { const q = ruleP(s); return p.large ? q.large : q.small; };
+export const pOf = (p: Guest, s: number) => { const q = ruleP(s); return p.reg ? q.reg : q.new; };
 /** Deterministic assignment by rank: A if u < P(A | z). */
 export const assignRank = (s: number): Arm[] => POP.map((p) => (p.u < pOf(p, s) ? "A" : "B"));
 
-export type ArmStats = { n: number; ok: number; large: number; rate: number; largeShare: number };
+export type ArmStats = { n: number; ok: number; reg: number; rate: number; regShare: number };
 export type SplitStats = { A: ArmStats; B: ArmStats; naive: number; att: number; bias: number };
 export function splitStats(arms: Arm[]): SplitStats {
-  const acc = { A: { n: 0, ok: 0, large: 0, cf: 0 }, B: { n: 0, ok: 0, large: 0, cf: 0 } };
+  const acc = { A: { n: 0, ok: 0, reg: 0, cf: 0 }, B: { n: 0, ok: 0, reg: 0, cf: 0 } };
   POP.forEach((p, i) => {
     const x = arms[i], a = acc[x];
-    a.n++; a.large += p.large ? 1 : 0;
+    a.n++; a.reg += p.reg ? 1 : 0;
     a.ok += x === "A" ? p.yA : p.yB;
-    a.cf += p.yB;                     // what this arm would have shown under B
+    a.cf += p.yB;                     // what this arm would have shown without the 수육
   });
-  const mk = (x: Arm): ArmStats => ({ n: acc[x].n, ok: acc[x].ok, large: acc[x].large, rate: acc[x].n ? acc[x].ok / acc[x].n : 0, largeShare: acc[x].n ? acc[x].large / acc[x].n : 0 });
+  const mk = (x: Arm): ArmStats => ({ n: acc[x].n, ok: acc[x].ok, reg: acc[x].reg, rate: acc[x].n ? acc[x].ok / acc[x].n : 0, regShare: acc[x].n ? acc[x].reg / acc[x].n : 0 });
   const A = mk("A"), B = mk("B");
   const att = A.n ? (acc.A.ok - acc.A.cf) / A.n : 0;                     // E[Y(A) - Y(B) | T = A]
   const bias = (A.n ? acc.A.cf / A.n : 0) - (B.n ? acc.B.cf / B.n : 0);  // E[Y(B) | T = A] - E[Y(B) | T = B]
   return { A, B, naive: A.rate - B.rate, att, bias };
 }
 
-/** The 24 patients shown up close in 02: 12 small and 12 large stones, picked by a seeded draw. */
+/** The 24 손님 shown up close in 02: 12 신규 and 12 단골, picked by a seeded draw so every kind of 손님 shows up. */
+export const CLOSE_PLAN: Record<Kind, Record<string, number>> = {
+  new: { "00": 8, "01": 2, "10": 1, "11": 1 },
+  reg: { "11": 8, "01": 2, "10": 1, "00": 1 },
+};
 export const CLOSE: number[] = (() => {
   const r = rng(24);
-  const small = shuffle(POP.filter((p) => !p.large).map((p) => p.id), r);
-  const large = shuffle(POP.filter((p) => p.large).map((p) => p.id), r);
-  // keep a draw where every kind of patient shows up (both succeed, A only, B only, both fail)
-  const pick = (ids: number[]) => {
-    const kinds = new Map<string, number[]>();
-    ids.forEach((id) => { const p = POP[id], k = `${p.yA}${p.yB}`; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k)!.push(id); });
-    return kinds;
+  const pool = (reg: boolean) => shuffle(POP.filter((p) => p.reg === reg).map((p) => p.id), r);
+  const kinds = (ids: number[]) => {
+    const m = new Map<string, number[]>();
+    ids.forEach((id) => { const p = POP[id], k = `${p.yA}${p.yB}`; if (!m.has(k)) m.set(k, []); m.get(k)!.push(id); });
+    return m;
   };
-  const s = pick(small), l = pick(large);
   const take = (m: Map<string, number[]>, plan: Record<string, number>) => Object.entries(plan).flatMap(([k, c]) => (m.get(k) ?? []).slice(0, c));
-  return [...take(s, { "11": 9, "10": 2, "01": 1 }), ...take(l, { "11": 7, "10": 2, "01": 1, "00": 2 })];
+  return [...take(kinds(pool(false)), CLOSE_PLAN.new), ...take(kinds(pool(true)), CLOSE_PLAN.reg)];
 })();
 export const closeTruth = () => {
   const ps = CLOSE.map((i) => POP[i]);
@@ -153,7 +155,7 @@ export const closeTruth = () => {
 
 export const coinArms = (seed: number, s: number): Arm[] => { const r = rng(seed); return POP.map((p) => (r() < pOf(p, s) ? "A" : "B")); };
 const coinCache = new Map<string, number[]>();
-/** naive estimates of `k` independent assignments (rule s: 0 = fair coin, 1 = the hospital's odds) */
+/** naive estimates of `k` independent assignments (rule s: 0 = fair coin, 1 = the owner's odds) */
 export function coinEstimates(s: number, k: number) {
   const key = `${s}:${k}`;
   if (!coinCache.has(key)) {
@@ -167,7 +169,7 @@ export const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, 
 export const sd = (v: number[]) => { const m = mean(v); return Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / Math.max(1, v.length - 1)); };
 
 /* ------------------------------------------------------------------ */
-/* 07 · IPW (weighted means in each arm) with the doctor's known propensity */
+/* 07 · IPW (weighted means in each arm) with the owner's known propensity */
 /* ------------------------------------------------------------------ */
 
 export function ipwEstimate(arms: Arm[], s: number) {
@@ -178,15 +180,15 @@ export function ipwEstimate(arms: Arm[], s: number) {
   });
   return (wa ? a / wa : 0) - (wb ? b / wb : 0);
 }
-/** Arm summaries with each patient weighted by w^t (t = 0 raw, t = 1 full inverse-propensity weight), at the hospital's rule. */
+/** Arm summaries with each 손님 weighted by w^t (t = 0 raw, t = 1 full inverse-propensity weight), at the owner's rule. */
 export function weightedArms(t: number) {
   const arms = assignRank(1);
-  const acc = { A: { w: 0, ok: 0, large: 0 }, B: { w: 0, ok: 0, large: 0 } };
+  const acc = { A: { w: 0, ok: 0, reg: 0 }, B: { w: 0, ok: 0, reg: 0 } };
   POP.forEach((p, i) => {
-    const x = arms[i], z: Size = p.large ? "large" : "small", w = Math.pow(ipwWeight(x, z), t), a = acc[x];
-    a.w += w; a.ok += w * (x === "A" ? p.yA : p.yB); a.large += p.large ? w : 0;
+    const x = arms[i], z: Kind = p.reg ? "reg" : "new", w = Math.pow(ipwWeight(x, z), t), a = acc[x];
+    a.w += w; a.ok += w * (x === "A" ? p.yA : p.yB); a.reg += p.reg ? w : 0;
   });
-  const mk = (x: Arm) => ({ w: acc[x].w, rate: acc[x].ok / acc[x].w, largeShare: acc[x].large / acc[x].w });
+  const mk = (x: Arm) => ({ w: acc[x].w, rate: acc[x].ok / acc[x].w, regShare: acc[x].reg / acc[x].w });
   return { arms, A: mk("A"), B: mk("B") };
 }
 const ipwCache = new Map<string, { ipw: number[]; naive: number[] }>();
@@ -199,7 +201,7 @@ export function ipwDraws(s: number, k: number) {
   }
   return ipwCache.get(key)!;
 }
-export const maxWeight = (s: number) => { const q = ruleP(s); return Math.max(1 / q.large, 1 / q.small, 1 / (1 - q.large), 1 / (1 - q.small)); };
+export const maxWeight = (s: number) => { const q = ruleP(s); return Math.max(1 / q.reg, 1 / q.new, 1 / (1 - q.reg), 1 / (1 - q.new)); };
 
 /* ------------------------------------------------------------------ */
 /* 04 · Three small worlds: fork, chain, collider (binary Z)            */
@@ -248,7 +250,8 @@ export function worldStats(w: World) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 05 · Berkson: two independent conditions, admission if their sum is high */
+/* 05 · Berkson: two independent feelings, a review if their sum is high */
+/* x = how grateful for the 수육 서비스, y = how unhappy with the food   */
 /* ------------------------------------------------------------------ */
 
 export const BERK: { x: number; y: number }[] = (() => {
@@ -267,15 +270,18 @@ export function berkStats(c: number) {
 
 /* ------------------------------------------------------------------ */
 /* 06 · Which variables to adjust for: a linear-Gaussian graph          */
-/* Z -> X, Z -> Y, X -> M -> Y, X -> Y, X -> C <- Y                      */
+/* Z 단골 정도 -> X 수육, Z -> Y 재방문, X -> M 만족 -> Y, X -> Y,       */
+/* X -> C 후기 작성 <- Y                                                 */
 /* ------------------------------------------------------------------ */
 
 export const SCM_NODES = ["Z", "X", "M", "Y", "C"] as const;
 export type Node = (typeof SCM_NODES)[number];
 export const SCM_EDGES: [Node, Node, number][] = [
-  ["Z", "X", 0.8], ["Z", "Y", -0.9], ["X", "M", -0.7], ["M", "Y", -0.6], ["X", "Y", 0.3], ["X", "C", -0.8], ["Y", "C", -1.0],
+  ["Z", "X", 0.8], ["Z", "Y", 0.9], ["X", "M", 0.7], ["M", "Y", 0.6], ["X", "Y", 0.3], ["X", "C", 0.8], ["Y", "C", 1.0],
 ];
-export const TRUE_EFFECT = 0.3 + -0.7 * -0.6;    // direct + through M
+export const DIRECT = 0.3;
+export const VIA_M = 0.7 * 0.6;
+export const TRUE_EFFECT = DIRECT + VIA_M;    // direct + through M
 function covMatrix() {
   const n = SCM_NODES.length, idx = (v: Node) => SCM_NODES.indexOf(v);
   // nodes are in causal order, so each variable = sum of parents' coefficients + its own unit noise
@@ -307,28 +313,28 @@ export function adjustCoef(set: Node[]) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 08 · Shortcuts: a shape cue right 75% of the time everywhere,        */
-/* a background cue right p of the time, p set by the place             */
+/* 08 · Shortcuts: a meat-shape cue right 75% of the time everywhere,   */
+/* a plate-colour cue right p of the time, p set by the branch          */
 /* ------------------------------------------------------------------ */
 
 export const Q_SHAPE = 0.75;
-/** Bayes-optimal call on the four (shape, background) cells for training background reliability p. */
+/** Bayes-optimal call on the four (shape, plate) cells for training plate reliability p. */
 export function shortcutRule(p: number) {
-  // cells: [shape says cow?, background says cow?]; P(y = cow | s, b) with balanced labels
+  // cells: [shape says 수육?, plate says 수육 (red)?]; P(y = 수육 | s, b) with balanced labels
   const post = (s: boolean, b: boolean) => {
     const lc = (s ? Q_SHAPE : 1 - Q_SHAPE) * (b ? p : 1 - p), lm = (s ? 1 - Q_SHAPE : Q_SHAPE) * (b ? 1 - p : p);
     return lc / (lc + lm);
   };
-  const cells = [[true, true], [true, false], [false, true], [false, false]].map(([s, b]) => ({ s, b, pCow: post(s, b), freq: 0 }));
+  const cells = [[true, true], [true, false], [false, true], [false, false]].map(([s, b]) => ({ s, b, pMeat: post(s, b), freq: 0 }));
   // training frequency of each cell: P(s, b) = sum_y P(y) P(s|y) P(b|y)
   cells.forEach((c) => {
     const agreeS = (y: boolean) => (c.s === y ? Q_SHAPE : 1 - Q_SHAPE), agreeB = (y: boolean) => (c.b === y ? p : 1 - p);
     c.freq = 0.5 * agreeS(true) * agreeB(true) + 0.5 * agreeS(false) * agreeB(false);
   });
-  const usesBackground = p > Q_SHAPE;
-  return { cells, usesBackground };
+  const usesPlate = p > Q_SHAPE;
+  return { cells, usesPlate };
 }
-/** accuracy of the rule learned at p_train when the background is right p_test of the time */
+/** accuracy of the rule learned at p_train when the plate colour is right p_test of the time */
 export function shortcutAcc(pTrain: number, pTest: number) {
   return pTrain > Q_SHAPE ? pTest : Q_SHAPE;
 }

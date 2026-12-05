@@ -1,7 +1,7 @@
 "use client";
 
-/** Drawing helpers for the RL essay figures: the 5 × 5 floor seen from above, the robot, value heat, policy arrows,
- *  Q triangles, and small line charts. */
+/** Drawing helpers for the RL essay figures: the 5 × 5 국밥집 floor seen from above, the serving robot, value heat,
+ *  policy arrows, Q triangles, and small line charts. */
 
 import { useRef } from "react";
 import { INK, MUTED, SANS, clamp, disc, fmt, rgba, seg, tag, text, useFig, type FigFrame } from "./fig-kit";
@@ -10,12 +10,12 @@ import { COLS, DC, DOCK, DR, LIVE, PIT, ROWS, START, isWall, rc } from "./rl-ess
 
 export const C = {
   agent: "#c27300",   // the robot, its choices, the policy
-  good: "#0f9d6a",    // the dock, positive values, the right direction
-  bad: "#e0314f",     // the stairs, negative values
+  good: "#0f9d6a",    // the customer's table, positive values, the right direction
+  bad: "#e0314f",     // the stock pot, negative values
   base: "#2a6fd6",    // baselines, critics, a second method
   env: "#7c3aed",     // the environment, sampled data
   wall: "#8b93a1",
-  pen: "#d97706",
+  pen: "#0e7490",    // a freshly mopped, wet cell
 };
 
 /* ------------------------------------------------------------------ */
@@ -43,14 +43,33 @@ function rr(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   ctx.roundRect(x, y, w, h, r);
 }
 
-/** A lightning bolt (the dock) centred at x, y. */
-function bolt(ctx: Ctx, x: number, y: number, s: number, color: string) {
+/** The customer's table seen from above, centred at x, y: a square top with two stools and a spoon waiting by the place. */
+function table(ctx: Ctx, x: number, y: number, s: number, color: string) {
   ctx.save();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(x + 0.12 * s, y - 0.5 * s); ctx.lineTo(x - 0.28 * s, y + 0.06 * s); ctx.lineTo(x - 0.02 * s, y + 0.06 * s);
-  ctx.lineTo(x - 0.14 * s, y + 0.5 * s); ctx.lineTo(x + 0.28 * s, y - 0.08 * s); ctx.lineTo(x + 0.02 * s, y - 0.08 * s);
-  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = rgba(color, 0.18); ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.4, s * 0.06);
+  rr(ctx, x - 0.42 * s, y - 0.3 * s, 0.84 * s, 0.6 * s, 0.08 * s); ctx.fill(); ctx.stroke();
+  [-0.24, 0.24].forEach((dx) => { ctx.beginPath(); ctx.arc(x + dx * s, y + 0.46 * s, 0.1 * s, 0, Math.PI * 2); ctx.fillStyle = rgba(color, 0.55); ctx.fill(); });
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.2, s * 0.045); ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x + 0.2 * s, y - 0.16 * s); ctx.lineTo(x + 0.2 * s, y + 0.14 * s); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x + 0.2 * s, y - 0.18 * s, 0.05 * s, 0.07 * s, 0, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+  ctx.beginPath(); ctx.arc(x - 0.1 * s, y, 0.14 * s, 0, Math.PI * 2); ctx.strokeStyle = rgba(color, 0.75); ctx.lineWidth = Math.max(1.2, s * 0.04); ctx.stroke();
+  ctx.restore();
+}
+
+/** The boiling stock pot seen from above, centred at x, y: a round rim with two handles and steam. */
+function pot(ctx: Ctx, x: number, y: number, s: number, color: string) {
+  ctx.save();
+  ctx.fillStyle = rgba(color, 0.85);
+  [-1, 1].forEach((d) => { rr(ctx, x + d * 0.36 * s - 0.07 * s, y + 0.06 * s - 0.05 * s, 0.14 * s, 0.1 * s, 0.03 * s); ctx.fill(); });
+  ctx.beginPath(); ctx.arc(x, y + 0.06 * s, 0.3 * s, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.6, s * 0.06); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y + 0.06 * s, 0.2 * s, 0, Math.PI * 2); ctx.fillStyle = rgba(color, 0.32); ctx.fill();
+  ctx.strokeStyle = rgba(color, 0.7); ctx.lineWidth = Math.max(1.2, s * 0.035); ctx.lineCap = "round";
+  [-0.12, 0, 0.12].forEach((dx) => {
+    ctx.beginPath(); ctx.moveTo(x + dx * s, y - 0.06 * s);
+    ctx.bezierCurveTo(x + (dx - 0.06) * s, y - 0.16 * s, x + (dx + 0.06) * s, y - 0.22 * s, x + dx * s, y - 0.34 * s);
+    ctx.stroke();
+  });
   ctx.restore();
 }
 
@@ -59,7 +78,7 @@ export type FloorOpts = { names?: { dock: string; pit: string; start: string; pe
 /** Diverging fill for a value: green above 0, red below. */
 export const heatColor = (v: number, max = 1, a = 0.55) => (v >= 0 ? rgba(C.good, a * clamp(v / max, 0, 1)) : rgba(C.bad, a * clamp(-v / max, 0, 1)));
 
-/** Floor cells, furniture, the dock, the stairs, the start, an optional cable cell; optional value heat with numbers. */
+/** Floor cells, the other tables, the customer's table, the stock pot, the start, an optional wet cell; optional value heat with numbers. */
 export function drawFloor(ctx: Ctx, G: GL, o: FloorOpts = {}) {
   const k = G.k, pad = Math.max(1, k * 0.03);
   for (let s = 0; s < ROWS * COLS; s++) {
@@ -79,20 +98,20 @@ export function drawFloor(ctx: Ctx, G: GL, o: FloorOpts = {}) {
     ctx.fillStyle = s === DOCK ? "rgba(15,157,106,0.13)" : s === PIT ? "rgba(224,49,79,0.12)" : "rgba(15,23,42,0.035)";
     ctx.fill();
     if (o.heat && !(s === DOCK || s === PIT)) { ctx.fillStyle = heatColor(o.heat[s], o.heatMax ?? 1); ctx.fill(); }
-    if (s === o.pen) { ctx.fillStyle = "rgba(217,119,6,0.16)"; ctx.fill(); }
+    if (s === o.pen) { ctx.fillStyle = "rgba(14,116,144,0.16)"; ctx.fill(); }
     ctx.strokeStyle = s === DOCK ? rgba(C.good, 0.7) : s === PIT ? rgba(C.bad, 0.6) : "rgba(15,23,42,0.1)";
     ctx.lineWidth = s === DOCK || s === PIT ? 1.6 : 1;
     ctx.stroke();
     ctx.restore();
     const mx = G.cx(c), my = G.cy(r);
-    if (s === DOCK) bolt(ctx, mx, my - (o.nums ? 0 : 0), k * 0.42, rgba(C.good, o.dim ?? 0.9));
-    if (s === PIT) {
-      for (let i = 0; i < 4; i++) seg(ctx, mx - k * 0.26, my - k * 0.2 + i * k * 0.13, mx + k * 0.26 - i * k * 0.06, my - k * 0.2 + i * k * 0.13, rgba(C.bad, 0.75), Math.max(1.4, k * 0.035), undefined, "round");
-    }
+    if (s === DOCK) table(ctx, mx, my - k * 0.06, k * 0.62, rgba(C.good, o.dim ?? 0.9));
+    if (s === PIT) pot(ctx, mx, my - k * 0.08, k * 0.62, C.bad);
     if (s === o.pen) {
-      ctx.save(); ctx.strokeStyle = rgba(C.pen, 0.85); ctx.lineWidth = Math.max(1.6, k * 0.035); ctx.lineJoin = "round"; ctx.beginPath();
-      for (let i = 0; i <= 6; i++) { const px = mx - k * 0.3 + i * k * 0.1, py = my + k * 0.18 + (i % 2 ? -k * 0.08 : k * 0.04); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
-      ctx.stroke(); ctx.restore();
+      // a puddle and two drops
+      ctx.save(); ctx.fillStyle = rgba(C.pen, 0.3); ctx.strokeStyle = rgba(C.pen, 0.8); ctx.lineWidth = Math.max(1.2, k * 0.025);
+      ctx.beginPath(); ctx.ellipse(mx - k * 0.04, my + k * 0.2, k * 0.24, k * 0.08, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      [[0.22, 0.04], [0.3, 0.16]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(mx + k * dx, my + k * dy, k * 0.03, 0, Math.PI * 2); ctx.fillStyle = rgba(C.pen, 0.8); ctx.fill(); });
+      ctx.restore();
     }
     if (o.heat && o.nums && !(s === DOCK || s === PIT)) {
       const v = o.heat[s];
@@ -102,7 +121,8 @@ export function drawFloor(ctx: Ctx, G: GL, o: FloorOpts = {}) {
   if (o.names) {
     const fs = k < 60 ? 11 : 12;
     if (!o.heat || !o.nums) tag(ctx, o.names.dock, G.cx(4), G.cy(2) + k * 0.36, C.good, fs, "center", 700);
-    tag(ctx, o.names.pit, G.cx(3), G.cy(2) + k * 0.36, C.bad, fs, "center", 700);
+    // small floors: "육수 솥" would spill into the next cell, so keep its last word
+    tag(ctx, k < 60 ? o.names.pit.split(" ").pop() ?? o.names.pit : o.names.pit, G.cx(3), G.cy(2) + k * 0.36, C.bad, fs, "center", 700);
     if (!o.skipStart) tag(ctx, o.names.start, G.cx(0), G.cy(2) - k * 0.36, MUTED, fs, "center", 700);
     if (o.pen != null && o.names.pen) { const [pr, pc] = rc(o.pen); tag(ctx, o.names.pen, G.cx(pc), G.cy(pr) - k * 0.34, C.pen, fs, "center", 700); }
   }
@@ -117,14 +137,16 @@ export function cellNums(ctx: Ctx, G: GL, V: number[], d = 2, yFrac = 0.28, size
   }
 }
 
-/** The robot vacuum seen from above: a round body with a bumper notch facing `dir` (0 up, 1 right, 2 down, 3 left). */
+/** The serving robot seen from above: a round body carrying a bowl of 국밥, with a front notch facing `dir` (0 up, 1 right, 2 down, 3 left). */
 export function robot(ctx: Ctx, x: number, y: number, k: number, dir = 1, alpha = 1, color = C.agent) {
   const r = k * 0.27;
   ctx.save();
   ctx.globalAlpha *= alpha;
   disc(ctx, x, y + 1.5, r, "rgba(15,23,42,0.12)", null);
   disc(ctx, x, y, r, "#ffffff", color, Math.max(2, k * 0.045));
-  disc(ctx, x, y, r * 0.42, rgba(color, 0.85), null);
+  // the bowl on its tray: a white rim and red broth
+  disc(ctx, x, y, r * 0.5, "#ffffff", rgba(color, 0.9), Math.max(1.2, k * 0.025));
+  disc(ctx, x, y, r * 0.34, "rgba(194,65,12,0.82)", null);
   const a = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][dir];
   ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, k * 0.05); ctx.lineCap = "round";
   ctx.beginPath(); ctx.arc(x, y, r * 0.78, a - 0.6, a + 0.6); ctx.stroke();

@@ -8,13 +8,15 @@ import { Figure } from "./fig-frame";
 import { INK, MUTED, clamp, disc, fmt, rgba, seg, tag, text } from "./fig-kit";
 import { treeFig } from "./tree-essay-copy";
 import {
-  GOSS_A, GOSS_BS, KNN, LEAVES_MAX, NEAR, NOISE_K, ROT_DEG, SLICE_A, SLICE_GRID, SMOOTH_LS, TAB_PROBE, argmaxGain, getBig, getGossBase,
+  DOM, GOSS_A, GOSS_BS, KNN, LEAVES_MAX, NEAR, NOISE_K, ROT_DEG, SLICE_T, SLICE_GRID, SMOOTH_LS, TAB_PROBE, argmaxGain, fmtT, getBig, getGossBase,
   getGrowth, getJumpData, getRotKern, getTabData, gossLoss, jumpReady, jumpRow, noiseNear, noiseReady, noiseRow, rotEdge, rotReady, rotRow,
   sampleRows, varGainBinned, varGainExact, varGainWeighted, boxes,
 } from "./tree-essay-math";
-import { C, axes, bar, chart, classCol, cuts, pending, poly, row, shade, tablePlane, useTreeFig, wrap } from "./tree-figkit";
+import { C, axes, bar, chart, classCol, cuts, minus, pending, poly, row, shade, tableAxes, tablePlane, useTreeFig, wrap } from "./tree-figkit";
 
 const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`;
+/** A rain threshold as the largest 0.1 mm value on its yes side. */
+const mmAt = (v: number) => (Math.floor(v * 10 + 1e-6) / 10).toFixed(1);
 
 /* ------------------------------------------------------------------ */
 /* 07a · Histogram bins: fewer thresholds, nearly the same split         */
@@ -33,16 +35,16 @@ export function HistFig() {
     if (!ex.current) ex.current = varGainExact(d.X, g0, 0);
     const exact = ex.current, best = argmaxGain(exact), B = BINS[bi], bin = varGainBinned(d.X, g0, 0, B), bb = argmaxGain(bin.out);
     const cx = wide ? 60 : 46, cw = wide ? w * 0.66 - 76 : w - 62, ch = wide ? h * 0.56 : 200;
-    const Ch = chart(ctx, cx, 30, cw, ch, { x0: 0.5, x1: 20.5, y0: 0, y1: 1.45, xt: [1, 5, 10, 15, 20], yt: [0, 0.5, 1], xl: T.xl, yl: T.yl, fy: (v) => fmt(v, 1) });
+    const Ch = chart(ctx, cx, 30, cw, ch, { x0: -0.5, x1: 19.5, y0: 0, y1: 580, xt: [0, 5, 10, 15], yt: [0, 200, 400], xl: T.xl, yl: T.yl });
     // bins as alternating bands
-    const edges = [0.5, ...bin.edges, 20.5];
+    const edges = [-0.5, ...bin.edges, 19.5];
     ctx.save(); ctx.beginPath(); ctx.rect(Ch.x, Ch.y, Ch.w, Ch.h); ctx.clip();
     for (let k = 0; k + 1 < edges.length; k++) if (k % 2 === 0) { ctx.fillStyle = "rgba(194,115,0,0.06)"; ctx.fillRect(Ch.X(edges[k]), Ch.y, Ch.X(edges[k + 1]) - Ch.X(edges[k]), Ch.h); }
     ctx.restore();
     poly(ctx, exact.map((e) => [Ch.X(e.thr), Ch.Y(e.gain)] as [number, number]), rgba(INK, 0.55), 1.3);
     bin.out.forEach((e) => disc(ctx, Ch.X(e.thr), Ch.Y(e.gain), B > 64 ? 1.8 : 3.6, C.gold));
     seg(ctx, Ch.X(best.thr), Ch.y, Ch.X(best.thr), Ch.y + Ch.h, "rgba(31,36,48,0.35)", 1, [3, 3]);
-    tag(ctx, `${T.exactBest} ${fmt(best.thr, 2)}${T.min}`, Ch.X(best.thr) + 6, Ch.y + 10, INK, 11.5, "left", 700);
+    tag(ctx, `${T.exactBest} ≤ ${mmAt(best.thr)}${T.min}`, Ch.X(best.thr) + 6, Ch.y + 10, INK, 11.5, "left", 700);
     disc(ctx, Ch.X(bb.thr), Ch.Y(bb.gain), 6.5, null, C.gold, 2.2);
     // the histogram itself: rows and gradient sums per bin
     const hy = Ch.y + Ch.h + (wide ? 54 : 76), hh = wide ? h - hy - 30 : 90;
@@ -50,7 +52,7 @@ export function HistFig() {
     const maxN = Math.max(...bin.cnt);
     for (let k = 0; k + 1 < edges.length; k++) {
       const x0 = Ch.X(edges[k]) + 0.5, x1 = Ch.X(edges[k + 1]) - 0.5, bh = (bin.cnt[k] / maxN) * (hh - 6), mg = bin.cnt[k] ? -bin.sum[k] / bin.cnt[k] : 0;
-      ctx.fillStyle = mg >= 0 ? rgba(C.rich, Math.min(0.75, 0.15 + 0.4 * mg)) : rgba(C.cheap, Math.min(0.75, 0.15 - 0.4 * mg));
+      ctx.fillStyle = mg >= 0 ? rgba(C.rich, Math.min(0.75, 0.15 + 0.02 * mg)) : rgba(C.cheap, Math.min(0.75, 0.15 - 0.02 * mg));
       ctx.fillRect(x0, hy + hh - bh, Math.max(1, x1 - x0), bh);
     }
     // readout
@@ -59,7 +61,7 @@ export function HistFig() {
     tag(ctx, `${B} ${T.binsUnit}`, x0, y, C.gold, 18, "left", 800);
     y += 30;
     row(ctx, x0, y, pw, T.cands, `${exact.length} → ${bin.out.length}`);
-    row(ctx, x0, y + 22, pw, T.binBest, `${fmt(bb.thr, 2)}${T.min}`, C.gold);
+    row(ctx, x0, y + 22, pw, T.binBest, `≤ ${mmAt(bb.thr)}${T.min}`, C.gold);
     row(ctx, x0, y + 44, pw, T.ratio, `${Math.round((100 * bb.gain) / best.gain)}%`, bb.gain / best.gain > 0.995 ? C.tree : C.gold);
     y += 76;
     if (wide) wrap(ctx, T.note, x0, y, pw, MUTED, 12, 17, 600);
@@ -106,14 +108,14 @@ export function GossFig() {
     }
     // gain along area, as a share of the exact best
     const cy = sy + sh + 44, ch = wide ? h - cy - 44 : 190;
-    const Ch = chart(ctx, sx, cy, sw, ch, { x0: 40, x1: 130, y0: 0, y1: 2.5, xt: [40, 70, 100, 130], yt: [0, 1, 2], xl: T.xl, yl: T.yl, fy: (v) => `${Math.round(v * 100)}%` });
+    const Ch = chart(ctx, sx, cy, sw, ch, { x0: -5, x1: 22, y0: 0, y1: 2.5, xt: [-5, 0, 5, 10, 15, 20], yt: [0, 1, 2], xl: T.xl, yl: T.yl, fx: minus, fy: (v) => `${Math.round(v * 100)}%` });
     ctx.save(); ctx.beginPath(); ctx.rect(Ch.x, Ch.y, Ch.w, Ch.h); ctx.clip();
     poly(ctx, base.exact.map((e) => [Ch.X(e.thr), Ch.Y(e.gain / best.gain)] as [number, number]), rgba(INK, 0.7), 1.4);
     poly(ctx, est.map((e) => [Ch.X(e.thr), Ch.Y(e.gain / best.gain)] as [number, number]), goss === 0 ? C.gold : C.kern, 1.8);
     ctx.restore();
     disc(ctx, Ch.X(best.thr), Ch.Y(1), 4.5, INK);
     const flipB = Ch.X(best.thr) + 130 > Ch.x + Ch.w;
-    tag(ctx, `${T.allBest} ${fmt(best.thr, 1)}`, Ch.X(best.thr) + (flipB ? -7 : 7), Ch.Y(1) - 10, INK, 11.5, flipB ? "right" : "left", 700);
+    tag(ctx, `${T.allBest} ${fmtT(best.thr)}°C`, Ch.X(best.thr) + (flipB ? -7 : 7), Ch.Y(1) - 10, INK, 11.5, flipB ? "right" : "left", 700);
     const pe = est[pick];
     disc(ctx, Ch.X(pe.thr), Ch.Y(Math.min(2.48, pe.gain / best.gain)), 5.5, goss === 0 ? C.gold : C.kern, "#ffffff", 1.5);
     // readout
@@ -122,7 +124,7 @@ export function GossFig() {
     tag(ctx, T.methods[goss], x0, y, goss === 0 ? C.gold : C.kern, 15, "left", 800);
     y += 26;
     row(ctx, x0, y, pw, T.used, `${Math.round((GOSS_A + b) * n)} / ${n}`);
-    row(ctx, x0, y + 22, pw, T.picked, `${T.area} ≤ ${fmt(pe.thr, 1)}`, goss === 0 ? C.gold : C.kern);
+    row(ctx, x0, y + 22, pw, T.picked, `${T.area} ≤ ${fmtT(pe.thr)}°C`, goss === 0 ? C.gold : C.kern);
     row(ctx, x0, y + 44, pw, T.lost, pct1(lost), goss === 0 ? C.gold : C.kern);
     y += 82;
     const avg = gossLoss(b);
@@ -163,7 +165,7 @@ export function LeafWiseFig() {
     [G.level, G.leaf].forEach((hist, s) => {
       const P = tablePlane((wide ? 50 : 38) + s * (pwid + gap), 46, pwid, ph);
       const st = hist[Math.min(L, hist.length) - 1], prev = hist[Math.max(0, Math.min(L, hist.length) - 2)];
-      axes(ctx, P, { xt: [5, 10, 15, 20], yt: [60, 90, 120], size: 11, xl: T.xl, yl: T.yl });
+      axes(ctx, P, { xt: [0, 10, 20], yt: [0, 10, 20], size: 11, xl: T.xl, yl: T.yl });
       st.leaves.forEach((lf) => {
         const key = lf.box.join(",");
         let rate = rates.current.get(key);
@@ -183,8 +185,8 @@ export function LeafWiseFig() {
       const fresh = st.leaves.filter((lf) => !prev.leaves.some((p) => p.box.join(",") === lf.box.join(",")));
       if (L > 1 && fresh.length === 2) {
         const [a, bx] = fresh, vertical = a.box[1] === bx.box[0] || bx.box[1] === a.box[0];
-        if (vertical) { const xv = a.box[1] === bx.box[0] ? a.box[1] : bx.box[1]; seg(ctx, P.X(xv), P.Y(Math.min(a.box[3], 135)), P.X(xv), P.Y(Math.max(a.box[2], 35)), C.gold, 2.6); }
-        else { const yv = a.box[3] === bx.box[2] ? a.box[3] : bx.box[3]; seg(ctx, P.X(Math.max(a.box[0], 0)), P.Y(yv), P.X(Math.min(a.box[1], 21)), P.Y(yv), C.gold, 2.6); }
+        if (vertical) { const xv = a.box[1] === bx.box[0] ? a.box[1] : bx.box[1]; seg(ctx, P.X(xv), P.Y(Math.min(a.box[3], DOM[3])), P.X(xv), P.Y(Math.max(a.box[2], DOM[2])), C.gold, 2.6); }
+        else { const yv = a.box[3] === bx.box[2] ? a.box[3] : bx.box[3]; seg(ctx, P.X(Math.max(a.box[0], DOM[0])), P.Y(yv), P.X(Math.min(a.box[1], DOM[1])), P.Y(yv), C.gold, 2.6); }
       }
       const depth = Math.max(...st.leaves.map((lf) => lf.depth)), share = (s === 0 ? G.levelShare : G.leafShare)[Math.min(L, hist.length) - 1];
       tag(ctx, T.names[s], P.x, 22, INK, 13.5, "left", 800);
@@ -218,7 +220,7 @@ export function JumpFig() {
     // fill the other smoothing levels one at a time
     if (t - last.current > 0.25) { const miss = SMOOTH_LS.findIndex((_, q) => !jumpReady(q)); if (miss >= 0) { jumpRow(miss); last.current = t; } }
     const cx = wide ? 60 : 46, cw = wide ? w * 0.64 - 76 : w - 62, ch = wide ? h - 76 : 250;
-    const Ch = chart(ctx, cx, 30, cw, ch, { x0: 0.5, x1: 20.5, y0: 4.2, y1: 9.6, xt: [1, 5, 10, 15, 20], yt: [5, 6, 7, 8, 9], xl: T.xl, yl: T.yl });
+    const Ch = chart(ctx, cx, 30, cw, ch, { x0: -0.5, x1: 19.5, y0: 84, y1: 192, xt: [0, 5, 10, 15], yt: [100, 120, 140, 160, 180], xl: T.xl, yl: T.yl });
     ctx.save(); ctx.beginPath(); ctx.rect(Ch.x, Ch.y, Ch.w, Ch.h); ctx.clip();
     D.x.forEach((xv, i) => disc(ctx, Ch.X(xv), Ch.Y(D.y[i]), 2.6, j > 0 ? "rgba(31,36,48,0.18)" : "rgba(31,36,48,0.45)"));
     if (j > 0) D.x.forEach((xv, i) => disc(ctx, Ch.X(xv), Ch.Y(R.ys[i]), 2.6, rgba(INK, 0.75)));
@@ -226,23 +228,23 @@ export function JumpFig() {
     poly(ctx, SLICE_GRID.map((m, k) => [Ch.X(m), Ch.Y(D.truth[k])] as [number, number]), "rgba(31,36,48,0.6)", 1.4, [5, 4]);
     poly(ctx, SLICE_GRID.map((m, k) => [Ch.X(m), Ch.Y(R.kern[k])] as [number, number]), C.kern, 2.6);
     poly(ctx, SLICE_GRID.map((m, k) => [Ch.X(m), Ch.Y(R.tree[k])] as [number, number]), C.tree, 2.6);
-    seg(ctx, Ch.X(NEAR + 0.05), Ch.y, Ch.X(NEAR + 0.05), Ch.y + Ch.h, "rgba(15,23,42,0.15)", 1, [2, 4]);
-    tag(ctx, T.station, Ch.X(NEAR) - 4, Ch.y + 10, MUTED, 11.5, "right", 700);
+    seg(ctx, Ch.X(NEAR - 0.05), Ch.y, Ch.X(NEAR - 0.05), Ch.y + Ch.h, "rgba(15,23,42,0.15)", 1, [2, 4]);
+    tag(ctx, T.station, Ch.X(NEAR) + 4, Ch.y + 10, MUTED, 11.5, "left", 700);
     // readout
     const x0 = wide ? w * 0.64 + 4 : 14, pw = wide ? w - x0 - 18 : w - 28;
     let y = wide ? 40 : Ch.y + Ch.h + 46;
     tag(ctx, `ℓ = ${fmt(SMOOTH_LS[j], 1)}${T.min}`, x0, y, INK, 16, "left", 800);
-    tag(ctx, `${T.slice} ${SLICE_A} m²`, x0 + pw, y, MUTED, 12, "right", 700);
+    tag(ctx, `${T.slice} ${SLICE_T}°C`, x0 + pw, y, MUTED, 12, "right", 700);
     y += 34;
-    const vmax = 0.12;
-    bar(ctx, x0, y, pw, 9, R.treeErr, vmax, C.tree, T.tree, fmt(R.treeErr, 3));
-    bar(ctx, x0, y + 36, pw, 9, R.kernErr, vmax, C.kern, T.kern, fmt(R.kernErr, 3));
+    const vmax = 48;
+    bar(ctx, x0, y, pw, 9, R.treeErr, vmax, C.tree, T.tree, fmt(R.treeErr, 1));
+    bar(ctx, x0, y + 36, pw, 9, R.kernErr, vmax, C.kern, T.kern, fmt(R.kernErr, 1));
     y += 62;
     seg(ctx, x0, y, x0 + 22, y, "rgba(31,36,48,0.6)", 1.4, [5, 4]);
     tag(ctx, T.truth, x0 + 30, y, MUTED, 11.5, "left", 600);
     y += 24;
     tag(ctx, T.mseHead, x0, y, MUTED, 11.5, "left", 700);
-    const M2 = chart(ctx, x0 + 30, y + 16, pw - 34, wide ? h - y - 60 : 110, { x0: 0, x1: 3, y0: 0, y1: 0.12, xt: [0, 1, 2, 3], yt: [0, 0.05, 0.1], xl: "ℓ", fy: (v) => fmt(v, 2) });
+    const M2 = chart(ctx, x0 + 30, y + 16, pw - 34, wide ? h - y - 60 : 110, { x0: 0, x1: 3, y0: 0, y1: 48, xt: [0, 1, 2, 3], yt: [0, 20, 40], xl: "ℓ" });
     [C.tree, C.kern].forEach((col, s) => {
       const pts: [number, number][] = [];
       SMOOTH_LS.forEach((ls, q) => { if (jumpReady(q)) { const rr = jumpRow(q); pts.push([M2.X(ls), M2.Y(s === 0 ? rr.treeErr : rr.kernErr)]); } });
@@ -285,7 +287,7 @@ export function NoiseFig() {
     const cellW = Math.max(3, Math.min(9, (P.x + P.w - cxp) / 21 - 1.5));
     for (let q = 0; q < k; q++) { ctx.fillStyle = "rgba(31,36,48,0.28)"; ctx.fillRect(cxp + q * (cellW + 1.5), 16, cellW, 12); }
     if (k) tag(ctx, `+${k} ${T.noiseCols}`, cxp + k * (cellW + 1.5) + 6, 22, MUTED, 11.5, "left", 700);
-    axes(ctx, P, { xt: [1, 5, 10, 15, 20], yt: [40, 60, 80, 100, 120], xl: T.xl, yl: T.yl });
+    tableAxes(ctx, P, T.xl, T.yl);
     D.tr.X.forEach((x, i) => disc(ctx, P.X(x[0]), P.Y(x[1]), 2.4, rgba(classCol(D.tr.y[i]), 0.55)));
     const p = D.tr.X[TAB_PROBE];
     near.forEach((i) => { const q = D.tr.X[i]; seg(ctx, P.X(p[0]), P.Y(p[1]), P.X(q[0]), P.Y(q[1]), rgba(C.kern, 0.75), 1.6); disc(ctx, P.X(q[0]), P.Y(q[1]), 4.5, C.kern, "#ffffff", 1.3); });
@@ -294,8 +296,8 @@ export function NoiseFig() {
     // readout
     const x0 = wide ? w * 0.54 + 8 : 14, pw = wide ? w - x0 - 18 : w - 28;
     let y = wide ? 46 : P.y + P.h + 46;
-    tag(ctx, `${T.near} ${KNN}${T.unit}`, x0, y, C.kern, 12.5, "left", 800);
-    tag(ctx, near.map((i) => `${fmt(D.tr.X[i][0], 0)}${T.min}·${fmt(D.tr.X[i][1], 0)}`).join("  "), x0, y + 20, MUTED, 11, "left", 600);
+    tag(ctx, `${T.near} ${KNN}${T.unit} ${T.nearUnit}`, x0, y, C.kern, 12.5, "left", 800);
+    tag(ctx, near.map((i) => `${fmt(D.tr.X[i][0], 1)}·${fmtT(D.tr.X[i][1])}`).join("  "), x0, y + 20, MUTED, 11, "left", 600);
     y += 52;
     const vmax = 0.2;
     bar(ctx, x0, y, pw, 9, R.treeErr, vmax, C.tree, T.tree, pct1(R.treeErr));
@@ -339,7 +341,7 @@ export function RotateFig() {
     if (t - last.current > 0.2) { const miss = ROT_DEG.findIndex((_, q) => !rotReady(q)); if (miss >= 0) { rotRow(miss); last.current = t; } }
     const side = wide ? Math.min(h - 80, w * 0.5 - 70) : Math.min(w - 60, 280);
     const P = tablePlane(wide ? 56 : 44, 34, side, side, [-RB, RB, -RB, RB]);
-    axes(ctx, P, { xt: [-2, -1, 0, 1, 2], yt: [-2, -1, 0, 1, 2], xl: T.xl, yl: T.yl, size: 11 });
+    axes(ctx, P, { xt: [-2, -1, 0, 1, 2], yt: [-2, -1, 0, 1, 2], xl: T.xl, yl: T.yl, size: 11, fx: minus, fy: minus });
     shade(ctx, P, boxes(R.cart, [-RB, RB, -RB, RB]), (b) => rgba(classCol(b.node.value >= 0.5 ? 1 : 0), 0.1));
     cuts(ctx, P, R.cart, C.line, 1.4, [-RB, RB, -RB, RB]);
     // the true boundary "area = edge", turned by θ: points (c·e − s·u, s·e + c·u)

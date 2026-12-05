@@ -1,30 +1,31 @@
 "use client";
 
-/** Probability 01-03 as an essay: drawing cells from the cat, narrowing what we draw from, logits into shares,
- *  temperature, recounting among the dark cells, and the three denominators over the same four cells. */
+/** Probability 01-03 as an essay: drawing bowls from the hundred, narrowing what we draw from, logits into shares, evidence on a
+ *  balance, temperature, recounting among the red bowls, and the three denominators over the same eight bowls. */
 
 import { useRef, useState } from "react";
 import { useInView } from "@/components/anomaly/lib";
 import { INK, MUTED, chip, clamp, disc, ease, fmt, grip, lerp, pct, rgba, seg, tag, text, textWidth } from "./fig-kit";
 import { Figure } from "./fig-frame";
-import { gray } from "./kit";
 import { probFig } from "./prob-essay-copy";
 import {
-  CELLS, DRAWS_ALL, DRAW_MAX, EVID_ON0, EVID_W, LOGIT_MARKS, PARTS, PART_COUNT, PILE_ORDER, SHARE_ALL, SHARE_CAT, TH_STEPS, TRACK, TRACK_INDEX, Z_DARK,
-  atTemp, catProb, cond, givenDark, mulberry, pickBy, softmax, tally,
+  BOWLS, DRAWS_ALL, DRAW_MAX, EVID_ON0, EVID_W, LOGIT_MARKS, OURS, S_TABLE, SHARE_ALL, SHARE_SPICY, SIDE, TH_STEPS, Z_RED,
+  atTemp, cond, givenRed, isRed, mulberry, pickBy, sig, softmax, tally,
 } from "./prob-math";
-import { AMBER, BLUE, GREEN, PCOL, PTEXT, RED, catCells, cellAt, partRows, pc1, ring, tick, toward, useCatImage, useProbFig } from "./prob-figkit";
+import {
+  AMBER, BLUE, CCOL, CHILI, CTEXT, KCOL, bowlIcon, fit, pc1, ring, shareRows, slotAt, soupColor, table, tick, toward, useProbFig,
+} from "./prob-figkit";
 
 const F = probFig;
-const NAMES = F.parts;
+const NAMES = F.kinds;
+const OUR = BOWLS[OURS];
 
 /* ------------------------------------------------------------------ */
-/* 01 · draw cells and count                                            */
+/* 01 · draw bowls and count                                            */
 /* ------------------------------------------------------------------ */
 
 export function DrawFig() {
   const T = F.draw;
-  const img = useCatImage();
   const st = useRef({ n: 0, target: 0, last: 0 });
   const [playing, setPlaying] = useState(false);
   const { ref, props } = useProbFig((ctx, w, h, t, f) => {
@@ -34,38 +35,39 @@ export function DrawFig() {
       if (S0.target >= DRAW_MAX) setPlaying(false);
     }
     S0.n = f.reduce ? S0.target : Math.min(S0.target, S0.n + Math.max(dt * 22, (S0.target - S0.n) * Math.min(1, dt * 5)));
-    const k = Math.floor(S0.n + 1e-6), counts = tally(k, false), shares = counts.map((c) => (k ? c / k : 0));
+    const k = Math.floor(S0.n + 1e-6), counts = tally(k), shares = counts.map((c) => (k ? c / k : 0));
     const wide = w >= 620;
-    const S = wide ? Math.min(h - 32, w * 0.4) : Math.min(w - 32, 230);
-    const gx = wide ? 16 : (w - S) / 2, gy = wide ? (h - S) / 2 : 12;
-    catCells(ctx, img.current, gx, gy, S, { tint: true });
+    const S = wide ? Math.min(h - 50, w * 0.4) : Math.min(w - 32, 240);
+    const gx = wide ? 16 : (w - S) / 2, gy = wide ? 16 : 12;
+    table(ctx, gx, gy, S);
+    tag(ctx, F.legend, gx, gy + S + 16, MUTED, 11.5, "left", 600);
     // the last few draws as amber dots, the newest ringed
-    const c = S / 16;
+    const c = S / SIDE;
     for (let j = Math.max(0, k - 14); j < k; j++) {
-      const cell = CELLS[DRAWS_ALL[j]], age = k - 1 - j, [cx, cy] = cellAt(gx, gy, S, cell.r, cell.c);
-      disc(ctx, cx, cy, c * 0.26, rgba(AMBER, 1 - age / 15), "#ffffff", 1.2);
-      if (age === 0) ring(ctx, cx, cy, c * 0.62, null);
+      const b = BOWLS[DRAWS_ALL[j]], age = k - 1 - j, [cx, cy] = slotAt(gx, gy, S, b.slot);
+      disc(ctx, cx, cy, c * 0.16, rgba(AMBER, 1 - age / 15), "#ffffff", 1.2);
+      if (age === 0) ring(ctx, cx, cy, c * 0.55, null);
     }
     if (k === 0 && f.fresh) tag(ctx, T.hint, gx + S / 2, gy + S / 2, AMBER, 13, "center", 700);
     // the counted shares chasing the true ones
     const x0 = wide ? gx + S + 36 : 16, rw = w - x0 - 16;
-    const top = wide ? 26 : gy + S + 22;
+    const top = wide ? 30 : gy + S + 46;
     tag(ctx, T.n, x0, top, MUTED, 13, "left", 600);
     tag(ctx, `${k.toLocaleString("en-US")}${T.times}`, x0 + (wide ? 92 : 80), top, INK, wide ? 22 : 18, "left", 800);
     if (wide) {
-      tag(ctx, T.counted, w - 16 - 160, top + 32, INK, 12, "left", 700);
-      tag(ctx, T.truth, w - 16 - 56, top + 32, MUTED, 12, "left", 600);
+      tag(ctx, T.counted, w - 16 - 160, top + 34, INK, 12, "left", 700);
+      tag(ctx, T.truth, w - 16 - 56, top + 34, MUTED, 12, "left", 600);
     }
-    const ry = wide ? top + 46 : top + 18, rowH = wide ? (h - ry - 14) / 6 : 31;
-    partRows(ctx, x0, ry, rw, rowH, shares, {
-      names: NAMES, max: 1, nameW: wide ? 96 : 84, rightW: wide ? 170 : 64, under: SHARE_ALL, ghost: SHARE_ALL,
+    const ry = wide ? top + 50 : top + 18, rowH = wide ? Math.min(64, (h - ry - 14) / 4) : 34;
+    shareRows(ctx, x0, ry, rw, rowH, shares, {
+      names: NAMES, colors: KCOL, max: 1, nameW: wide ? 110 : 98, rightW: wide ? 170 : 58, under: SHARE_ALL, ghost: SHARE_ALL,
       right: (i) => (k ? pc1(shares[i]) : "−"), size: wide ? 13 : 12.5,
     });
     if (wide) SHARE_ALL.forEach((v, i) => tag(ctx, pc1(v), w - 16 - 56, ry + i * rowH + rowH / 2, MUTED, 13, "left", 600));
   });
   const add = (d: number) => { const s = st.current; s.target = Math.min(DRAW_MAX, Math.floor(s.target) + d); };
   return (
-    <Figure canvasRef={ref} props={props} h={400} hm={500}>
+    <Figure canvasRef={ref} props={props} h={400} hm={460}>
       <div className="ad-ctl ad-seg">
         <button type="button" onClick={() => add(1)}>{T.one}</button>
         <button type="button" onClick={() => add(10)}>{T.ten}</button>
@@ -77,133 +79,163 @@ export function DrawFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 01 · narrow the scope to the cat cells                                */
+/* 01 · narrow the scope to the spicy bowls                             */
 /* ------------------------------------------------------------------ */
 
 export function ScopeFig() {
   const T = F.scope;
-  const img = useCatImage();
-  const [cat, setCat] = useState(false);
+  const [spicy, setSpicy] = useState(false);
   const st = useRef({ p: 0, last: 0 });
   const { ref, props } = useProbFig((ctx, w, h, t, f) => {
     const S0 = st.current, dt = tick(S0, t);
-    S0.p = f.reduce ? (cat ? 1 : 0) : toward(S0.p, cat ? 1 : 0, dt, 4);
-    const p = ease(S0.p), shares = SHARE_ALL.map((v, i) => lerp(v, SHARE_CAT[i], p));
+    S0.p = f.reduce ? (spicy ? 1 : 0) : toward(S0.p, spicy ? 1 : 0, dt, 4);
+    const p = ease(S0.p), shares = SHARE_ALL.map((v, i) => lerp(v, SHARE_SPICY[i], p));
     const wide = w >= 620;
-    const S = wide ? Math.min(h - 32, w * 0.36) : Math.min(w - 32, 210);
+    const S = wide ? Math.min(h - 32, w * 0.36) : Math.min(w - 32, 220);
     const gx = wide ? 16 : (w - S) / 2, gy = wide ? (h - S) / 2 : 12;
-    catCells(ctx, img.current, gx, gy, S, { tint: true, alpha: (i) => (CELLS[i].part === "bg" ? 1 - p : 1) });
+    table(ctx, gx, gy, S, { alpha: (i) => (BOWLS[i].spicy ? 1 : 1 - p) });
     const x0 = wide ? gx + S + 36 : 16, rw = w - x0 - 16, top = wide ? 30 : gy + S + 24;
-    const den = Math.round(lerp(256, 74, p));
+    const den = Math.round(lerp(100, 10, p));
     tag(ctx, T.denom, x0, top, MUTED, 13, "left", 600);
-    tag(ctx, `${den}${T.cells}`, x0 + 44, top, INK, wide ? 22 : 18, "left", 800);
-    const rx = wide ? x0 + 170 : w / 2 + 8;
-    tag(ctx, T.ratio, rx, top, MUTED, 13, "left", 600);
-    tag(ctx, fmt(shares[1] / shares[2]), rx + (wide ? 118 : 104), top, AMBER, wide ? 22 : 18, "left", 800);
-    const ry = top + (wide ? 24 : 18), rowH = wide ? (h - ry - 14) / 6 : 30;
-    partRows(ctx, x0, ry, rw, rowH, shares, {
-      names: NAMES, max: 0.75, nameW: wide ? 96 : 84, rightW: wide ? 70 : 60, ghost: p > 0.02 ? SHARE_ALL : undefined,
+    tag(ctx, `${den}${T.bowls}`, x0 + 44, top, INK, wide ? 22 : 18, "left", 800);
+    const rx = wide ? x0 + 170 : 16, ry0 = wide ? top : top + 30;
+    tag(ctx, T.ratio, rx, ry0, MUTED, 13, "left", 600);
+    tag(ctx, fmt(shares[0] / shares[1]), rx + textWidth(ctx, T.ratio, 13, 600) + 12, ry0, AMBER, wide ? 22 : 18, "left", 800);
+    const ry = ry0 + (wide ? 30 : 22), rowH = wide ? Math.min(64, (h - ry - 14) / 4) : 32;
+    shareRows(ctx, x0, ry, rw, rowH, shares, {
+      names: NAMES, colors: KCOL, max: 1, nameW: wide ? 110 : 98, rightW: wide ? 70 : 58, ghost: p > 0.02 ? SHARE_ALL : undefined,
       right: (i) => pc1(shares[i]), size: wide ? 13 : 12.5,
     });
   });
   return (
-    <Figure canvasRef={ref} props={props} h={360} hm={470}>
+    <Figure canvasRef={ref} props={props} h={360} hm={430}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.scope}>
         <span>{T.scope}</span>
-        <button type="button" className={!cat ? "on" : ""} onClick={() => setCat(false)}>{T.all}</button>
-        <button type="button" className={cat ? "on" : ""} onClick={() => setCat(true)}>{T.cat}</button>
+        <button type="button" className={!spicy ? "on" : ""} onClick={() => setSpicy(false)}>{T.all}</button>
+        <button type="button" className={spicy ? "on" : ""} onClick={() => setSpicy(true)}>{T.spicy}</button>
       </div>
     </Figure>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 02 · drag the logits, watch the shares                                */
+/* 02 · drag the logits: e^z, divide by the sum, and the S-curve table  */
 /* ------------------------------------------------------------------ */
 
-const Z_LO = -3, Z_HI = 5;
+const Z_LO = -3, Z_HI = 6;
+const e2 = (v: number) => fmt(v, v >= 100 ? 0 : v >= 10 ? 1 : 2);
 
 export function LogitFig() {
   const T = F.logit;
-  const z = useRef<number[]>([...Z_DARK]);
+  const z = useRef<number[]>([...Z_RED]);
   const [moved, setMoved] = useState(false);
   const { ref, props } = useProbFig((ctx, w, h, t, f) => {
-    const wide = w >= 620, Z = z.current, q = softmax(Z), e = Z.map((v) => Math.exp(v)), sum = e.reduce((a, b) => a + b, 0);
-    const px0 = wide ? 64 : 40, px1 = wide ? w - 262 : w - 50, colW = (px1 - px0) / 6, colX = (i: number) => px0 + colW * (i + 0.5);
-    const yT = wide ? 26 : 50, yB = wide ? 176 : 176, Yz = (v: number) => yB - ((v - Z_LO) / (Z_HI - Z_LO)) * (yB - yT);
+    const wide = w >= 620, Z = z.current, q = softmax(Z), e = Z.map((v) => Math.exp(v)), sum = e[0] + e[1];
+    const px0 = wide ? 92 : 64, px1 = wide ? w * 0.43 : w - 64, colW = (px1 - px0) / 2, colX = (i: number) => px0 + colW * (i + 0.5);
+    const yT = wide ? 34 : 34, yB = wide ? 178 : 168, Yz = (v: number) => yB - ((v - Z_LO) / (Z_HI - Z_LO)) * (yB - yT);
     // logit grid
     for (let v = Z_LO; v <= Z_HI; v++) {
       seg(ctx, px0, Yz(v), px1, Yz(v), v === 0 ? "rgba(15,23,42,0.35)" : "rgba(15,23,42,0.07)", 1);
-      if (v % 2 === 0) text(ctx, fmt(v, 0), px0 - 8, Yz(v), MUTED, 11.5, "right", 500);
+      if (v % 2 === 0 || wide) text(ctx, fmt(v, 0), px0 - 8, Yz(v), MUTED, 11.5, "right", 500);
     }
-    tag(ctx, T.head, px0 - 8, yT - 14, INK, 12.5, "left", 700);
-    const mean = Z.reduce((a, b) => a + b, 0) / 6, my = Yz(mean);
+    tag(ctx, T.head, 16, yT - 16, INK, 12.5, "left", 700);
+    const mean = (Z[0] + Z[1]) / 2, my = Yz(mean);
     seg(ctx, px0, my, px1 + 10, my, rgba(AMBER, 0.55), 1.4, [5, 5]);
     Z.forEach((v, i) => {
       const x = colX(i), y = Yz(v);
-      seg(ctx, x, Yz(0), x, y, PCOL[i], 4, undefined, "round");
-      disc(ctx, x, y, 7.5, PCOL[i], "#ffffff", 2);
-      if (i === 4) grip(ctx, x, y, AMBER, t, f.fresh && !f.reduce);
-      f.add({ id: `z${i}`, x, y, r: 20, move: (_px, py) => {
+      seg(ctx, x, Yz(0), x, y, CCOL[i], 5, undefined, "round");
+      disc(ctx, x, y, 8, CCOL[i], "#ffffff", 2);
+      if (i === 0) grip(ctx, x, y, AMBER, t, f.fresh && !f.reduce);
+      f.add({ id: `z${i}`, x, y, r: 22, move: (_px, py) => {
         z.current[i] = clamp(Math.round((Z_LO + ((yB - py) / (yB - yT)) * (Z_HI - Z_LO)) * 20) / 20, Z_LO, Z_HI);
         if (!moved) setMoved(true);
       } });
-      text(ctx, fmt(v, 2), x, yB + 16, INK, 12, "center", 700);
-      text(ctx, fmt(e[i], e[i] >= 10 ? 1 : 2), x, yB + 33, MUTED, 11.5, "center", 500);
     });
-    text(ctx, "z", px0 - 8, yB + 16, INK, 12, "right", 700);
-    text(ctx, T.exp, px0 - 8, yB + 33, MUTED, 11.5, "right", 600);
-    if (f.fresh) tag(ctx, T.hint, colX(4), Yz(Z[4]) + 28, AMBER, 12, "center", 700);
-    // the shift handle moves all six together
-    const sx = px1 + (wide ? 30 : 26);
+    if (f.fresh) tag(ctx, T.hint, colX(0) + 16, Yz(Z[0]) + 2, AMBER, 12, "left", 700);
+    // the shift handle moves both together
+    const sx = px1 + (wide ? 34 : 30);
     grip(ctx, sx, my, AMBER, t, false);
     tag(ctx, wide ? T.shift : T.shiftShort, sx, my + 24, AMBER, 11.5, "center", 700);
     f.add({ id: "shift", x: sx, y: my, r: 22, move: (_px, py) => {
-      const want = Z_LO + ((yB - py) / (yB - yT)) * (Z_HI - Z_LO), cur = z.current.reduce((a, b) => a + b, 0) / 6;
+      const want = Z_LO + ((yB - py) / (yB - yT)) * (Z_HI - Z_LO), cur = (z.current[0] + z.current[1]) / 2;
       let d = Math.round((want - cur) * 20) / 20;
       d = clamp(d, Z_LO - Math.min(...z.current), Z_HI - Math.max(...z.current));
       z.current = z.current.map((v) => v + d);
       if (!moved) setMoved(true);
     } });
-    // the shares as bars
-    const pTop = yB + 62, pBase = h - (wide ? 58 : 66), ph = pBase - pTop;
-    tag(ctx, T.prob, px0 - 8, pTop - 10, INK, 12.5, "left", 700);
-    q.forEach((v, i) => {
-      const x = colX(i), bw = Math.min(46, colW * 0.62), bh = ph * v;
-      ctx.fillStyle = "rgba(15,23,42,0.05)"; ctx.fillRect(x - bw / 2, pTop, bw, ph);
-      ctx.fillStyle = PCOL[i]; ctx.fillRect(x - bw / 2, pBase - bh, bw, bh);
-      tag(ctx, pc1(v), x, pBase - bh - 10, INK, wide ? 12.5 : 11.5, "center", 700);
-      tag(ctx, NAMES[i], x, pBase + 14, PTEXT[i], wide ? 12.5 : 11.5, "center", 700);
+    // the three steps: z, e^z, e^z ÷ sum
+    const r1 = yB + 20, r2 = r1 + 20, r3 = r2 + 20;
+    text(ctx, "z", px0 - 8, r1, INK, 12, "right", 700);
+    text(ctx, T.exp, px0 - 8, r2, MUTED, 12, "right", 700);
+    text(ctx, T.div, px0 - 8, r3, MUTED, 12, "right", 700);
+    Z.forEach((v, i) => {
+      const x = colX(i);
+      text(ctx, fmt(v, 2), x, r1, INK, 12.5, "center", 700);
+      text(ctx, e2(e[i]), x, r2, CTEXT[i], 12.5, "center", 700);
+      text(ctx, `${e2(e[i])} ÷ ${e2(sum)}`, x, r3, MUTED, 11.5, "center", 600);
     });
-    // the six shares always make one whole
-    const by = h - (wide ? 22 : 26);
+    // the shares as bars
+    const pTop = r3 + 22, pBase = wide ? h - 66 : pTop + 120, ph = pBase - pTop;
+    tag(ctx, T.prob, 16, pTop + 6, INK, 12.5, "left", 700);
+    q.forEach((v, i) => {
+      const x = colX(i), bw = Math.min(56, colW * 0.5), bh = ph * v;
+      ctx.fillStyle = "rgba(15,23,42,0.05)"; ctx.fillRect(x - bw / 2, pTop, bw, ph);
+      ctx.fillStyle = CCOL[i]; ctx.fillRect(x - bw / 2, pBase - bh, bw, bh);
+      tag(ctx, pc1(v), x + bw / 2 + 6, pBase - bh, INK, wide ? 13 : 12, "left", 800);
+      tag(ctx, F.classes[i], x, pBase + 14, CTEXT[i], 12.5, "center", 700);
+    });
+    // the two shares always make one whole
+    const by = pBase + 38;
     let cx = px0;
-    q.forEach((v, i) => { ctx.fillStyle = PCOL[i]; ctx.fillRect(cx, by - 6, Math.max(0, (px1 - px0) * v - 1), 12); cx += (px1 - px0) * v; });
-    if (wide) tag(ctx, T.cake, px1 + 8, by, MUTED, 11.5, "left", 600);
-    else tag(ctx, T.cake, px1, by + 16, MUTED, 11.5, "right", 600);
+    q.forEach((v, i) => { ctx.fillStyle = CCOL[i]; ctx.fillRect(cx, by - 6, Math.max(0, (px1 - px0) * v - 1), 12); cx += (px1 - px0) * v; });
+    tag(ctx, T.cake, px1 + 8, by, MUTED, 11.5, "left", 600);
+
+    // the S-curve: the spicy logit from 0 to 5 with the mild logit where it is now
+    const tx0 = wide ? w * 0.5 : 16, tx1 = w - 16, ty0 = wide ? 30 : by + 46;
+    tag(ctx, T.table, tx0, ty0, INK, 13, "left", 800);
+    tag(ctx, `${T.tableNote} (${fmt(Z[1], 2)})`, tx0, ty0 + 20, MUTED, 11.5, "left", 600);
+    const rows = S_TABLE.map((r) => ({ z: r.z, e: Math.exp(r.z), q: softmax([r.z, Z[1]])[0] }));
+    const rowH = wide ? 25 : 22, tyR = ty0 + 48, cZ = tx0 + 8, cE = tx0 + (wide ? 58 : 50), cQ = tx0 + (wide ? 136 : 118);
+    text(ctx, T.tZ, cZ, tyR, MUTED, 11.5, "left", 700);
+    text(ctx, T.tE, cE, tyR, MUTED, 11.5, "left", 700);
+    text(ctx, T.tQ, cQ, tyR, MUTED, 11.5, "left", 700);
+    const nowRow = Math.abs(Z[0] - Math.round(Z[0])) < 0.03 ? Math.round(Z[0]) : -1;
+    rows.forEach((r, j) => {
+      const y = tyR + (j + 1) * rowH, on = r.z === nowRow;
+      if (on) { ctx.fillStyle = rgba(AMBER, 0.14); ctx.fillRect(tx0, y - rowH / 2, cQ + 64 - tx0, rowH); }
+      text(ctx, `${r.z}`, cZ, y, on ? INK : MUTED, 12.5, "left", 700);
+      text(ctx, e2(r.e), cE, y, on ? INK : MUTED, 12.5, "left", 600);
+      text(ctx, pc1(r.q), cQ, y, on ? CTEXT[0] : INK, 12.5, "left", 800);
+    });
+    // the same six points on the curve
+    const gx0 = wide ? cQ + 92 : tx0 + 200, gx1 = tx1 - 6, gy0 = tyR - 4, gy1 = tyR + 6 * rowH + 6;
+    const GX = (v: number) => gx0 + ((v + 1) / 7) * (gx1 - gx0), GY = (p: number) => gy1 - p * (gy1 - gy0);
+    [0, 0.5, 1].forEach((p) => {
+      seg(ctx, gx0, GY(p), gx1, GY(p), p === 0.5 ? "rgba(15,23,42,0.08)" : "rgba(15,23,42,0.3)", 1, p === 0.5 ? undefined : [4, 4]);
+      text(ctx, `${p * 100}%`, gx0 - 4, GY(p), MUTED, 11, "right", 600);
+    });
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) { const v = -1 + (i / 120) * 7, x = GX(v), y = GY(softmax([v, Z[1]])[0]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.strokeStyle = rgba(CCOL[0], 0.7); ctx.lineWidth = 2.2; ctx.stroke();
+    rows.forEach((r) => disc(ctx, GX(r.z), GY(r.q), 3.2, "#ffffff", CCOL[0], 1.4));
+    [0, 5].forEach((v) => text(ctx, `${v}`, GX(v), gy1 + 12, MUTED, 11, "center", 600));
+    if (Z[0] >= -1 && Z[0] <= 6) disc(ctx, GX(Z[0]), GY(q[0]), 6, AMBER, "#ffffff", 2);
     // readouts
-    const ratio = Math.exp(Z[2] - Z[3]);
-    if (wide) {
-      const rx = w - 172;
-      tag(ctx, T.ratio, rx, 40, MUTED, 13, "left", 600);
-      tag(ctx, fmt(ratio), rx, 70, AMBER, 26, "left", 800);
-      tag(ctx, `= e^${fmt(Z[2] - Z[3])}`, rx, 98, MUTED, 12.5, "left", 600);
-      tag(ctx, T.sum, rx, 140, MUTED, 13, "left", 600);
-      tag(ctx, fmt(sum), rx, 168, INK, 22, "left", 800);
-    } else {
-      tag(ctx, `${T.ratio} ${fmt(ratio)}`, 14, 16, AMBER, 12.5, "left", 700);
-      tag(ctx, `${T.sum} ${fmt(sum)}`, w - 14, 16, MUTED, 12, "right", 600);
-    }
+    const ry = gy1 + (wide ? 50 : 36), ratio = Math.exp(Z[0] - Z[1]);
+    tag(ctx, `${T.ratio} = e^(${fmt(Z[0] - Z[1], 2)})`, tx0, ry, MUTED, 12.5, "left", 600);
+    tag(ctx, fmt(ratio), tx0, ry + (wide ? 28 : 22), AMBER, wide ? 24 : 18, "left", 800);
+    tag(ctx, T.sum, tx0 + (wide ? 220 : 180), ry, MUTED, 12.5, "left", 600);
+    tag(ctx, fmt(sum), tx0 + (wide ? 220 : 180), ry + (wide ? 28 : 22), INK, wide ? 22 : 18, "left", 800);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={440} hm={520}>
-      {moved ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { z.current = [...Z_DARK]; setMoved(false); }}>{T.reset}</button></div> : null}
+    <Figure canvasRef={ref} props={props} h={440} hm={760}>
+      {moved ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { z.current = [...Z_RED]; setMoved(false); }}>{T.reset}</button></div> : null}
     </Figure>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 02 · evidence adds in logits; the probability stays inside 0..1       */
+/* 02 · evidence on a balance: each clue is a weight on one pan          */
 /* ------------------------------------------------------------------ */
 
 const E_LO = -6, E_HI = 8;
@@ -217,83 +249,98 @@ export function EvidenceFig() {
   const { ref, props } = useProbFig((ctx, w, h, t, f) => {
     const S0 = st.current, dt = tick(S0, t);
     const target = EVID_W.reduce((a, wt, i) => a + (on[i] ? wt : 0), 0);
-    S0.s = f.reduce ? target : toward(S0.s, target, dt, 7);
-    const s = S0.s, p = catProb(s), odds = Math.exp(s);
+    S0.s = f.reduce ? target : toward(S0.s, target, dt, 6);
+    const s = S0.s, p = sig(s), odds = Math.exp(s);
     const wide = w >= 620;
     // the clue chips
-    const cw = wide ? 188 : (w - 40) / 2, chh = wide ? 34 : 32, gapY = wide ? 10 : 8;
+    const cw = wide ? 214 : (w - 40) / 2, chh = wide ? 34 : 34, gapY = wide ? 10 : 8;
     const chipXY = (i: number) => (wide ? [16 + cw / 2, 52 + i * (chh + gapY)] : [16 + (i % 2) * (cw + 8) + cw / 2, 16 + Math.floor(i / 2) * (chh + gapY) + chh / 2]);
     if (wide) tag(ctx, T.head, 16, 22, INK, 13, "left", 700);
     EVID_W.forEach((wt, i) => {
-      const [x, y] = chipXY(i), col = wt > 0 ? GREEN : RED, active = on[i];
-      chip(ctx, x, y, cw, chh, "", { fill: active ? rgba(col, 0.14) : "#ffffff", stroke: active ? col : "rgba(15,23,42,0.22)", lw: active ? 1.8 : 1.2, dash: active ? undefined : [4, 3] });
-      text(ctx, T.chips[i], x - cw / 2 + 12, y, active ? INK : MUTED, wide ? 13 : 12.5, "left", 700);
-      text(ctx, signed(wt), x + cw / 2 - 12, y, active ? col : MUTED, wide ? 13.5 : 12.5, "right", 800);
+      const [x, y] = chipXY(i), col = wt > 0 ? CCOL[0] : CTEXT[1], active = on[i];
+      chip(ctx, x, y, cw, chh, "", { fill: active ? rgba(col, 0.13) : "#ffffff", stroke: active ? col : "rgba(15,23,42,0.22)", lw: active ? 1.8 : 1.2, dash: active ? undefined : [4, 3] });
+      text(ctx, fit(ctx, T.chips[i], T.chipsShort[i], cw - 52, wide ? 12.5 : 11.5, 700), x - cw / 2 + 10, y, active ? INK : MUTED, wide ? 12.5 : 11.5, "left", 700);
+      text(ctx, signed(wt), x + cw / 2 - 10, y, active ? col : MUTED, wide ? 13.5 : 12.5, "right", 800);
       f.add({ id: `e${i}`, x, y, w: cw, hh: chh, tap: () => setOn((o) => o.map((v, j) => (j === i ? !v : v))) });
     });
     const [hx, hy] = chipXY(wide ? 5 : 4);
-    if (f.fresh) tag(ctx, T.hint, wide ? hx - cw / 2 : 16, hy + chh / 2 + (wide ? 16 : 13), GREEN, 12, "left", 700);
+    if (f.fresh) tag(ctx, T.hint, wide ? hx - cw / 2 : 16, hy + chh / 2 + (wide ? 16 : 13), CCOL[0], 12, "left", 700);
+
+    // the balance: the beam tips by the logit difference
+    const mx0 = wide ? 16 + cw + 40 : 16, mx1 = wide ? w - 190 : w - 16;
+    const bcx = (mx0 + mx1) / 2, bcy = wide ? 92 : 3 * (chh + gapY) + 86, arm = Math.min(wide ? 160 : 118, (mx1 - mx0) / 2 - 56);
+    const th = (clamp(s, -7, 7) * 3.2 * Math.PI) / 180;
+    const L = [bcx - arm * Math.cos(th), bcy + arm * Math.sin(th)], R = [bcx + arm * Math.cos(th), bcy - arm * Math.sin(th)];
+    ctx.fillStyle = "#3b4150";
+    ctx.beginPath(); ctx.moveTo(bcx, bcy + 3); ctx.lineTo(bcx - 16, bcy + 52); ctx.lineTo(bcx + 16, bcy + 52); ctx.closePath(); ctx.fill();
+    seg(ctx, bcx - 38, bcy + 52.5, bcx + 38, bcy + 52.5, "rgba(15,23,42,0.35)", 2);
+    seg(ctx, L[0], L[1], R[0], R[1], "#3b4150", 5, undefined, "round");
+    disc(ctx, bcx, bcy, 5, "#ffffff", "#3b4150", 2);
+    const pan = (P: number[], side: 0 | 1) => {
+      const drop = 46, pw = wide ? 112 : 86, py = P[1] + drop;
+      seg(ctx, P[0], P[1], P[0] - pw / 2 + 6, py, "rgba(59,65,80,0.6)", 1.2);
+      seg(ctx, P[0], P[1], P[0] + pw / 2 - 6, py, "rgba(59,65,80,0.6)", 1.2);
+      ctx.fillStyle = "#3b4150";
+      ctx.beginPath(); ctx.moveTo(P[0] - pw / 2, py); ctx.quadraticCurveTo(P[0], py + 14, P[0] + pw / 2, py); ctx.closePath(); ctx.fill();
+      // the weights on this pan, stacked
+      let yy = py - 1;
+      EVID_W.forEach((wt, i) => {
+        if (!on[i] || (wt > 0 ? 0 : 1) !== side) return;
+        const bw = 16 + Math.abs(wt) * (wide ? 15 : 11), bh = 15;
+        ctx.fillStyle = side === 0 ? rgba(CCOL[0], 0.85) : rgba(CTEXT[1], 0.8);
+        ctx.fillRect(P[0] - bw / 2, yy - bh, bw, bh);
+        text(ctx, `${Math.abs(wt)}`, P[0], yy - bh / 2, "#ffffff", 11, "center", 800);
+        yy -= bh + 1.5;
+      });
+      tag(ctx, T.pans[side], P[0], py + 22, CTEXT[side], 12.5, "center", 800);
+    };
+    pan(L, 0);
+    pan(R, 1);
+    tag(ctx, `${T.tilt} ${fmt(s, 1)}`, bcx, bcy + 70, INK, 13, "center", 800);
+
     // readouts
     const dig = (v: number) => (v >= 100 ? 0 : v >= 10 ? 1 : 2);
     const oddsTxt = odds >= 1 ? `${fmt(odds, dig(odds))} : 1` : `1 : ${fmt(1 / odds, dig(1 / odds))}`;
     if (wide) {
-      const rx = w - 168;
-      tag(ctx, T.sum, rx, 40, MUTED, 13, "left", 600);
-      tag(ctx, fmt(s), rx, 70, INK, 26, "left", 800);
-      tag(ctx, T.prob, rx, 112, MUTED, 13, "left", 600);
-      tag(ctx, pc1(p), rx, 142, AMBER, 26, "left", 800);
-      tag(ctx, T.odds, rx, 184, MUTED, 13, "left", 600);
-      tag(ctx, oddsTxt, rx, 212, INK, 20, "left", 800);
+      const rx = w - 172;
+      tag(ctx, T.prob, rx, 40, MUTED, 13, "left", 600);
+      tag(ctx, pc1(p), rx, 70, AMBER, 26, "left", 800);
+      tag(ctx, T.odds, rx, 112, MUTED, 13, "left", 600);
+      tag(ctx, oddsTxt, rx, 140, INK, 20, "left", 800);
     } else {
-      const ry = 16 + 3 * (chh + gapY) + 34;
-      tag(ctx, `${T.sumShort} ${fmt(s)}`, 16, ry, INK, 13.5, "left", 800);
-      tag(ctx, `${T.probShort} ${pc1(p)}`, w - 16, ry, AMBER, 13.5, "right", 800);
-      tag(ctx, `${T.odds} ${oddsTxt}`, 16, ry + 22, MUTED, 12.5, "left", 700);
+      const ry = bcy + 100;
+      tag(ctx, `${T.probShort} ${pc1(p)}`, 16, ry, AMBER, 14, "left", 800);
+      tag(ctx, `${T.odds} ${oddsTxt}`, w - 16, ry, MUTED, 12.5, "right", 700);
     }
-    // the curve: summed logit to probability
-    const px0 = wide ? 16 + cw + 64 : 46, px1 = wide ? w - 200 : w - 16;
-    const top = wide ? 40 : 16 + 3 * (chh + gapY) + 90, yB = h - (wide ? 124 : 118);
+
+    // the curve: logit difference to probability
+    const px0 = wide ? mx0 + 40 : 46, px1 = wide ? w - 30 : w - 16;
+    const top = wide ? 236 : bcy + 132, yB = h - (wide ? 44 : 40);
     const X = (v: number) => px0 + ((v - E_LO) / (E_HI - E_LO)) * (px1 - px0), Y = (v: number) => yB - v * (yB - top);
     [0, 0.5, 1].forEach((v) => {
       seg(ctx, px0, Y(v), px1, Y(v), v === 0.5 ? "rgba(15,23,42,0.08)" : "rgba(15,23,42,0.35)", 1, v === 0.5 ? undefined : [5, 4]);
       text(ctx, `${v * 100}%`, px0 - 6, Y(v), MUTED, 11.5, "right", 600);
     });
-    // the curve hugs 0% on the left and 100% on the right, so each label sits on the empty side
     tag(ctx, T.cap, px0 + 6, Y(1) - 11, MUTED, 11.5, "left", 600);
     tag(ctx, T.floor, px1, Y(0) - 11, MUTED, 11.5, "right", 600);
     seg(ctx, X(0), top - 6, X(0), yB, "rgba(15,23,42,0.18)", 1);
     ctx.beginPath();
-    for (let i = 0; i <= 140; i++) { const v = E_LO + (i / 140) * (E_HI - E_LO), x = X(v), y = Y(catProb(v)); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    for (let i = 0; i <= 140; i++) { const v = E_LO + (i / 140) * (E_HI - E_LO), x = X(v), y = Y(sig(v)); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
     ctx.strokeStyle = rgba(AMBER, 0.6); ctx.lineWidth = 2.4; ctx.stroke();
     LOGIT_MARKS.forEach((v) => {
-      const x = X(v), y = Y(catProb(v));
+      const x = X(v), y = Y(sig(v));
       disc(ctx, x, y, 3.2, "#ffffff", rgba(AMBER, 0.8), 1.4);
-      // the moving point carries its own readout, so a mark it sits on drops its label
-      if (Math.abs(s - v) > 0.45) text(ctx, pct(catProb(v)), x + (v < 0 ? 6 : -6), y + (v < 0 ? -10 : -11), MUTED, 11, v < 0 ? "left" : "right", 600);
+      if (Math.abs(s - v) > 0.45) text(ctx, pct(sig(v)), x + (v < 0 ? 6 : -6), y + (v < 0 ? -10 : -11), MUTED, 11, v < 0 ? "left" : "right", 600);
     });
-    // the current point, with guides to both axes
     const cx = X(s), cy = Y(p);
     seg(ctx, cx, cy, cx, yB, rgba(AMBER, 0.7), 1.4, [4, 3]);
     seg(ctx, px0, cy, cx, cy, rgba(AMBER, 0.7), 1.4, [4, 3]);
     disc(ctx, cx, cy, 7, AMBER, "#ffffff", 2);
-    // logit axis and the clues laid tip to tail
     for (let v = E_LO; v <= E_HI; v += 2) text(ctx, fmt(v, 0), X(v), yB + 14, MUTED, 11.5, "center", 500);
-    tag(ctx, T.axis, px1, yB + 32, MUTED, 11.5, "right", 600);
-    const ry0 = yB + 46, rowH = 11;
-    tag(ctx, T.stack, wide ? px0 - 6 : px0, ry0 - 2, MUTED, 11.5, wide ? "right" : "left", 600);
-    let acc = 0, row = 0;
-    EVID_W.forEach((wt, i) => {
-      if (!on[i]) return;
-      const y = ry0 + 10 + row * rowH, col = wt > 0 ? GREEN : RED, a = X(acc), b = X(acc + wt);
-      seg(ctx, a, y, b - Math.sign(wt) * 4, y, col, 4, undefined, "round");
-      ctx.beginPath(); ctx.moveTo(b, y); ctx.lineTo(b - Math.sign(wt) * 7, y - 4.5); ctx.lineTo(b - Math.sign(wt) * 7, y + 4.5); ctx.closePath();
-      ctx.fillStyle = col; ctx.fill();
-      acc += wt; row++;
-    });
-    seg(ctx, X(target), ry0 + 2, X(target), ry0 + 12 + Math.max(1, row) * rowH, rgba(INK, 0.45), 1.2, [3, 3]);
+    tag(ctx, T.axis, px1, yB + 30, MUTED, 11.5, "right", 600);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={410} hm={590}>
+    <Figure canvasRef={ref} props={props} h={470} hm={690}>
       {changed ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => setOn([...EVID_ON0])}>{T.reset}</button></div> : null}
     </Figure>
   );
@@ -311,32 +358,32 @@ export function TempFig() {
   const { ref, props } = useProbFig((ctx, w, h) => {
     const wide = w >= 620, q = atTemp(Tv), q1 = atTemp(1);
     const r = mulberry(29 + seed), us = Array.from({ length: 60 }, () => r());
-    const bx0 = wide ? 24 : 16, bx1 = wide ? w * 0.56 : w - 16, colW = (bx1 - bx0) / 6, colX = (i: number) => bx0 + colW * (i + 0.5);
+    const bx0 = wide ? 40 : 24, bx1 = wide ? w * 0.46 : w - 16, colW = (bx1 - bx0) / 2, colX = (i: number) => bx0 + colW * (i + 0.5);
     const top = wide ? 52 : 50, base = wide ? h - 70 : 214, ph = base - top;
-    tag(ctx, `T = ${Tv.toFixed(2)}`, bx0, 20, AMBER, wide ? 18 : 16, "left", 800);
+    tag(ctx, `T = ${Tv.toFixed(2)}`, 16, 20, AMBER, wide ? 18 : 16, "left", 800);
     tag(ctx, T.ghost, bx1, 20, MUTED, 11.5, "right", 600);
     q.forEach((v, i) => {
-      const x = colX(i), bw = Math.min(48, colW * 0.6), bh = ph * v, gy = base - ph * q1[i];
+      const x = colX(i), bw = Math.min(64, colW * 0.5), bh = ph * v, gy = base - ph * q1[i];
       ctx.fillStyle = "rgba(15,23,42,0.05)"; ctx.fillRect(x - bw / 2, top, bw, ph);
-      ctx.fillStyle = PCOL[i]; ctx.fillRect(x - bw / 2, base - bh, bw, bh);
+      ctx.fillStyle = CCOL[i]; ctx.fillRect(x - bw / 2, base - bh, bw, bh);
       seg(ctx, x - bw / 2 - 4, gy, x + bw / 2 + 4, gy, "rgba(31,36,48,0.55)", 2);
-      tag(ctx, pc1(v), x, Math.min(base - bh, gy) - 11, INK, wide ? 12.5 : 11.5, "center", 700);
-      tag(ctx, NAMES[i], x, base + 14, PTEXT[i], wide ? 12.5 : 11.5, "center", 700);
-      text(ctx, fmt(Z_DARK[i] / Tv, 1), x, base + 31, MUTED, 11.5, "center", 500);
+      tag(ctx, pc1(v), x, Math.min(base - bh, gy) - 11, INK, wide ? 13 : 12, "center", 700);
+      tag(ctx, F.classes[i], x, base + 14, CTEXT[i], 12.5, "center", 700);
+      text(ctx, fmt(Z_RED[i] / Tv, 2), x, base + 32, MUTED, 11.5, "center", 500);
     });
-    text(ctx, T.zt, bx0 - 2, base + 31, MUTED, 11, "left", 600);
+    text(ctx, T.zt, 16, base + 32, MUTED, 11, "left", 600);
     // 60 draws from the current shares; the same uniforms, so the strip recolours as T moves
-    const picks = us.map((u) => pickBy(q, u)), legN = picks.filter((p) => p === 2).length;
-    const sx0 = wide ? w * 0.56 + 36 : 16, sw = w - sx0 - 16, cols = wide ? 10 : 20, rows = 60 / cols;
+    const picks = us.map((u) => pickBy(q, u)), spicyN = picks.filter((p) => p === 0).length;
+    const sx0 = wide ? w * 0.46 + 40 : 16, sw = w - sx0 - 16, cols = wide ? 10 : 20, rows = 60 / cols;
     const cell = Math.min(wide ? 30 : 16, (sw - (cols - 1) * 3) / cols), sy0 = wide ? 70 : base + 76;
     tag(ctx, T.strip, sx0, sy0 - 22, INK, 12.5, "left", 700);
     picks.forEach((p, i) => {
       const cx = sx0 + (i % cols) * (cell + 3), cy = sy0 + Math.floor(i / cols) * (cell + 3);
-      ctx.fillStyle = PCOL[p]; ctx.fillRect(cx, cy, cell, cell);
+      ctx.fillStyle = CCOL[p]; ctx.fillRect(cx, cy, cell, cell);
       ctx.strokeStyle = "rgba(20,24,33,0.2)"; ctx.lineWidth = 1; ctx.strokeRect(cx + 0.5, cy + 0.5, cell - 1, cell - 1);
     });
     const ly = sy0 + rows * (cell + 3) + 16;
-    tag(ctx, `${NAMES[2]} ${legN} / 60`, sx0, ly, PTEXT[2], 13, "left", 800);
+    tag(ctx, `${F.classes[0]} ${spicyN} / 60`, sx0, ly, CTEXT[0], 13, "left", 800);
   });
   return (
     <Figure canvasRef={ref} props={props} h={340} hm={384}>
@@ -353,60 +400,67 @@ export function TempFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 03 · keep only the dark cells and recount                             */
+/* 03 · keep only the red bowls and recount                              */
 /* ------------------------------------------------------------------ */
 
-const R_LO = 0.1, R_HI = 1.0;
-
-export function DarkFig() {
-  const T = F.dark;
-  const th = useRef(0.55);
+export function RedFig() {
+  const T = F.red;
+  const th = useRef(0.5);
   const { ref, props } = useProbFig((ctx, w, h, t, f) => {
-    const wide = w >= 620, TH = th.current, gd = givenDark(TH);
-    const S = wide ? Math.min(h - 32, w * 0.37) : Math.min(w - 32, 214);
+    const wide = w >= 620, TH = th.current, gr = givenRed(TH);
+    const S = wide ? Math.min(h - 32, w * 0.37) : Math.min(w - 32, 220);
     const gx = wide ? 16 : (w - S) / 2, gy = wide ? (h - S) / 2 : 10;
-    const dark = (i: number) => CELLS[i].x < TH;
-    catCells(ctx, null, gx, gy, S, { tint: false, alpha: (i) => (dark(i) ? 1 : 0.42), edge: (i) => (dark(i) ? BLUE : null) });
-    const [tx, ty] = cellAt(gx, gy, S, TRACK.r, TRACK.c);
-    ring(ctx, tx, ty, S / 16 * 0.85, F.track, "left");
-    // the brightness ruler with every cell as a tick and the threshold handle
-    const x0 = wide ? gx + S + 40 : 20, x1 = w - 20, ry = wide ? 54 : gy + S + 40;
-    const X = (v: number) => x0 + ((v - R_LO) / (R_HI - R_LO)) * (x1 - x0), U = (px: number) => R_LO + ((px - x0) / (x1 - x0)) * (R_HI - R_LO);
-    for (let i = 0; i < 40; i++) { const v0 = R_LO + (i / 40) * (R_HI - R_LO); ctx.fillStyle = gray(v0); ctx.fillRect(X(v0), ry, (x1 - x0) / 40 + 0.5, 10); }
-    ctx.fillStyle = rgba(BLUE, 0.16); ctx.fillRect(x0, ry - 16, X(TH) - x0, 26);
-    CELLS.forEach((k) => seg(ctx, X(k.x), ry - 12, X(k.x), ry - 2, k.x < TH ? rgba(BLUE, 0.55) : "rgba(31,36,48,0.22)", 1.2));
-    text(ctx, T.dark0, x0, ry + 22, MUTED, 11.5, "left", 600);
-    text(ctx, T.bright1, x1, ry + 22, MUTED, 11.5, "right", 600);
+    const red = (i: number) => isRed(BOWLS[i], TH);
+    table(ctx, gx, gy, S, { alpha: (i) => (red(i) ? 1 : 0.35), edge: (i) => (red(i) ? BLUE : null) });
+    const [tx, ty] = slotAt(gx, gy, S, OUR.slot);
+    ring(ctx, tx, ty, (S / SIDE) * 0.62, F.ours, OUR.slot % SIDE < 4 ? "right" : "left");
+    // the redness ruler with every bowl as a tick and the threshold handle
+    const x0 = wide ? gx + S + 40 : 20, x1 = w - 20, ry = wide ? 58 : gy + S + 44;
+    const X = (v: number) => x0 + v * (x1 - x0), U = (px: number) => (px - x0) / (x1 - x0);
+    for (let i = 0; i < 40; i++) { const v0 = i / 40; ctx.fillStyle = soupColor(v0 + 0.0125); ctx.fillRect(X(v0), ry, (x1 - x0) / 40 + 0.5, 10); }
+    ctx.fillStyle = rgba(BLUE, 0.14); ctx.fillRect(X(TH), ry - 16, x1 - X(TH), 26);
+    BOWLS.forEach((b) => {
+      const bx = X(b.red), on = isRed(b, TH);
+      seg(ctx, bx, ry - 12, bx, ry - 2, on ? rgba(BLUE, 0.6) : "rgba(31,36,48,0.22)", 1.2);
+      if (b.spicy) disc(ctx, bx, ry - 15, 2.6, CHILI, "#ffffff", 0.8);
+    });
+    text(ctx, T.pale, x0, ry + 22, MUTED, 11.5, "left", 600);
+    text(ctx, T.deep, x1, ry + 22, MUTED, 11.5, "right", 600);
     const hx = X(TH);
-    seg(ctx, hx, ry - 20, hx, ry + 12, BLUE, 2.4);
+    seg(ctx, hx, ry - 22, hx, ry + 12, BLUE, 2.4);
     grip(ctx, hx, ry + 5, BLUE, t, f.fresh && !f.reduce);
-    tag(ctx, `${T.th} ${TH.toFixed(2)}`, hx, ry - 30, BLUE, 12.5, hx > x1 - 70 ? "right" : hx < x0 + 70 ? "left" : "center", 700);
-    if (f.fresh) tag(ctx, T.hint, hx + 18, ry + 26, BLUE, 12, "left", 700);
-    f.add({ id: "th", x: hx, y: ry + 5, r: 24, move: (px) => { th.current = clamp(Math.round(U(px) * 100) / 100, 0.2, 0.9); } });
-    // recounted shares
-    const top = ry + (wide ? 50 : 44);
-    tag(ctx, `${T.count} ${gd.n}${T.cells}`, x0, top, INK, wide ? 15 : 13.5, "left", 800);
+    tag(ctx, `${T.th} ${TH.toFixed(2)}`, hx, ry - 32, BLUE, 12.5, hx > x1 - 70 ? "right" : hx < x0 + 70 ? "left" : "center", 700);
+    if (f.fresh) tag(ctx, T.hint, hx + 18, ry + 28, BLUE, 12, "left", 700);
+    f.add({ id: "th", x: hx, y: ry + 5, r: 24, move: (px) => { th.current = clamp(Math.round(U(px) * 100) / 100, 0.2, 0.95); } });
+    // recounted shares among the red bowls
+    const top = ry + (wide ? 56 : 46);
+    tag(ctx, `${T.count} ${gr.n}${T.bowls}`, x0, top, INK, wide ? 15 : 13.5, "left", 800);
     if (wide) tag(ctx, T.ghost, x1, top, MUTED, 11.5, "right", 600);
-    const rowY = top + 14, rowH = wide ? (h - rowY - 12) / 6 : 30;
-    partRows(ctx, x0 - (wide ? 0 : 4), rowY, x1 - x0 + (wide ? 0 : 8), rowH, gd.shares, {
-      names: NAMES, max: 1, nameW: wide ? 96 : 84, rightW: wide ? 112 : 92, ghost: SHARE_ALL,
-      right: (i) => `${gd.counts[i]}/${gd.n} · ${pc1(gd.shares[i])}`, size: wide ? 13 : 12,
+    const rowY = top + 14, rowH = wide ? Math.min(64, (h - rowY - 12) / 2) : 34;
+    shareRows(ctx, x0 - (wide ? 0 : 4), rowY, x1 - x0 + (wide ? 0 : 8), rowH, gr.shares, {
+      names: F.classes, colors: CCOL, max: 1, nameW: wide ? 80 : 70, rightW: wide ? 112 : 96, ghost: [0.1, 0.9],
+      right: (i) => `${gr.counts[i]}/${gr.n} · ${pc1(gr.shares[i])}`, size: wide ? 13 : 12,
     });
   });
-  return <Figure canvasRef={ref} props={props} h={400} hm={530} />;
+  return <Figure canvasRef={ref} props={props} h={360} hm={430} />;
 }
 
 /* ------------------------------------------------------------------ */
-/* 03 · the cells fly into piles; three questions, three denominators    */
+/* 03 · the bowls fly into piles; three questions, three denominators   */
 /* ------------------------------------------------------------------ */
 
 type Mode = 0 | 1 | 2;
-const RANK: number[] = (() => { const r = Array(CELLS.length).fill(0); PARTS.forEach((p) => PILE_ORDER[p].forEach((ci, j) => { r[ci] = j; })); return r; })();
+/** Inside each pile, the reddest bowl at the bottom. */
+const RANK: number[] = (() => {
+  const r = Array(BOWLS.length).fill(0);
+  [true, false].forEach((sp) => BOWLS.filter((b) => b.spicy === sp).sort((a, b) => b.red - a.red || a.i - b.i).forEach((b, j) => { r[b.i] = j; }));
+  return r;
+})();
 
 export function PileFig() {
   const T = F.pile;
   const [mode, setMode] = useState<Mode>(2);
-  const [thi, setThi] = useState(TH_STEPS.indexOf(0.55));
+  const [thi, setThi] = useState(TH_STEPS.indexOf(0.5));
   const [choice, setChoice] = useState<boolean | null>(null);
   const { ref: wrapRef, inView } = useInView<HTMLDivElement>(0.35);
   const gathered = choice ?? inView;
@@ -415,69 +469,63 @@ export function PileFig() {
   const { ref, props } = useProbFig((ctx, w, h, t, f) => {
     const S0 = st.current, dt = tick(S0, t);
     S0.p = f.reduce ? (gathered ? 1 : 0) : clamp(S0.p + (gathered ? 1 : -1) * dt * 0.7, 0, 1);
-    const wide = w >= 620, R = wide ? 8 : 16, gap = wide ? 22 : 9;
-    const cols = PARTS.map((p) => Math.ceil(PART_COUNT[p] / R)), nCols = cols.reduce((a, b) => a + b, 0);
-    const s = Math.floor(Math.min(wide ? 20 : 14, (w - 24 - 5 * gap) / nCols)), pilesW = nCols * s + 5 * gap;
-    const pileTop = wide ? 22 : 14, base = pileTop + R * s, S = R * s, picX = (w - S) / 2;
-    const starts: number[] = [];
-    PARTS.reduce((x, _, i) => { starts.push(x); return x + cols[i] * s + gap; }, (w - pilesW) / 2);
-    const c = cond("ear", TH);
-    const isDark = (i: number) => CELLS[i].x < TH;
-    const inDen = (i: number) => (mode === 0 ? true : mode === 1 ? CELLS[i].part === "ear" : isDark(i));
-    const isNum = (i: number) => CELLS[i].part === "ear" && isDark(i);
-    let trackXY = [0, 0], trackS = s;
-    CELLS.forEach((k, i) => {
-      const pi = PARTS.indexOf(k.part), j = RANK[i];
-      const delay = (pi / 5) * 0.35 + (j / Math.max(1, PART_COUNT[k.part])) * 0.15;
+    const wide = w >= 620, R = 10, gap = wide ? 34 : 18;
+    const cols = [1, 9], nCols = 10;
+    const s = Math.floor(Math.min(wide ? 26 : 24, (w - 40 - gap) / nCols)), pilesW = nCols * s + gap;
+    const pileTop = wide ? 18 : 14, base = pileTop + R * s, S = R * s, picX = (w - S) / 2;
+    const left = Math.max((w - pilesW) / 2, wide ? 0 : 72), starts = [left, left + s + gap];
+    const c = cond(TH);
+    const red = (i: number) => isRed(BOWLS[i], TH);
+    const inDen = (i: number) => (mode === 0 ? true : mode === 1 ? BOWLS[i].spicy : red(i));
+    const isNum = (i: number) => BOWLS[i].spicy && red(i);
+    let ourXY = [0, 0], ourS = s;
+    BOWLS.forEach((b, i) => {
+      const pi = b.spicy ? 0 : 1, j = RANK[i], n = pi === 0 ? 10 : 90;
+      const delay = pi * 0.3 + (j / n) * 0.2;
       const a = ease(clamp((S0.p - delay) / 0.5, 0, 1));
-      const xP = picX + k.c * (S / 16), yP = pileTop + k.r * (S / 16), sP = S / 16;
-      const xQ = starts[pi] + Math.floor(j / R) * s, yQ = base - ((j % R) + 1) * s;
-      const x = lerp(xP, xQ, a), y = lerp(yP, yQ, a), sz = lerp(sP, s, a);
-      ctx.fillStyle = gray(k.x); ctx.fillRect(x, y, sz - 1, sz - 1);
+      const [sx, sy] = slotAt(picX, pileTop, S, b.slot);
+      const xQ = starts[pi] + Math.floor(j / R) * s + s / 2, yQ = base - ((j % R) + 0.5) * s;
+      const x = lerp(sx, xQ, a), y = lerp(sy, yQ, a);
       const den = inDen(i);
-      if (!den) { ctx.fillStyle = "rgba(250,250,252,0.78)"; ctx.fillRect(x, y, sz - 1, sz - 1); }
-      if (isNum(i)) { ctx.fillStyle = rgba(AMBER, den ? 0.62 : 0.25); ctx.fillRect(x, y, sz - 1, sz - 1); }
-      if (isDark(i)) { ctx.strokeStyle = rgba(BLUE, den ? 1 : 0.3); ctx.lineWidth = 1.6; ctx.strokeRect(x + 1.3, y + 1.3, sz - 3.6, sz - 3.6); }
-      if (i === TRACK_INDEX) { trackXY = [x + sz / 2 - 0.5, y + sz / 2 - 0.5]; trackS = sz; }
+      if (isNum(i)) { ctx.fillStyle = rgba(AMBER, den ? 0.5 : 0.2); ctx.fillRect(x - s / 2 + 1, y - s / 2 + 1, s - 2, s - 2); }
+      ctx.save(); ctx.globalAlpha = den ? 1 : 0.22;
+      bowlIcon(ctx, x, y, s * 0.38, b);
+      ctx.restore();
+      if (red(i)) { ctx.strokeStyle = rgba(BLUE, den ? 1 : 0.3); ctx.lineWidth = 1.6; ctx.strokeRect(x - s / 2 + 1.3, y - s / 2 + 1.3, s - 2.6, s - 2.6); }
+      if (i === OURS) { ourXY = [x, y]; ourS = s; }
     });
-    ring(ctx, trackXY[0], trackXY[1], trackS * 0.85, S0.p > 0.5 ? null : F.track, "left");
-    if (S0.p > 0.5) tag(ctx, F.track, trackXY[0], base - Math.min(R, PART_COUNT.ear) * s - 12, AMBER, 12, "center", 700);
-    // pile names, faded in as the cells land
+    ring(ctx, ourXY[0], ourXY[1], ourS * 0.62, S0.p > 0.5 ? null : F.ours, "left");
+    // pile names, faded in as the bowls land
     const la = clamp((S0.p - 0.6) / 0.4, 0, 1);
     if (la > 0) {
       ctx.save(); ctx.globalAlpha = la;
-      const ny = base + 14, cy1 = base + (wide ? 31 : 44), cy2 = cy1 + 16;
-      PARTS.forEach((p, i) => {
-        const cx = starts[i] + (cols[i] * s) / 2;
-        tag(ctx, NAMES[i], cx, ny + (wide ? 0 : (i % 2) * 14), PTEXT[i], wide ? 13 : 12, "center", 700);
-        tag(ctx, `${PART_COUNT[p]}`, cx, cy1, MUTED, 11.5, "center", 700);
-        tag(ctx, `${CELLS.filter((k) => k.part === p && k.x < TH).length}`, cx, cy2, BLUE, 11.5, "center", 800);
+      const ny = base + 14, cy1 = base + 32, cy2 = cy1 + 16;
+      [0, 1].forEach((k) => {
+        const cx = starts[k] + (cols[k] * s) / 2, n = k === 0 ? 10 : 90, nr = k === 0 ? c.both : c.mildRed;
+        tag(ctx, F.classes[k], cx, ny, CTEXT[k], 13, "center", 800);
+        tag(ctx, `${n}`, cx, cy1, MUTED, 11.5, "center", 700);
+        tag(ctx, `${nr}`, cx, cy2, BLUE, 11.5, "center", 800);
       });
-      if (wide) {
-        tag(ctx, T.cells, starts[0] - 8, cy1, MUTED, 11.5, "right", 600);
-        tag(ctx, T.dark, starts[0] - 8, cy2, BLUE, 11.5, "right", 700);
-      } else {
-        tag(ctx, T.cells, 16, cy2 + 20, MUTED, 11.5, "left", 600);
-        tag(ctx, T.dark, 16 + 46, cy2 + 20, BLUE, 11.5, "left", 700);
-      }
+      tag(ctx, T.bowls, starts[0] - 10, cy1, MUTED, 11.5, "right", 600);
+      tag(ctx, T.red, starts[0] - 10, cy2, BLUE, 11.5, "right", 700);
       ctx.restore();
     }
     // the three questions; the one in use is large
-    const nums = [[c.both, 256, c.pJoint], [c.both, c.nPart, c.pDarkGivenPart], [c.both, c.nDark, c.pPartGivenDark]] as const;
-    const fy = base + (wide ? 74 : 104), fh = wide ? 30 : 27;
+    const nums = [[c.both, 100, c.pJoint], [c.both, c.nSpicy, c.pRedGivenSpicy], [c.both, c.nRed, c.pSpicyGivenRed]] as const;
+    const fy = base + (wide ? 76 : 80), fh = wide ? 30 : 27;
     nums.forEach(([n, d, v], m) => {
-      const y = fy + m * fh, on = m === mode, size = on ? (wide ? 16 : 14) : (wide ? 13 : 12), wt = on ? 800 : 600;
+      const y = fy + m * fh, sel = m === mode, size = sel ? (wide ? 16 : 14) : (wide ? 13 : 12), wt = sel ? 800 : 600;
       const head = `${T.modes[m]} = `, sn = `${n}`, tail = ` ÷ ${d} = ${pc1(v)}`;
       const wHead = textWidth(ctx, head, size, wt), wN = textWidth(ctx, sn, size, 800), total = wHead + wN + textWidth(ctx, tail, size, wt);
       const left = wide ? (w - total) / 2 : 16;
-      tag(ctx, head, left, y, on ? INK : MUTED, size, "left", wt);
-      tag(ctx, sn, left + wHead, y, on ? AMBER : MUTED, size, "left", 800);
-      tag(ctx, tail, left + wHead + wN, y, on ? INK : MUTED, size, "left", wt);
+      tag(ctx, head, left, y, sel ? INK : MUTED, size, "left", wt);
+      tag(ctx, sn, left + wHead, y, sel ? AMBER : MUTED, size, "left", 800);
+      tag(ctx, tail, left + wHead + wN, y, sel ? INK : MUTED, size, "left", wt);
       f.add({ id: `m${m}`, x: w / 2, y, w: w - 20, hh: fh, tap: () => setMode(m as Mode) });
     });
   });
   return (
-    <Figure canvasRef={ref} props={props} h={360} hm={430} wrapRef={wrapRef}>
+    <Figure canvasRef={ref} props={props} h={430} hm={400} wrapRef={wrapRef}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.ask}>
         {T.modes.map((m, i) => <button key={m} type="button" className={mode === i ? "on" : ""} onClick={() => setMode(i as Mode)}>{m}</button>)}
       </div>

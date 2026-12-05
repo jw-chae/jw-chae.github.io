@@ -12,8 +12,9 @@ export const TOKEN = "#c27300";   // the token, and whatever the reader drags
 export const RED = "#e0314f";     // dropped tokens, reuse error
 export const BLUE = "#2a6fd6";
 export const GREY = "#9aa1ad";
-export const A_COL = "#2a6fd6";   // cluster A
-export const B_COL = "#7c3aed";   // cluster B
+export const A_COL = "#2a6fd6";   // 맑은 국물, the clear-broth cluster
+export const B_COL = "#d6402b";   // 빨간 국물, the red-broth cluster
+export const ERR = "#7c3aed";     // reuse error in the diffusion figures (red there is the red broth)
 
 /** Up to d decimals with trailing zeros dropped and a real minus sign. */
 export const num = (v: number, d = 2) => {
@@ -101,6 +102,13 @@ export function box(ctx: Ctx, x: number, y: number, w: number, h: number, fill: 
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
   ctx.restore();
+}
+
+/** Names of the two axes at their positive ends: x at the right on the zero line, y at the top beside the zero line. */
+export function axisNames(ctx: Ctx, P: Plane, xName: string, yName: string, color = "rgba(15,23,42,0.45)") {
+  const [x0, x1, y0, y1] = P.b;
+  if (y0 < 0 && y1 > 0) tag(ctx, xName, P.X(x1) - 6, P.Y(0) - 10, color, 11.5, "right", 700);
+  if (x0 < 0 && x1 > 0) tag(ctx, yName, P.X(0) + 6, P.Y(y1) + 12, color, 11.5, "left", 700);
 }
 
 /** Move a value toward a target at a rate per second (jumps under reduced motion). */

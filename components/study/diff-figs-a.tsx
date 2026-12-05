@@ -1,7 +1,7 @@
 "use client";
 
 /** Diffusion 01-03 as essay figures: rain from a distribution, two kicks of noise, the detective's shares,
- *  the best single answer, a photo dissolving, and a cloud of points dissolving. */
+ *  the best single answer, the 국밥 table photo dissolving, and a cloud of points dissolving. */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInView } from "@/components/anomaly/lib";
@@ -15,6 +15,9 @@ import {
   drawSamples, forwardCloud, histogram, kick, mseOf, mulberry, noised, normalPdf, oneKickPdf, pixelNoise, posterior, twoKicks, type Mixture,
 } from "./diff-math";
 import { DC, axis, curve, diamond, pictures, tChart, tagIn, useStamp } from "./diff-fig-util";
+import samples from "./meal-grids.json";
+
+const MEAL_RGB: number[][][] = samples.rgb32;
 
 /* ------------------------------------------------------------------ */
 /* 01 · Rain from the two-bump distribution, or every drop on the mean  */
@@ -191,8 +194,9 @@ export function PostFig() {
     });
     ctx.restore();
     axis(ctx, x0, x1, yb, [-3, -2, -1, 0, 1, 2, 3], X);
-    tag(ctx, T.a, X(-1), Y(fa(-1)) - 14, DC.a, 12.5, "center", 700);
-    tag(ctx, T.b, X(1), Y(fb(1)) - 14, DC.b, 12.5, "center", 700);
+    // each name sits on the outer shoulder of its bump, so the observation line between the bumps does not cut through it
+    tag(ctx, T.a, X(-1) + 14, Y(fa(-1)) - 14, DC.a, 12.5, "right", 700);
+    tag(ctx, T.b, X(1) - 14, Y(fb(1)) - 14, DC.b, 12.5, "left", 700);
     // the observation
     const ox = X(x), hy = yt - 30;
     seg(ctx, ox, hy, ox, yb, INK, 1.4, [4, 4]);
@@ -297,34 +301,25 @@ export function MseFig() {
 /* 03 · A photo dissolving, its two coefficients, and all its numbers   */
 /* ------------------------------------------------------------------ */
 
-const IMG_SRC = ["/anomaly/hazelnut-good.webp", "/anomaly/leather-good.webp"];
 const PIX_NOISE = pixelNoise(PHOTO_N, PHOTO_SEED);
 const CELL = (PHOTO_CELL[0] * PHOTO_N + PHOTO_CELL[1]) * 3;
+/** The table photo as numbers from −1 to +1, as it is and mirrored left to right (the 뚝배기 on the other side). */
+function gridPhoto(flip: boolean): Float32Array {
+  const a = new Float32Array(PHOTO_N * PHOTO_N * 3);
+  for (let r = 0; r < PHOTO_N; r++) for (let c = 0; c < PHOTO_N; c++) for (let ch = 0; ch < 3; ch++) {
+    a[(r * PHOTO_N + c) * 3 + ch] = MEAL_RGB[r][flip ? PHOTO_N - 1 - c : c][ch] * 2 - 1;
+  }
+  return a;
+}
+const PHOTOS = [gridPhoto(false), gridPhoto(true)];
 
 export function PhotoFig() {
   const T = diffFig.photo;
   const [step, setStep] = useState(0);
   const [which, setWhich] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const clean = useRef<(Float32Array | null)[]>([null, null]);
   const buf = useRef<{ key: string; canvas: HTMLCanvasElement | null; hist: number[] }>({ key: "", canvas: null, hist: [] });
   const A = useRef({ pos: 0, last: 0 });
-  useEffect(() => {
-    IMG_SRC.forEach((src, i) => {
-      const img = new window.Image();
-      img.src = src;
-      img.onload = () => {
-        const off = document.createElement("canvas");
-        off.width = PHOTO_N; off.height = PHOTO_N;
-        const c = off.getContext("2d");
-        if (!c) return;
-        c.drawImage(img, 0, 0, PHOTO_N, PHOTO_N);
-        const d = c.getImageData(0, 0, PHOTO_N, PHOTO_N).data, a = new Float32Array(PHOTO_N * PHOTO_N * 3);
-        for (let p = 0; p < PHOTO_N * PHOTO_N; p++) for (let ch = 0; ch < 3; ch++) a[p * 3 + ch] = d[p * 4 + ch] / 127.5 - 1;
-        clean.current[i] = a;
-      };
-    });
-  }, []);
   const { ref, props } = useFig((ctx, w, h, tt, f) => {
     const dt = clamp(tt - A.current.last, 0, 0.1);
     A.current.last = tt;
@@ -338,12 +333,7 @@ export function PhotoFig() {
     const wide = w >= 620, S = wide ? Math.min(h - 100, w * 0.36) : Math.min(w - 150, 190);
     const ix = wide ? 20 : (w - S) / 2, iy = 34;
     tag(ctx, `t = ${t}`, ix, 18, INK, 13.5, "left", 800);
-    const src = clean.current[which];
-    if (!src) {
-      ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(ix, iy, S, S);
-      tag(ctx, T.loading, ix + S / 2, iy + S / 2, MUTED, 12, "center");
-      return;
-    }
+    const src = PHOTOS[which];
     const key = `${which}:${t}`;
     if (buf.current.key !== key) {
       const off = buf.current.canvas ?? document.createElement("canvas");
@@ -403,8 +393,8 @@ export function PhotoFig() {
         <input type="range" min={0} max={1000} step={10} value={step} onChange={(e) => { setPlaying(false); setStep(Number(e.target.value)); }} />
       </label>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.image}>
-        <button type="button" className={which === 0 ? "on" : ""} onClick={() => setWhich(0)}>{T.hazelnut}</button>
-        <button type="button" className={which === 1 ? "on" : ""} onClick={() => setWhich(1)}>{T.leather}</button>
+        <button type="button" className={which === 0 ? "on" : ""} onClick={() => setWhich(0)}>{T.orig}</button>
+        <button type="button" className={which === 1 ? "on" : ""} onClick={() => setWhich(1)}>{T.flip}</button>
       </div>
     </Figure>
   );

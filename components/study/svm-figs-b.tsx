@@ -13,7 +13,7 @@ import {
   GPU_BYTES, IMAGENET_TRAIN, NTK_STEPS, NTK_WIDTHS, RING, RING_TEST, VOTE_GAMMA, binom, decide, featureCount, halfWidth, kernelBytes, liftedSvm,
   maxN, netOut, ntkTrainer, rbfK, rbfSvm, ringLinear, type Fit, type P,
 } from "./svm-essay-math";
-import { SC, big, box, bytes, chart, contour, cookie, drawHeat, frame, heatImage, polyline, sampleGrid, scoreColor, useSvmFig, wrapTag, type Grid } from "./svm-figkit";
+import { SC, big, box, bytes, chart, contour, bowl, drawHeat, frame, heatImage, polyline, sampleGrid, scoreColor, useSvmFig, wrapTag, type Grid } from "./svm-figkit";
 
 const BR: Bounds = [-3.9, 3.9, -3.9, 3.9];
 const AX = svmFig.axes;
@@ -29,7 +29,7 @@ function ringBase(ctx: Ctx, P: Plane) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 05a · Lift every cookie by its squared distance from spec           */
+/* 05a · Lift every bowl by its squared distance from spec           */
 /* ------------------------------------------------------------------ */
 
 const LIFTED = liftedSvm();
@@ -66,7 +66,7 @@ export function LiftFig() {
     poly([[-E, -E, 0], [E, -E, 0], [E, E, 0], [-E, E, 0], [-E, -E, 0]], "rgba(15,23,42,0.25)", 1, undefined, "rgba(15,23,42,0.02)");
     for (let g = -3; g <= 3; g++) { poly([[g, -E, 0], [g, E, 0]], "rgba(15,23,42,0.06)", 1); poly([[-E, g, 0], [E, g, 0]], "rgba(15,23,42,0.06)", 1); }
     const circ = (c: P, r: number, z: (x: number, y: number) => number) => Array.from({ length: 73 }, (_, i) => { const th = (i / 72) * 2 * Math.PI, x = c[0] + r * Math.cos(th), y = c[1] + r * Math.sin(th); return [x, y, z(x, y)]; });
-    // the bowl the cookies rise onto
+    // the paraboloid the bowls rise onto
     if (t > 0.02) [1, 2, 3].forEach((r) => poly(circ([0, 0], r, zOf), rgba(SC.sv, 0.3 * Math.min(1, t * 3)), 1.2));
     // the straight line on the flat floor
     if (t < 0.5) {
@@ -82,7 +82,7 @@ export function LiftFig() {
     const drawPts = (above: boolean) => items.filter((o) => o.above === above).sort((u, v) => u.s.d - v.s.d).forEach(({ q, s }) => {
       const f = pr(q.p[0], q.p[1], 0);
       if (t > 0.02) seg(ctx, f.X, f.Y, s.X, s.Y, "rgba(15,23,42,0.18)", 1);
-      cookie(ctx, { X: () => s.X, Y: () => s.Y, U: () => 0, V: () => 0, k: 1, b: BR }, [0, 0], q.y, { r: 5.5 });
+      bowl(ctx, { X: () => s.X, Y: () => s.Y, U: () => 0, V: () => 0, k: 1, b: BR }, [0, 0], q.y, { r: 5.5 });
     });
     drawPts(false);
     if (t > 0.08) {
@@ -92,7 +92,7 @@ export function LiftFig() {
     }
     drawPts(true);
     if (t < 0.02) {
-      // flat: mark the cookies the straight line gets wrong
+      // flat: mark the bowls the straight line gets wrong
       RING.forEach(({ p, y }) => { if (y * (FLAT.w[0] * p[0] + FLAT.w[1] * p[1] + FLAT.b) <= 0) { const s = pr(p[0], p[1], 0); disc(ctx, s.X, s.Y, 11, null, SC.perc, 2); } });
     }
 
@@ -190,7 +190,7 @@ export function TrickFig() {
 const sup = (d: number) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d] ?? `^${d}`;
 
 /* ------------------------------------------------------------------ */
-/* 06a · The RBF kernel: similarity as a bump around one cookie         */
+/* 06a · The RBF kernel: similarity as a bump around one bowl         */
 /* ------------------------------------------------------------------ */
 
 export function BumpFig() {
@@ -212,7 +212,7 @@ export function BumpFig() {
     const r = halfWidth(gamma);
     ctx.save(); clipTo(ctx, P); ctx.beginPath(); ctx.arc(P.X(z[0]), P.Y(z[1]), r * P.k, 0, Math.PI * 2); ctx.strokeStyle = SC.sv; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore();
     let inside = 0;
-    RING.forEach((q) => { const s = k(q.p, z); if (s > 0.5) inside++; cookie(ctx, P, q.p, q.y, { r: 5, alpha: 0.25 + 0.75 * s }); });
+    RING.forEach((q) => { const s = k(q.p, z); if (s > 0.5) inside++; bowl(ctx, P, q.p, q.y, { r: 5, alpha: 0.25 + 0.75 * s }); });
     const zx = P.X(z[0]), zy = P.Y(z[1]);
     disc(ctx, zx, zy, 5, INK);
     grip(ctx, zx, zy, SC.sv, t, f.fresh && !f.reduce);
@@ -272,7 +272,7 @@ export function GammaFig() {
       disc(ctx, P.X(p[0]), P.Y(p[1]), bad ? 3.2 : 1.8, rgba(y > 0 ? SC.bad : SC.good, bad ? 1 : 0.35), bad ? INK : null, 1);
     });
     const sv = new Set(G.sv);
-    RING.forEach((q, i) => cookie(ctx, P, q.p, q.y, { r: 5, ring: sv.has(i) ? 1.8 : 0, alpha: showTest ? 0.5 : 1 }));
+    RING.forEach((q, i) => bowl(ctx, P, q.p, q.y, { r: 5, ring: sv.has(i) ? 1.8 : 0, alpha: showTest ? 0.5 : 1 }));
 
     // error against γ
     const cx = wide ? w * 0.54 + 36 : 40, cw = wide ? w - cx - 20 : w - 56, cy = wide ? 52 : P.Y(BR[2]) + 40, ch = wide ? h - 170 : 104;
@@ -313,7 +313,7 @@ export function GammaFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 07 · A new cookie: a vote of similarities to the stored ones         */
+/* 07 · A new bowl: a vote of similarities to the stored ones         */
 /* ------------------------------------------------------------------ */
 
 let VOTE: { fit: Fit; sv: number[]; g: Grid; img: HTMLCanvasElement | null } | null = null;
@@ -345,7 +345,7 @@ export function VoteFig() {
       if (s > 0.01) seg(ctx, qx, qy, P.X(p[0]), P.Y(p[1]), rgba(v > 0 ? SC.bad : SC.good, 0.15 + 0.8 * s), 0.6 + 6 * s, undefined, "round");
     });
     const sv = new Set(V.sv);
-    RING.forEach((c, i) => cookie(ctx, P, c.p, c.y, { r: 5, ring: sv.has(i) ? 1.6 : 0, alpha: sv.has(i) ? 1 : 0.35 }));
+    RING.forEach((c, i) => bowl(ctx, P, c.p, c.y, { r: 5, ring: sv.has(i) ? 1.6 : 0, alpha: sv.has(i) ? 1 : 0.35 }));
     const pos = parts.filter((p) => p.v > 0).reduce((s, p) => s + p.v, 0), neg = parts.filter((p) => p.v < 0).reduce((s, p) => s + p.v, 0), fx = pos + neg + V.fit.b;
     disc(ctx, qx, qy, 8, fx > 0 ? SC.bad : SC.good, INK, 2);
     grip(ctx, qx, qy, INK, t, f.fresh && !f.reduce);
@@ -473,7 +473,7 @@ export function NtkFig() {
     const P = wide ? plane(12, 12, w * 0.5 - 12, h - 24, BR) : topPlane(w);
     ringBase(ctx, P);
     if (R.g) { drawHeat(ctx, P, R.img, R.g); contour(ctx, P, R.g, 0, INK, 2); }
-    RING.forEach((q) => cookie(ctx, P, q.p, q.y, { r: 5 }));
+    RING.forEach((q) => bowl(ctx, P, q.p, q.y, { r: 5 }));
 
     const cx = wide ? w * 0.5 + 40 : 40, cw = wide ? w - cx - 22 : w - 56, cy = wide ? 62 : P.Y(BR[2]) + 52, ch = wide ? h - 200 : 100;
     const C = chart(ctx, cx, cy, cw, ch, [0, NTK_STEPS], [0, 1.25], [0.25, 0.5, 0.75, 1]);

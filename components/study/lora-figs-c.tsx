@@ -13,7 +13,6 @@ import {
 } from "./lora-essay-math";
 import { LC, big, cap, grid, useStamp, varrow, vbar, vecStr } from "./lora-fig-util";
 
-const SUB = ["₁", "₂", "₃"];
 
 /* ------------------------------------------------------------------ */
 /* 09 · Merge: B·A slides into W, and the output does not move           */
@@ -85,7 +84,7 @@ export function FoldFig() {
       ctx.save(); ctx.globalAlpha = 1 - pAdd; vbar(ctx, x, base, 26, y0[i], kk, rgba(LC.w, 0.5)); varrow(ctx, x, base - y0[i] * kk, base - v * kk, LC.dw, 3.4); ctx.restore();
       ctx.save(); ctx.globalAlpha = pAdd; vbar(ctx, x, base, 26, v, kk, rgba(INK, 0.7)); ctx.restore();
       tag(ctx, fmt(v, 2), x, base - Math.max(v, y0[i]) * kk - 14, INK, 13, "center", 800);
-      text(ctx, `y${SUB[i]}`, x, base + 14, MUTED, 12, "center", 700);
+      text(ctx, loraFig.outNames[i], x, base + 14, MUTED, 12, "center", 700);
     });
     const lx = wide ? ox - 40 : 16, ly = wide ? 62 : wy + 3 * cell + 6;
     if (wide) {
@@ -126,7 +125,7 @@ export function MixFig() {
       varrow(ctx, x - 6, base - v * k, base - a1 * k, LC.dw, 3.2);
       varrow(ctx, x + 6, base - a1 * k, base - a2 * k, LC.ad2, 3.2);
       tag(ctx, fmt(m.onePath[i], 2), x, base - Math.max(v, a1, a2) * k - 14, INK, 13, "center", 800);
-      text(ctx, `y${SUB[i]}`, x, base + 14, MUTED, 12, "center", 700);
+      text(ctx, loraFig.outNames[i], x, base + 14, MUTED, 12, "center", 700);
     });
     const lx = wide ? ox - 40 : 16, ly = wide ? 30 : gy + 3 * cell + (back ? 62 : 44);
     tag(ctx, T.leg1, lx, ly, LC.dw, 12, "left", 700);

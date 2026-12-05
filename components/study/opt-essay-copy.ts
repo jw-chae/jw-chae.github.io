@@ -1,11 +1,11 @@
 /** Every label drawn on the optimization essay canvases and their controls. */
 
-const B = "절편 b (kg)", W = "기울기 w (kg/개월)";
+const B = "기본 소금 b (g)", W = "컵당 소금 w (g/컵)", WU = "단위당 소금 w";
 
 export const optFig = {
   fit: {
-    bName: B, wName: W, age: "나이 (개월)", kg: "몸무게 (kg)", hint: "직선 끝을 끌어 보자", loss: "평균 제곱 오차 f", minIs: "바닥", pointIs: "지도의 한 점 = 직선 하나",
-    best: "바닥의 직선", bestBtn: "바닥의 직선 보기", reset: "처음 직선으로",
+    bName: B, wName: W, cup: "국물 (컵)", salt: "맞는 소금 (g)", hint: "직선 끝을 끌어 보자", loss: "평균 제곱 오차 f", minIs: "바닥", pointIs: "지도의 한 점 = 소금 규칙 하나",
+    best: "바닥의 규칙", bestBtn: "바닥의 규칙 보기", reset: "처음 규칙으로",
   },
   surface: {
     bottom: "바닥", hint: "끌어서 돌려 보자", bName: B, wName: W, above: "위에서 본 지도", level: "물 높이 f =", levelCtl: "물 높이", turn: "돌리기", topBtn: "위에서 보기",
@@ -28,26 +28,26 @@ export const optFig = {
   },
   chord: {
     bName: B, wName: W, uName: "u", vName: "v", hint: "A와 B를 끌어 보자", tAxis: "A에서 B까지", fAxis: "f", mid: "가운데", chord: "현", midF: "가운데의 f", midC: "현의 높이",
-    notConvex: "곡선이 현 위로 올라간다: 볼록이 아니다", convex: "곡선이 늘 현 아래: 볼록", model: "모델", models: ["직선 w·x + b", "2-layer v·u·x"], reset: "처음 자리로",
+    notConvex: "곡선이 현 위로 올라간다: 볼록이 아니다", convex: "곡선이 늘 현 아래: 볼록", model: "모델", models: ["규칙 b + w·x", "2-layer v·u·x"], reset: "처음 자리로",
   },
   pl: {
     bName: B, wName: W, hint: "점을 옮겨 보자", h: "남은 높이 f − f*", drop: "한 step이 보장하는 감소 |∇f|² / 2L", floor: "그 보장의 바닥 (μ/L)(f − f*)",
     kAxis: "step", hAxis: "f − f*", promise: "(1 − μ/L)^k", stepBtn: "한 step", tenBtn: "열 step", count: "step", reset: "처음으로",
   },
   units: {
-    bName: "절편 b (kg)", wName: "기울기 w", start: "출발", unit: "나이의 단위:", centered: "평균 뺀 ", year: "년", month: "개월", week: "주", months: "개월",
-    same: "단위와 상관없이 같다", need: "f − f*가 1/1000이 되는 step", sAxis: "단위", raw: "그대로", cen: "평균 뺌", unitCtl: "나이의 단위", centerBtn: "평균 나이 빼기", stdBtn: "표준화",
+    bName: B, wName: WU, start: "출발", unit: "국물의 단위:", centered: "평균 뺀 ", big: "2 L", cup: "컵", shot: "소주잔", ml: "ml",
+    same: "단위와 상관없이 같다", need: "f − f*가 1/1000이 되는 step", sAxis: "단위", raw: "그대로", cen: "평균 뺌", unitCtl: "국물의 단위", centerBtn: "평균 국물 빼기", stdBtn: "표준화",
   },
   modes: {
     etaAxis: "learning rate η", factor: "한 step에 남는 비율 |1 − ηλ|", best: "가장 좋은 η에서", steepName: "가파른 방향 (λ = L)", softName: "완만한 방향 (λ = μ)",
-    perStep: "씩", rate: "한 step의 수렴률", need: "느린 성분이 1/1000이 되기까지", unit: "단위", units: ["주", "개월", "년", "평균 뺀 개월"], etaCtl: "learning rate η",
+    perStep: "씩", rate: "한 step의 수렴률", need: "느린 성분이 1/1000이 되기까지", unit: "국물 단위", units: ["소주잔", "컵", "2 L", "평균 뺀 컵"], etaCtl: "learning rate η",
   },
   batch: {
-    bName: B, wName: W, hint: "점을 끌어 보자", age: "나이", kg: "kg", agree: "전체 gradient와 같은 쪽을 가리키는 고양이", spread: "batch gradient의 흩어짐 / |∇f|",
-    legendFull: "주황: 여덟 마리 전부의 −∇f", legendBatch: "갈색: 뽑힌 batch의 −∇f", batch: "batch 크기", redraw: "다시 뽑기", nearBtn: "바닥 근처로", farBtn: "멀리로",
+    bName: B, wName: W, hint: "점을 끌어 보자", cup: "국물 (컵)", salt: "소금 (g)", agree: "전체 gradient와 같은 쪽을 가리키는 손님", spread: "batch gradient의 흩어짐 / |∇f|",
+    legendFull: "주황: 손님 여덟 명 전부의 −∇f", legendBatch: "갈색: 뽑힌 batch의 −∇f", batch: "batch 크기", redraw: "다시 뽑기", nearBtn: "바닥 근처로", farBtn: "멀리로",
   },
   floor: {
-    bName: B, wName: W, stepAxis: "step", gapAxis: "f − f*", gdRef: "점선: 여덟 마리 전부로 계산한 GD", step: "step", recent: "최근 100 step의 평균 f − f*",
+    bName: B, wName: W, stepAxis: "step", gapAxis: "f − f*", gdRef: "점선: 여덟 명 전부로 계산한 GD", step: "step", recent: "최근 100 step의 평균 f − f*",
     sched: "learning rate", scheds: ["고정 1/L", "줄어드는 1/(L(1 + t/40))"], batch: "batch", play: "재생", pause: "멈춤", reseed: "다른 뽑기",
   },
   ball: {
@@ -55,7 +55,7 @@ export const optFig = {
     method: "방법", methods: ["heavy ball", "Nesterov"], betaCtl: "momentum β", play: "재생", pause: "멈춤", polyak: "Polyak의 최적 값",
   },
   adam: {
-    bName: "절편 b (kg)", wName: "기울기 w", units: ["주", "개월", "년"], perCoord: "좌표별 step 크기", stepAxis: "step", gapAxis: "f − f*", need: "1/1000까지", unit: "나이의 단위",
+    bName: B, wName: WU, units: ["소주잔", "컵", "2 L"], perCoord: "좌표별 step 크기", stepAxis: "step", gapAxis: "f − f*", need: "1/1000까지", unit: "국물의 단위",
     play: "재생", pause: "멈춤",
   },
   saddle: {
@@ -76,9 +76,9 @@ export const optFig = {
     theorem: "정리", theorems: ["볼록", "강볼록", "비볼록 + SGD"], epsCtl: "목표 ε",
   },
   gap: {
-    bName: "절편 b (kg)", wName: "기울기 w (kg/개월)", popBottom: "모집단의 바닥", trainBottom: "학습 데이터의 바닥", kittens: "학습에 쓴 고양이", count: "마리",
-    trainLoss: "학습 데이터에서의 f:", popLoss: "새 고양이에서의 기대 오차:", best: "가장 좋은 직선의 기대 오차:", gap: "차이:",
-    note: "회색 등고선은 학습 데이터의 지형, 초록 등고선은 새 고양이에게 기대되는 오차의 지형이다. 흐린 점은 앞서 뽑은 학습 데이터들의 바닥.",
+    bName: B, wName: W, popBottom: "모집단의 바닥", trainBottom: "학습 데이터의 바닥", guests: "학습에 쓴 손님", count: "명",
+    trainLoss: "학습 데이터에서의 f:", popLoss: "새 손님에게 기대되는 오차:", best: "가장 좋은 규칙의 기대 오차:", gap: "차이:",
+    note: "회색 등고선은 학습 데이터의 지형, 초록 등고선은 새 손님에게 기대되는 오차의 지형이다. 흐린 점은 앞서 뽑은 학습 데이터들의 바닥.",
     size: "학습 데이터 크기", redraw: "다시 뽑기",
   },
 };

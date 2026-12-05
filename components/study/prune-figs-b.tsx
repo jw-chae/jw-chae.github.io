@@ -7,10 +7,10 @@ import { INK, MUTED, clamp, disc, fmt, grip, lerp, rgba, seg, span, tag, text, t
 import { Figure } from "./fig-frame";
 import { pruneFig } from "./prune-essay-copy";
 import { useInView } from "@/components/anomaly/lib";
-import { AMB, GREY, GRN, WNEG, WPOS, catMap, pc1, pc2, readout, useEaser, useStamp, wGrid } from "./prune-fig-util";
+import { AMB, GREY, GRN, WNEG, WPOS, mealMap, pc1, pc2, readout, useEaser, useStamp, wGrid } from "./prune-fig-util";
 import {
-  ACT_ORDER, BIG, DENSE, EYE_CELL, EYE_H, H_NORMS, L1_ORDER, L1_UNITS, M24_W2, MB, MU50_W2, RETRAIN, ROWS_24_DIFFER, STRUCTURED,
-  bits24, csrBits, denseBits, dropBy, eyeCorrect, magMask, magMaskK, prob, accuracy, wrongCells,
+  ACT_ORDER, BIG, DENSE, H_NORMS, L1_ORDER, L1_UNITS, M24_W2, MB, MU50_W2, RARE, RETRAIN, ROWS_24_DIFFER, STRUCTURED, TRACK_CELL, TRACK_H, W1MAX, W2MAX,
+  bits24, classCount, csrBits, denseBits, dropBy, rareCorrect, magMask, magMaskK, prob, accuracy, wrongCells,
 } from "./prune-math";
 
 const PARTS = pruneFig.parts;
@@ -46,7 +46,7 @@ export function CsrFig() {
     const g = wide ? { x: 86, y: 44, cw: 40, ch: 30 } : { x: 64, y: 40, cw: (w - 76) / 8, ch: 26 };
     tag(ctx, T.table, wide ? 24 : 12, wide ? 20 : 18, INK, 13, "left", 800);
     PARTS.forEach((p, r) => tag(ctx, p, g.x - 8, g.y + r * g.ch + g.ch / 2, MUTED, 11.5, "right", 600));
-    wGrid(ctx, DENSE.W2, g.x, g.y, g.cw, g.ch, { mask, numbers: true, max: 7.2 });
+    wGrid(ctx, DENSE.W2, g.x, g.y, g.cw, g.ch, { mask, numbers: true, max: W2MAX });
 
     // the stored strips
     const sx = wide ? 120 : 12, sw = w - sx - (wide ? 140 : 12), bw = sw / 86;
@@ -92,7 +92,7 @@ export function CsrFig() {
     tag(ctx, `${T.cutShare} ${Math.round(s * 100)}%`, wide ? 24 : 12, wide ? h - 20 : sy + gap + 70, AMB, 13, "left", 800);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={390} hm={500}>
+    <Figure canvasRef={ref} props={props} h={390} hm={530}>
       <label className="ad-ctl" style={{ flex: "1 1 220px" }}>
         <span>{T.cutShare} <b>{Math.round((k / 40) * 100)}%</b></span>
         <input type="range" min={0} max={36} step={1} value={k} onChange={(e) => setK(Number(e.target.value))} />
@@ -109,6 +109,8 @@ type Fmt = "u" | "24";
 const DIFF = M24_W2.map((r, i) => r.map((v, j) => v !== MU50_W2[i][j]));
 const rankInRow = (m: number[][]) => m.map((r) => { let n = 0; return r.map((v) => (v ? n++ : -1)); });
 const RANK = { u: rankInRow(MU50_W2), "24": rankInRow(M24_W2) };
+/** The widest row once the unstructured 50% mask folds: the row pointers are drawn just right of it. */
+const WIDEST_U = Math.max(...MU50_W2.map((r) => r.reduce((s, v) => s + v, 0)));
 
 export function SnapFig() {
   const T = pruneFig.snap;
@@ -145,7 +147,7 @@ export function SnapFig() {
         continue;
       }
       const x = lerp(x0, g.x + rank[r][c] * g.cw, fold);
-      wGrid(ctx, [[v]], x, y, g.cw, g.ch, { numbers: true, max: 7.2, size: wide ? 11.5 : 11, mark: () => (DIFF[r][c] && fold < 0.5 ? rgba(AMB, 0.9) : null) });
+      wGrid(ctx, [[v]], x, y, g.cw, g.ch, { numbers: true, max: W2MAX, size: wide ? 11.5 : 11, mark: () => (DIFF[r][c] && fold < 0.5 ? rgba(AMB, 0.9) : null) });
       if (fold > 0.05) {
         // the index stored with this value: a 16-bit column number, or 2 bits of position inside the group
         const ih = is24 ? 7 : g.ch * 0.62, iy = y + g.ch + 2;
@@ -158,7 +160,7 @@ export function SnapFig() {
     }
     if (!is24 && fold > 0.05) {
       // the row pointers CSR also needs
-      const px = g.x + 4 * g.cw + 14;
+      const px = g.x + WIDEST_U * g.cw + 14;
       ctx.save(); ctx.globalAlpha = fold;
       tag(ctx, T.ptr, px, g.y - 10, MUTED, 11.5, "left", 600);
       for (let i = 0; i < 6; i++) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillRect(px, g.y + i * (pitch * 0.82) , g.cw * 0.8, g.ch * 0.6); }
@@ -230,7 +232,7 @@ export function WholeFig() {
         const v = r < 3 ? W1T[r][j] : DENSE.W2[r - 3][j], scatterKeep = r < 3 ? SC1[r][j] : SC2[r - 3][j];
         const keep = lerp(scatterKeep, KEEP4.includes(j) ? 1 : scatterKeep, e);
         if (keep < 0.99) { ctx.save(); ctx.globalAlpha *= 1 - keep; wGrid(ctx, [[v]], x, rowsY[r], g.cw, g.ch, { mask: [[0]] }); ctx.restore(); }
-        if (keep > 0.01) { ctx.save(); ctx.globalAlpha *= keep; wGrid(ctx, [[v]], x, rowsY[r], g.cw, g.ch, { max: 7.2 }); ctx.restore(); }
+        if (keep > 0.01) { ctx.save(); ctx.globalAlpha *= keep; wGrid(ctx, [[v]], x, rowsY[r], g.cw, g.ch, { max: Math.max(W1MAX, W2MAX) }); ctx.restore(); }
       }
       // the neuron itself
       const cy = g.y + 3 * g.ch + g.nr / 2;
@@ -270,11 +272,15 @@ export function WholeFig() {
 type Crit = "l1" | "act";
 const CRIT_ORDER: Record<Crit, number[]> = { l1: L1_ORDER, act: ACT_ORDER };
 const CRIT_SCORE: Record<Crit, number[]> = { l1: L1_UNITS, act: H_NORMS };
-const DROP_STATS: Record<Crit, { acc: number; eyeP: number; eye: number; wrong: boolean[] }[]> = {
-  l1: Array.from({ length: 7 }, (_, k) => { const n = dropBy(L1_ORDER, k); return { acc: accuracy(n), eyeP: prob(n, EYE_CELL, 4), eye: eyeCorrect(n), wrong: wrongCells(n) }; }),
-  act: Array.from({ length: 7 }, (_, k) => { const n = dropBy(ACT_ORDER, k); return { acc: accuracy(n), eyeP: prob(n, EYE_CELL, 4), eye: eyeCorrect(n), wrong: wrongCells(n) }; }),
+const stats = (n: ReturnType<typeof dropBy>) => ({ acc: accuracy(n), rareP: prob(n, TRACK_CELL, RARE), rare: rareCorrect(n), wrong: wrongCells(n) });
+const DROP_STATS: Record<Crit, { acc: number; rareP: number; rare: number; wrong: boolean[] }[]> = {
+  l1: Array.from({ length: 7 }, (_, k) => stats(dropBy(L1_ORDER, k))),
+  act: Array.from({ length: 7 }, (_, k) => stats(dropBy(ACT_ORDER, k))),
 };
-const EYE_MAX = Math.max(...EYE_H);
+const TRACK_MAX = Math.max(...TRACK_H);
+/** The neuron L1 drops third, the one that collapses the table. */
+export const L1_THIRD = L1_ORDER[2];
+const NRARE = classCount[RARE];
 
 export function L1Fig() {
   const T = pruneFig.l1;
@@ -286,17 +292,17 @@ export function L1Fig() {
     const top = wide ? 58 : 50, rh = wide ? 34 : 30;
     const c1 = wide ? 70 : 52, c1w = wide ? 230 : 120, c2 = wide ? 380 : 212, c2w = wide ? 120 : 80;
     tag(ctx, crit === "l1" ? T.l1 : T.act, c1, top - 26, INK, 12.5, "left", 800);
-    tag(ctx, T.eyeVal, c2, top - 26, INK, 12.5, "left", 800);
+    tag(ctx, T.rareVal, c2, top - 26, INK, 12.5, "left", 800);
     for (let j = 0; j < 8; j++) {
       const y = top + j * rh, out = gone.includes(j), rk = order.indexOf(j) + 1, a = out ? 0.28 : 1;
       ctx.save(); ctx.globalAlpha = a;
-      tag(ctx, `${j + 1}${T.unit}`, 14, y + rh / 2 - 2, j === 0 ? AMB : INK, 12.5, "left", 800);
+      tag(ctx, `${j + 1}${T.unit}`, 14, y + rh / 2 - 2, j === L1_THIRD ? AMB : INK, 12.5, "left", 800);
       ctx.fillStyle = "rgba(15,23,42,0.05)"; ctx.fillRect(c1, y + 6, c1w, rh - 16);
       ctx.fillStyle = rgba(crit === "l1" ? GREY : WPOS, 0.75); ctx.fillRect(c1, y + 6, (c1w * score[j]) / smax, rh - 16);
       text(ctx, fmt(score[j], 1), c1 + c1w + 6, y + rh / 2 - 2, INK, 11.5, "left", 700);
       ctx.fillStyle = "rgba(15,23,42,0.05)"; ctx.fillRect(c2, y + 6, c2w, rh - 16);
-      ctx.fillStyle = rgba(AMB, 0.75); ctx.fillRect(c2, y + 6, (c2w * EYE_H[j]) / EYE_MAX, rh - 16);
-      text(ctx, fmt(EYE_H[j]), c2 + c2w + 6, y + rh / 2 - 2, INK, 11.5, "left", 700);
+      ctx.fillStyle = rgba(AMB, 0.75); ctx.fillRect(c2, y + 6, (c2w * TRACK_H[j]) / TRACK_MAX, rh - 16);
+      text(ctx, fmt(TRACK_H[j]), c2 + c2w + 6, y + rh / 2 - 2, INK, 11.5, "left", 700);
       ctx.restore();
       if (out) seg(ctx, 12, y + rh / 2 - 2, c2 + c2w + 40, y + rh / 2 - 2, rgba(WNEG, 0.7), 1.6);
       if (wide && out) tag(ctx, `${T.cut} ${rk}`, c2 + c2w + 50, y + rh / 2 - 2, WNEG, 11.5, "left", 800);
@@ -313,12 +319,12 @@ export function L1Fig() {
     if (f.fresh) tag(ctx, T.hint, X(k) + 16, ty - 14, WNEG, 12, "left", 700);
     f.add({ id: "k", x: tx0 + tw / 2, y: ty, w: tw + 30, hh: 34, move: (px) => { const nk = clamp(Math.round(((px - tx0) / tw) * 6), 0, 6); if (nk !== k) setK(nk); } });
     const m = wide ? { x: w - 250, y: 40, s: 210 } : { x: 12, y: ty + 34, s: 150 };
-    catMap(ctx, m.x, m.y, m.s, { wrong: st.wrong, sel: EYE_CELL, selColor: WPOS });
+    mealMap(ctx, m.x, m.y, m.s, { wrong: st.wrong, sel: TRACK_CELL, selColor: WPOS });
     const rx = wide ? m.x : m.x + m.s + 16, ry = wide ? m.y + m.s + 20 : m.y + 4;
     readout(ctx, T.acc, pc1(st.acc), rx, ry, st.acc < 0.8 ? WNEG : INK, wide ? 20 : 18);
-    readout(ctx, T.eyeP, pc2(st.eyeP), wide ? rx + 110 : rx, wide ? ry : ry + 52, st.eyeP < 0.5 ? WNEG : INK, wide ? 20 : 18);
-    if (!wide) readout(ctx, T.eye, `${st.eye} / 11`, rx, ry + 104, st.eye < 6 ? WNEG : INK, 18);
-    else readout(ctx, T.eye, `${st.eye} / 11`, rx, ry + 56, st.eye < 6 ? WNEG : INK, 20);
+    readout(ctx, T.rareP, pc2(st.rareP), wide ? rx + 110 : rx, wide ? ry : ry + 52, st.rareP < 0.5 ? WNEG : INK, wide ? 20 : 18);
+    if (!wide) readout(ctx, pruneFig.rareOf, `${st.rare} / ${NRARE}`, rx, ry + 104, st.rare < 6 ? WNEG : INK, 18);
+    else readout(ctx, pruneFig.rareOf, `${st.rare} / ${NRARE}`, rx, ry + 56, st.rare < 6 ? WNEG : INK, 20);
   });
   return (
     <Figure canvasRef={ref} props={props} h={384} hm={530}>

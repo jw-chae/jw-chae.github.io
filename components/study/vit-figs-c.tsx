@@ -1,6 +1,6 @@
 "use client";
 
-/** ViT essay figures for 08 (DINO: one step, EMA, centering and sharpening) and 09 (memory bank, nearest normal patch). */
+/** ViT essay figures for 08 (DINO: one step, EMA, centering and sharpening) and 09 (memory bank, nearest normal patch, a cracked 뚝배기). */
 
 import { useEffect, useRef, useState } from "react";
 import { useInView } from "@/components/anomaly/lib";
@@ -9,13 +9,13 @@ import type { Ctx } from "./kit";
 import { Figure } from "./fig-frame";
 import { vitFig } from "./vit-essay-copy";
 import { BANK, CLUSTERS, EMA_STEPS, LEAK, STUDENT_W, TAU_T, TEST_BAD, TEST_OK, entropy, nearest, studentAfter, teacherRows, teacherW } from "./vit-essay-math";
-import { box, useFollow, useImg, useTween } from "./vit-figs-kit";
+import { PHOTO_SRC, box, useFollow, useImg, useTween } from "./vit-figs-kit";
 
 const TEACH = COL.win;
 const STUD = COL.q;
 const RED = COL.neg;
 
-/** A crop of the head drawing (fractions: left, top, side) into a box. */
+/** A crop of the 국밥 photo (fractions: left, top, side) into a box. */
 function crop(ctx: Ctx, img: HTMLImageElement | null, cr: number[], x: number, y: number, s: number, color: string) {
   if (img) { const n = img.naturalWidth; ctx.drawImage(img, cr[0] * n, cr[1] * n, cr[2] * n, cr[2] * n, x, y, s, s); }
   else { ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(x, y, s, s); }
@@ -37,14 +37,15 @@ function bars(ctx: Ctx, x: number, y: number, w: number, h: number, p: number[],
 /* 08 · One photo, two crops; only the student is corrected             */
 /* ------------------------------------------------------------------ */
 
-const BIG = [0.03, 0.03, 0.94], SMALL = [0.03, 0.17, 0.42];
+/** Crops as fractions of the photo (left, top, side): the whole table, and the 깍두기 plate alone (meal-parts box 136–217 × 29–112). */
+const BIG = [0.03, 0.03, 0.94], SMALL = [0.52, 0.1, 0.34];
 const MAX_STEPS = 30;
 
 export function DinoStepFig() {
   const T = vitFig.dino;
   const [k, setK] = useState(0);
   const [tau, setTau] = useState(TAU_T);
-  const img = useImg("/study/gukbap-table.webp");
+  const img = useImg();
   const D0 = studentAfter(0, TAU_T);
   const follow = useFollow([...D0.pt, ...D0.ps]);
   const { ref, props } = useFig((ctx, w, h, t, f) => {
@@ -145,13 +146,14 @@ export function EmaFig() {
 /* 08 · Centering and sharpening on four crops' teacher outputs         */
 /* ------------------------------------------------------------------ */
 
-const CROPS = [[0.03, 0.17, 0.42], [0.33, 0.55, 0.26], [0.55, 0.68, 0.24], [0.36, 0.0, 0.2]];
+/** Four local crops: the 깍두기 plate, the rice bowl, the spoon's head, the scallions on the soup. */
+const CROPS = [[0.52, 0.1, 0.34], [0.55, 0.52, 0.32], [0.82, 0.23, 0.18], [0.25, 0.36, 0.26]];
 
 export function CenterFig() {
   const T = vitFig.center;
   const [center, setCenter] = useState(true);
   const [tau, setTau] = useState(TAU_T);
-  const img = useImg("/study/gukbap-table.webp");
+  const img = useImg();
   const init = teacherRows(true, TAU_T).flat();
   const follow = useFollow(init);
   const { ref, props } = useFig((ctx, w, h, t, f) => {
@@ -252,18 +254,18 @@ export function BankFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 09 · The same rule on a real photo: a cracked hazelnut                */
+/* 09 · The same rule on the photo: a cracked 뚝배기 against a normal one */
 /* ------------------------------------------------------------------ */
 
 const MG = 20, MP = 10, MR = MG * MP;
 
 /** A deliberately simple patch descriptor: mean colour, brightness spread, edge strength. Stands in for a DINOv2 token. */
-function describe(img: HTMLImageElement): number[][] | null {
+function describe(src: CanvasImageSource): number[][] | null {
   const off = document.createElement("canvas");
   off.width = MR; off.height = MR;
   const c = off.getContext("2d");
   if (!c) return null;
-  c.drawImage(img, 0, 0, MR, MR);
+  c.drawImage(src, 0, 0, MR, MR);
   const d = c.getImageData(0, 0, MR, MR).data, lum = (x: number, y: number) => (0.3 * d[(y * MR + x) * 4] + 0.59 * d[(y * MR + x) * 4 + 1] + 0.11 * d[(y * MR + x) * 4 + 2]) / 255;
   const feats: number[][] = [];
   for (let pr = 0; pr < MG; pr++) for (let pc = 0; pc < MG; pc++) {
@@ -279,51 +281,77 @@ function describe(img: HTMLImageElement): number[][] | null {
   return feats;
 }
 
-type Mem = { test: number[][]; good: number[][]; score: number[]; near: number[]; hi: number; lo: number };
+/** The test photo: the normal one moved 1 px right and down (a second shot never lines up exactly), lit `gain` times brighter,
+ *  with a crack drawn across the 뚝배기's left handle (path in 256-px coordinates). */
+const CRACK: [number, number][] = [[16, 102], [21, 110], [16, 118], [22, 126], [17, 134], [22, 142], [17, 150]];
+export const LIGHTS = [1, 1.15];
+function cracked(img: HTMLImageElement, gain: number): HTMLCanvasElement | null {
+  const cv = document.createElement("canvas");
+  cv.width = 256; cv.height = 256;
+  const c = cv.getContext("2d");
+  if (!c) return null;
+  c.fillStyle = "rgb(235,230,224)"; c.fillRect(0, 0, 256, 256);
+  c.drawImage(img, 1, 1, 256, 256);
+  if (gain !== 1) {
+    const im = c.getImageData(0, 0, 256, 256), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { d[i] = Math.min(255, d[i] * gain); d[i + 1] = Math.min(255, d[i + 1] * gain); d[i + 2] = Math.min(255, d[i + 2] * gain); }
+    c.putImageData(im, 0, 0);
+  }
+  c.strokeStyle = "rgb(222,214,198)"; c.lineWidth = 3; c.lineJoin = "round"; c.lineCap = "round";
+  c.beginPath(); CRACK.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+  return cv;
+}
 
-export function HazelFig() {
-  const T = vitFig.hazel;
+type Mem = { pic: HTMLCanvasElement; test: number[][]; score: number[]; near: number[]; median: number };
+type Bank = { good: number[][]; mems: Mem[]; hi: number; lo: number };
+
+export function CrackFig() {
+  const T = vitFig.crack;
   const [sel, setSel] = useState<number | null>(null);
-  const imgs = useRef<{ test: HTMLImageElement | null; good: HTMLImageElement | null }>({ test: null, good: null });
-  const mem = useRef<Mem | null>(null);
+  const [light, setLight] = useState(0);
+  const img = useRef<HTMLImageElement | null>(null);
+  const bank = useRef<Bank | null>(null);
   useEffect(() => {
-    const load = (src: string, key: "test" | "good") => {
-      const im = new window.Image();
-      im.onload = () => {
-        imgs.current[key] = im;
-        const { test, good } = imgs.current;
-        if (!test || !good) return;
-        const ft = describe(test), fg = describe(good);
-        if (!ft || !fg) return;
+    const im = new window.Image();
+    im.onload = () => {
+      img.current = im;
+      const good = describe(im);
+      if (!good) return;
+      const mems: Mem[] = [];
+      for (const gain of LIGHTS) {
+        const pic = cracked(im, gain), test = pic ? describe(pic) : null;
+        if (!pic || !test) return;
         const score: number[] = [], near: number[] = [];
-        for (const a of ft) {
+        for (const a of test) {
           let best = Infinity, bi = 0;
-          fg.forEach((m, j) => { let q = 0; for (let k = 0; k < a.length; k++) q += (a[k] - m[k]) ** 2; if (q < best) { best = q; bi = j; } });
+          good.forEach((m, j) => { let q = 0; for (let k = 0; k < a.length; k++) q += (a[k] - m[k]) ** 2; if (q < best) { best = q; bi = j; } });
           score.push(Math.sqrt(best)); near.push(bi);
         }
         const sorted = [...score].sort((x, y) => x - y);
-        mem.current = { test: ft, good: fg, score, near, hi: sorted[Math.floor(sorted.length * 0.985)], lo: sorted[Math.floor(sorted.length * 0.5)] };
-      };
-      im.src = src;
+        mems.push({ pic, test, score, near, median: sorted[Math.floor(sorted.length / 2)] });
+      }
+      // one colour scale for both lights, fixed by the normal light: faint from its 97.5th percentile, full at its highest score
+      const s0 = [...mems[0].score].sort((x, y) => x - y);
+      bank.current = { good, mems, lo: s0[Math.floor(s0.length * 0.975)], hi: s0[s0.length - 1] };
     };
-    load("/anomaly/hazelnut-defect.webp", "test");
-    load("/anomaly/hazelnut-good.webp", "good");
+    im.src = PHOTO_SRC;
   }, []);
   const { ref, props } = useFig((ctx, w, h, t, f) => {
     const wide = w >= 620, gap = wide ? 30 : 12;
     const S = wide ? Math.min(h - 70, (w * 0.7 - 40 - gap) / 2) : (w - 24 - gap) / 2, x0 = wide ? 20 : 12, y0 = 34, x1 = x0 + S + gap, c = S / MG;
-    tag(ctx, T.test, x0, 16, INK, 12.5, "left", 700);
+    tag(ctx, wide ? T.test : T.testShort, x0, 16, INK, 12.5, "left", 700);
     tag(ctx, wide ? T.bank : T.bankShort, x1, 16, TEACH, 12.5, "left", 700);
-    const { test, good } = imgs.current, M = mem.current;
-    if (!test || !good || !M) {
+    const B = bank.current, good = img.current;
+    if (!B || !good) {
       ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(x0, y0, S, S); ctx.fillRect(x1, y0, S, S);
       tag(ctx, T.loading, x0 + S / 2, y0 + S / 2, MUTED, 12, "center");
       return;
     }
-    ctx.drawImage(test, x0, y0, S, S);
+    const M = B.mems[light];
+    ctx.drawImage(M.pic, x0, y0, S, S);
     ctx.drawImage(good, x1, y0, S, S);
     for (let i = 0; i < MG * MG; i++) {
-      const a = clamp((M.score[i] - M.lo) / (M.hi - M.lo), 0, 1);
+      const a = clamp((M.score[i] - B.lo) / (B.hi - B.lo), 0, 1);
       if (a < 0.04) continue;
       ctx.fillStyle = rgba(RED, 0.75 * a);
       ctx.fillRect(x0 + (i % MG) * c, y0 + Math.floor(i / MG) * c, c, c);
@@ -337,7 +365,7 @@ export function HazelFig() {
     if (f.fresh) tag(ctx, T.hint, x0, y0 + S + 18, STUD, 12, "left", 700);
     // the five numbers of the picked patch next to its nearest normal patch
     const rx = wide ? x1 + S + 34 : 12, ry = wide ? 44 : y0 + S + (f.fresh ? 44 : 26), rw = wide ? w - rx - 20 : w - 24;
-    const a = M.test[s], m = M.good[j], cw = rw / 5;
+    const a = M.test[s], m = B.good[j], cw = rw / 5;
     tag(ctx, T.feats, rx, ry, MUTED, 12, "left", 600);
     T.heads.forEach((name, k) => {
       const bx = rx + k * cw, top = ry + 16, bh = wide ? 70 : 46, va = clamp(a[k], 0, 1), vm = clamp(m[k], 0, 1);
@@ -348,9 +376,17 @@ export function HazelFig() {
     });
     const dy = ry + (wide ? 130 : 96);
     tag(ctx, T.dist, rx, dy, MUTED, 12, "left", 600);
-    const high = M.score[s] > M.lo + 0.4 * (M.hi - M.lo);
+    const high = M.score[s] > B.lo;
     tag(ctx, M.score[s].toFixed(3), rx, dy + 26, high ? RED : TEACH, wide ? 26 : 20, "left", 800);
     tag(ctx, high ? T.high : T.low, rx + (wide ? 0 : 90), wide ? dy + 56 : dy + 26, high ? RED : TEACH, 12, "left", 700);
+    tag(ctx, `${T.median} ${M.median.toFixed(3)}`, rx, wide ? dy + 84 : dy + 52, MUTED, 12, "left", 700);
   });
-  return <Figure canvasRef={ref} props={props} h={330} hm={420} />;
+  return (
+    <Figure canvasRef={ref} props={props} h={330} hm={440}>
+      <div className="ad-ctl ad-seg" role="group" aria-label={vitFig.crack.light}>
+        <span>{vitFig.crack.light}</span>
+        {vitFig.crack.lights.map((name, i) => <button key={name} type="button" className={light === i ? "on" : ""} onClick={() => setLight(i)}>{name}</button>)}
+      </div>
+    </Figure>
+  );
 }

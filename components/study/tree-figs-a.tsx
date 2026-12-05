@@ -8,18 +8,18 @@ import { Figure } from "./fig-frame";
 import type { Ctx } from "./kit";
 import { treeFig } from "./tree-essay-copy";
 import {
-  ALL, DEPTHS, FEAT, FULL, MAX_DEPTH, PRUNE, PROBE, ROOT, TRAIN, bagTree, boxes, entropy, getForest, getVarStats, gini, misclass,
+  ALL, DEPTHS, FULL, MAX_DEPTH, PRUNE, PROBE, ROOT, TRAIN, askText, bagTree, boxes, entropy, getForest, getVarStats, gini, misclass,
   predict, splitStat, varOfMean, type Imp, type TNode,
 } from "./tree-essay-math";
-import { C, axes, chart, classCol, cuts, dots, drawTree, poly, row, shade, tableAxes, tablePlane, tint, useTreeFig, wrap, type TP } from "./tree-figkit";
+import { C, HI, LO, XT, chart, classCol, cuts, dots, drawTree, minus, poly, row, shade, tableAxes, tablePlane, tint, useTreeFig, wrap, type TP } from "./tree-figkit";
 
 const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`;
-/** Thresholds sit between integers; the question reads "≤ the largest value on the yes side". */
-const askAt = (f: number, thr: number) => `${FEAT[f]} ≤ ${Math.floor(thr)}`;
+/** Thresholds sit between two days' values; the question reads "≤ the largest value on the yes side". */
+const askAt = askText;
 const ask = (n: TNode) => askAt(n.feat, n.thr);
 const leafCounts = (n: TNode) => `${Math.round(n.value * n.n)}/${n.n}`;
 
-/** The probe apartment, drawn as a ringed star-like marker. */
+/** The probe day, drawn as a ringed marker. */
 function probeMark(ctx: Ctx, P: TP, label: string | null, t: number) {
   const x = P.X(PROBE[0]), y = P.Y(PROBE[1]);
   disc(ctx, x, y, 9 + 1.2 * Math.sin(t * 3), "rgba(194,115,0,0.18)", C.gold, 2);
@@ -34,10 +34,10 @@ function probeMark(ctx: Ctx, P: TP, label: string | null, t: number) {
 export function SplitFig() {
   const T = treeFig.split;
   const [feat, setFeat] = useState(1);
-  const thr = useRef<number[]>([6.5, 100.5]);
+  const thr = useRef<number[]>([13.5, 3.85]);
   const [, setMoved] = useState(false);
   const curves = useMemo(() => [0, 1].map((f) => {
-    const lo = f === 0 ? 0.5 : 36, hi = f === 0 ? 20.5 : 134;
+    const lo = f === 0 ? LO[0] : LO[1], hi = f === 0 ? HI[0] : HI[1];
     return Array.from({ length: 241 }, (_, k) => { const th = lo + ((hi - lo) * k) / 240; return [th, splitStat(TRAIN, ALL, f, th).gain] as [number, number]; });
   }), []);
   const { ref, props } = useTreeFig((ctx, w, h, t, fr) => {
@@ -63,7 +63,7 @@ export function SplitFig() {
     else seg(ctx, P.x, P.Y(th), P.x + P.w, P.Y(th), C.gold, 2.6);
     grip(ctx, lx, ly, C.gold, t, fr.fresh && !fr.reduce);
     if (fr.fresh) tag(ctx, T.hint, feat === 0 ? lx + 16 : lx - 16, feat === 0 ? ly + 18 : ly - 20, C.gold, 12, feat === 0 ? "left" : "right", 700);
-    const setTh = (v: number) => { thr.current[feat] = feat === 0 ? clamp(v, 0.6, 20.4) : clamp(v, 36, 134); setMoved(true); };
+    const setTh = (v: number) => { thr.current[feat] = clamp(v, LO[feat] + 0.1, HI[feat] - 0.1); setMoved(true); };
     fr.add(feat === 0
       ? { id: "line", x: P.X(th), y: P.y + P.h / 2, w: 30, hh: P.h, move: (px) => setTh(P.U(px)) }
       : { id: "line", x: P.x + P.w / 2, y: P.Y(th), w: P.w, hh: 30, move: (_px, py) => setTh(P.V(py)) });
@@ -97,8 +97,8 @@ export function SplitFig() {
     y += 82;
     const best = ROOT.per[feat];
     const ch = wide ? h - y - 34 : h - y - 34;
-    const lo = feat === 0 ? 0.5 : 36, hi = feat === 0 ? 20.5 : 134;
-    const Ch = chart(ctx, x0 + 26, y, pw - 30, ch, { x0: lo, x1: hi, y0: 0, y1: 0.32, yt: [0, 0.1, 0.2, 0.3], xt: feat === 0 ? [5, 10, 15, 20] : [40, 70, 100, 130], yl: T.curve, fy: (v) => fmt(v, 1) });
+    const lo = LO[feat], hi = HI[feat];
+    const Ch = chart(ctx, x0 + 26, y, pw - 30, ch, { x0: lo, x1: hi, y0: 0, y1: 0.32, yt: [0, 0.1, 0.2, 0.3], xt: XT[feat], yl: T.curve, fy: (v) => fmt(v, 1), fx: minus });
     poly(ctx, curves[feat].map(([a, b]) => [Ch.X(a), Ch.Y(b)]), rgba(INK, 0.75), 1.6);
     disc(ctx, Ch.X(best.thr), Ch.Y(best.gain), 4, INK);
     tag(ctx, `${T.best} ${askAt(feat, best.thr)}`, Ch.X(best.thr) + (best.thr > (lo + hi) / 2 ? -8 : 8), Ch.Y(best.gain) - 2, INK, 11.5, best.thr > (lo + hi) / 2 ? "right" : "left", 700);
@@ -126,8 +126,10 @@ const impF = (k: Imp) => (k === "gini" ? gini : k === "entropy" ? entropy : misc
 export function ConcaveFig() {
   const T = treeFig.concave;
   const [kind, setKind] = useState(0);
-  const nL = ROOT.stat.nL, nR = ROOT.stat.nR, n = nL + nR, p0 = ROOT.stat.pP;
-  const pl = useRef(ROOT.stat.pL);
+  // the child we drag is the pure one (the 13 warm days); the other follows so the busy days add up
+  const flip = ROOT.stat.pL > ROOT.stat.pR;
+  const nL = flip ? ROOT.stat.nR : ROOT.stat.nL, nR = flip ? ROOT.stat.nL : ROOT.stat.nR, n = nL + nR, p0 = ROOT.stat.pP, pL0 = flip ? ROOT.stat.pR : ROOT.stat.pL;
+  const pl = useRef(pL0);
   const [, setMoved] = useState(false);
   const { ref, props } = useTreeFig((ctx, w, h, t, fr) => {
     const wide = w >= 620, k = IMPS[kind], I = impF(k), top = k === "entropy" ? 1.1 : 0.55;
@@ -178,7 +180,7 @@ export function ConcaveFig() {
         <span>{T.kind}</span>
         {T.names.map((nm, i) => <button key={nm} type="button" className={kind === i ? "on" : ""} onClick={() => setKind(i)}>{nm}</button>)}
       </div>
-      <div className="ad-ctl ad-seg"><button type="button" onClick={() => { pl.current = ROOT.stat.pL; setMoved(false); }}>{T.reset}</button></div>
+      <div className="ad-ctl ad-seg"><button type="button" onClick={() => { pl.current = pL0; setMoved(false); }}>{T.reset}</button></div>
     </Figure>
   );
 }
@@ -379,7 +381,7 @@ export function ForestFig() {
       }
       cache.current.set(key, grid);
     }
-    axes(ctx, P, { xt: [1, 5, 10, 15, 20], yt: [40, 60, 80, 100, 120], xl: T.xl, yl: T.yl });
+    tableAxes(ctx, P, T.xl, T.yl);
     const cw = P.w / GX, chh = P.h / GY;
     for (let gy = 0; gy < GY; gy++) for (let gx = 0; gx < GX; gx++) {
       const v = grid[gy * GX + gx];

@@ -21,18 +21,19 @@ const perc = (v: number) => (v < 0.0005 ? "0%" : `${(v * 100).toFixed(v < 0.1 ? 
 /* 05 · Adding rank-1 layers until the matrix comes back                */
 /* ------------------------------------------------------------------ */
 
-type Key = "times" | "cat" | "noise";
-const CAT = inkOf(meal.rgb32.map(row => row.map(([r,g,b]) => .299*r + .587*g + .114*b)));
-const MATS: Record<Key, Mat> = { times: TIMES9, cat: CAT, noise: noiseLike(CAT) };
-const SVDS: Record<Key, Svd> = { times: svd(MATS.times), cat: svd(MATS.cat), noise: svd(MATS.noise) };
-const KEYS: Key[] = ["times", "cat", "noise"];
+type Key = "times" | "meal" | "noise";
+/** The table photo as ink: 1 minus the JPEG brightness of each of its 32 × 32 cells, so the white table is close to 0. */
+const MEAL = inkOf(meal.rgb32.map((row) => row.map(([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b)));
+const MATS: Record<Key, Mat> = { times: TIMES9, meal: MEAL, noise: noiseLike(MEAL) };
+const SVDS: Record<Key, Svd> = { times: svd(MATS.times), meal: svd(MATS.meal), noise: svd(MATS.noise) };
+const KEYS: Key[] = ["times", "meal", "noise"];
 
-/** A matrix as a picture: the times table in amber, the cat as ink on paper, noise and single layers in signed colour. */
+/** A matrix as a picture: the times table in amber, the photo as ink on paper, noise and single layers in signed colour. */
 function heat(ctx: Ctx, x: number, y: number, S: number, M: Mat, kind: Key | "layer", scale: number) {
   const n = M.length, c = S / n;
   M.forEach((row, i) => row.forEach((v, j) => {
     if (kind === "times") ctx.fillStyle = rgba(LC.dw, 0.04 + 0.92 * clamp(v / scale, 0, 1));
-    else if (kind === "cat") { const a = clamp(v / scale, 0, 1); ctx.fillStyle = `rgb(${Math.round(252 - 214 * a)},${Math.round(250 - 212 * a)},${Math.round(246 - 200 * a)})`; }
+    else if (kind === "meal") { const a = clamp(v / scale, 0, 1); ctx.fillStyle = `rgb(${Math.round(252 - 214 * a)},${Math.round(250 - 212 * a)},${Math.round(246 - 200 * a)})`; }
     else ctx.fillStyle = signedFill(v, scale);
     ctx.fillRect(x + j * c, y + i * c, c + 0.4, c + 0.4);
   }));
@@ -45,7 +46,7 @@ export function LayersFig() {
   const [k, setK] = useState(1);
   const { ref, props } = useFig((ctx, w, h, t, F) => {
     const M = MATS[key], D = SVDS[key], n = M.length, kk = Math.min(k, n), wide = w >= 620;
-    const scale = key === "times" ? 81 : key === "cat" ? 0.85 : Math.max(...M.flat().map(Math.abs)) * 0.8;
+    const scale = key === "times" ? 81 : key === "meal" ? 0.85 : Math.max(...M.flat().map(Math.abs)) * 0.8;
     const approx = truncate(D, kk), left = residual(D, kk);
     const S1 = wide ? 170 : Math.floor((w - 48) / 2), S2 = wide ? 230 : S1, S3 = wide ? 120 : 84;
     const x1 = wide ? 24 : 16, y1 = wide ? 44 : 34, x2 = wide ? x1 + S1 + 56 : x1 + S1 + 16, y2 = wide ? 44 : y1;
@@ -205,7 +206,7 @@ export function SideTrainFig() {
       seg(ctx, x - 22, base - want * k, x + 22, base - want * k, LC.target, 2.4, [5, 3]);
       varrow(ctx, x, base - v * k, base - S.out[i] * k, LC.dw, 3.4);
       tag(ctx, fmt(S.out[i], 2), x, base - Math.max(v, S.out[i], want) * k - 14, INK, 13, "center", 800);
-      text(ctx, `y${["₁", "₂", "₃"][i]}`, x, base + 14, MUTED, 12, "center", 700);
+      text(ctx, loraFig.outNames[i], x, base + 14, MUTED, 12, "center", 700);
     });
     const lx = wide ? wx : 16, ly = wide ? wy + 3 * cell + 50 : wy + 3 * cell + 40;
     tag(ctx, `step ${step} · loss ${fmt(S.loss, 3)}`, lx, ly, INK, wide ? 14 : 13, "left", 800);

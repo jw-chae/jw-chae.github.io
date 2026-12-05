@@ -96,3 +96,34 @@ export function legend(ctx: Ctx, items: [string, string][], x: number, y: number
     cx += ws[i];
   });
 }
+
+/* ---- the 국밥 table photo: photo A is the whole 256 x 256 square, photo B a close crop inside the 뚝배기 (CROP_B) ---- */
+
+let photo: HTMLImageElement | null = null;
+/** The table photo, loaded once and shared by the chapter's figures. Null until it has loaded; figures redraw every frame. */
+function photoImage(): HTMLImageElement | null {
+  if (typeof window === "undefined") return null;
+  if (!photo) { photo = new window.Image(); photo.src = "/study/gukbap-table.webp"; }
+  return photo.complete && photo.naturalWidth > 0 ? photo : null;
+}
+
+/** Photo A (0) or photo B (1) in an s × s box with a thin frame; a grey box while the image is still loading. */
+export function drawPhoto(ctx: Ctx, which: 0 | 1, x: number, y: number, s: number, crop: { x: number; y: number; size: number }) {
+  const img = photoImage();
+  ctx.save();
+  if (!img) { ctx.fillStyle = TRACK; ctx.fillRect(x, y, s, s); }
+  else {
+    const k = img.naturalWidth / 256, [sx, sy, ss] = which === 0 ? [0, 0, 256] : [crop.x, crop.y, crop.size];
+    ctx.drawImage(img, sx * k, sy * k, ss * k, ss * k, x, y, s, s);
+  }
+  ctx.strokeStyle = "rgba(15,23,42,0.25)"; ctx.lineWidth = 1.2; ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
+  ctx.restore();
+}
+
+/** Photo A small, with the part that photo B keeps outlined by a dashed box. */
+export function drawCropMap(ctx: Ctx, x: number, y: number, s: number, crop: { x: number; y: number; size: number }) {
+  drawPhoto(ctx, 0, x, y, s, crop);
+  const k = s / 256;
+  ctx.save(); ctx.setLineDash([3, 2]); ctx.strokeStyle = COL.q; ctx.lineWidth = 1.5;
+  ctx.strokeRect(x + crop.x * k, y + crop.y * k, crop.size * k - 1, crop.size * k - 1); ctx.restore();
+}

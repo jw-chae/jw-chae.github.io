@@ -3,7 +3,8 @@
 /** ViT essay figures for 01 (patches and patch embedding), 02 (one patch reads the others) and 03 (change a neighbour). */
 
 import { useRef, useState } from "react";
-import { CAT_HEAD_PARTS_16, CAT_HEAD_RGB_16 } from "./cat-grids";
+import grids from "./meal-grids.json";
+import mealParts from "./meal-parts.json";
 import {
   COL, INK, MUTED, clamp, clipTo, disc, fmt, grip, paper, pct, plane, rgba, ruler, seg, tag, text, textWidth, tipLabel, unit, useFig, vec,
   type Bounds, type Plane,
@@ -16,6 +17,14 @@ import { MARKS, P_COL, badge, box, chain, photo4, ringAt, useFollow, useImg, vfm
 
 const Q_COL = COL.q;
 const gray = (v: number) => { const g = Math.round(clamp(v, 0, 1) * 255); return `rgb(${g},${g},${g})`; };
+
+/** The 국밥 photo as 32 × 32 cells: part labels (meal-parts.json) and mean colours (meal-grids.json). */
+export const N32 = 32;
+export const PARTS32 = mealParts.parts32 as number[][];
+export const RGB32 = grids.rgb32 as number[][][];
+export const PART_NAMES = mealParts.parts as string[];
+/** The cell the attention figures start from: the lower part of the spoon's handle. */
+export const SPOON_Q: [number, number] = [24, 29];
 
 /* ------------------------------------------------------------------ */
 /* 01 · Cut the photo: the patch side sets the token count and the pairs */
@@ -33,8 +42,8 @@ export function GridFig() {
     const S = wide ? h - 40 : w - 24, ix = wide ? 20 : 12, iy = 20, k = S / IMG, cell = P * k;
     const im = img.current;
     if (im) ctx.drawImage(im, ix, iy, S, S); else { ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(ix, iy, S, S); }
-    // the ear patch and its comparisons with every patch
-    const er = Math.floor(G * 0.4), ec = Math.floor(G * 0.2), ex = ix + (ec + 0.5) * cell, ey = iy + (er + 0.5) * cell;
+    // the patch over the spoon's head and its comparisons with every patch
+    const er = Math.floor(G * 0.31), ec = Math.floor(G * 0.92), ex = ix + (ec + 0.5) * cell, ey = iy + (er + 0.5) * cell;
     ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, S, S); ctx.clip();
     if (N <= 4000) {
       ctx.strokeStyle = rgba(Q_COL, clamp(3.2 / Math.sqrt(N), 0.05, 0.6)); ctx.lineWidth = N > 300 ? 0.6 : 1.1;
@@ -52,7 +61,7 @@ export function GridFig() {
     }
     ctx.restore();
     box(ctx, ix + ec * cell, iy + er * cell, Math.max(cell, 2), Math.max(cell, 2), "#ffffff", 3.5);
-    box(ctx, ix + ec * cell, iy + er * cell, Math.max(cell, 2), Math.max(cell, 2), P_COL[0], 2);
+    box(ctx, ix + ec * cell, iy + er * cell, Math.max(cell, 2), Math.max(cell, 2), P_COL[1], 2);
     if (N > 4000) tag(ctx, T.wash, ix + S / 2, iy + S - 16, INK, 12, "center", 600);
     // the handle: the corner of the first patch
     box(ctx, ix, iy, Math.max(cell, 2), Math.max(cell, 2), INK, 1.6, [4, 3]);
@@ -72,14 +81,14 @@ export function GridFig() {
     tag(ctx, T.side, x0, y0, MUTED, 12.5);
     tag(ctx, `${P} px`, x0, y0 + 26, INK, wide ? 26 : 21, "left", 800);
     tag(ctx, T.tokens, col2, wide ? y0 + 66 : y0, MUTED, 12.5);
-    tag(ctx, `${G} × ${G} = ${N.toLocaleString()}`, col2, (wide ? y0 + 66 : y0) + 26, P_COL[0], wide ? 26 : 19, "left", 800);
+    tag(ctx, `${G} × ${G} = ${N.toLocaleString()}`, col2, (wide ? y0 + 66 : y0) + 26, P_COL[1], wide ? 26 : 19, "left", 800);
     const py0 = wide ? y0 + 132 : y0 + 66;
     tag(ctx, T.pairs, x0, py0, MUTED, 12.5);
     tag(ctx, NN.toLocaleString(), x0, py0 + 27, Q_COL, wide ? 28 : 22, "left", 800);
     // both on one log axis: the pairs bar runs twice as fast
     const by = wide ? py0 + 74 : py0 + 66, top = 11, X = (v: number) => x0 + (Math.log10(Math.max(v, 1)) / top) * bw;
     tag(ctx, T.axis, x0, by - 8, MUTED, 11.5);
-    [[N, P_COL[0], T.tokBar], [NN, Q_COL, T.pairBar]].forEach(([v, c, name], i) => {
+    [[N, P_COL[1], T.tokBar], [NN, Q_COL, T.pairBar]].forEach(([v, c, name], i) => {
       const y = by + 6 + i * 22;
       ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(x0, y, bw, 12);
       ctx.fillStyle = c as string; ctx.fillRect(x0, y, X(v as number) - x0, 12);
@@ -190,8 +199,8 @@ export function EmbedFig() {
 /* 02 · One patch reads the four: Q·K on one plane, Σ weight × V on another */
 /* ------------------------------------------------------------------ */
 
-const QK_B: Bounds = [-1.75, 2.45, -1.3, 1.45];
-const V_B: Bounds = [-0.95, 0.9, -0.85, 1.0];
+const QK_B: Bounds = [-1.4, 1.4, -1.15, 1.35];
+const V_B: Bounds = [-0.7, 0.6, -0.65, 0.95];
 
 /** Weights painted on the 2 × 2 photo: a veil on cells that are read little, the share in the middle. */
 function paintWeights(ctx: Ctx, x: number, y: number, S: number, w: number[], owner: number) {
@@ -264,35 +273,34 @@ export function ReadFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 02 · 16 × 16 patches: the query's weights spread over the picture    */
+/* 02 · 32 × 32 patches: the query's weights spread over the picture    */
 /* ------------------------------------------------------------------ */
 
-const N16 = 16;
-const PART_NAME = (p: string) => vitFig.parts[p as keyof typeof vitFig.parts] ?? p;
+const PART_NAME = (p: number) => PART_NAMES[p] ?? String(p);
 
-/** The head with a veil over cells that get little weight from the query cell. */
+/** The photo with a veil over cells that get little weight from the query cell. */
 export function spotlight(ctx: Ctx, im: HTMLImageElement | null, x: number, y: number, S: number, w: number[], q: number[], strong = 0.72) {
   if (im) ctx.drawImage(im, x, y, S, S); else { ctx.fillStyle = "rgba(15,23,42,0.06)"; ctx.fillRect(x, y, S, S); }
-  const c = S / N16, top = Math.max(...w);
-  for (let i = 0; i < N16 * N16; i++) {
+  const n = Math.round(Math.sqrt(w.length)), c = S / n, top = Math.max(...w);
+  for (let i = 0; i < n * n; i++) {
     const a = strong * (1 - Math.pow(w[i] / top, 0.6));
     ctx.fillStyle = `rgba(255,255,255,${a})`;
-    ctx.fillRect(x + (i % N16) * c, y + Math.floor(i / N16) * c, c, c);
+    ctx.fillRect(x + (i % n) * c, y + Math.floor(i / n) * c, c, c);
   }
-  for (let i = 0; i < N16 * N16; i++) if (w[i] > 0.35 * top) box(ctx, x + (i % N16) * c + 1, y + Math.floor(i / N16) * c + 1, c - 2, c - 2, rgba(Q_COL, 0.35 + 0.6 * (w[i] / top)), 1.6);
+  for (let i = 0; i < n * n; i++) if (w[i] > 0.35 * top) box(ctx, x + (i % n) * c + 1, y + Math.floor(i / n) * c + 1, c - 2, c - 2, rgba(Q_COL, 0.35 + 0.6 * (w[i] / top)), c > 10 ? 1.6 : 1.1);
   box(ctx, x + q[1] * c, y + q[0] * c, c, c, "#ffffff", 4);
   box(ctx, x + q[1] * c, y + q[0] * c, c, c, Q_COL, 2.4);
 }
 
 /** Weight mass by ring distance, with the 3 × 3 window's range shaded. */
 export function ringChart(ctx: Ctx, x: number, y: number, cw: number, ch: number, ring: number[], T: { rings: string; near: string; window: string }) {
-  const n = 12, bw = cw / n, top = Math.max(0.3, ...ring.slice(0, n));
+  const n = 20, bw = cw / n, top = Math.max(0.15, ...ring.slice(0, n));
   ctx.fillStyle = rgba(COL.b, 0.1); ctx.fillRect(x, y, bw * 2, ch);
   tag(ctx, T.window, x + 2, y + 10, COL.b, 11, "left", 700);
   ring.slice(0, n).forEach((v, i) => {
     const bh = (v / top) * (ch - 22);
     ctx.fillStyle = rgba(Q_COL, 0.85); ctx.fillRect(x + i * bw + 2, y + ch - bh, bw - 4, bh);
-    text(ctx, String(i), x + (i + 0.5) * bw, y + ch + 11, MUTED, 11, "center", 500);
+    if (i % 2 === 0 || bw > 18) text(ctx, String(i), x + (i + 0.5) * bw, y + ch + 11, MUTED, 11, "center", 500);
   });
   seg(ctx, x, y + ch, x + cw, y + ch, "rgba(15,23,42,0.25)", 1);
   tag(ctx, T.rings, x + cw, y + ch + 27, MUTED, 11.5, "right", 600);
@@ -301,23 +309,23 @@ export function ringChart(ctx: Ctx, x: number, y: number, cw: number, ch: number
 
 export function MapFig() {
   const T = vitFig.map;
-  const q = useRef<number[]>([10, 7]);
+  const q = useRef<number[]>([...SPOON_Q]);
   const [moved, setMoved] = useState(false);
   const img = useImg();
   const { ref, props } = useFig((ctx, w, h, t, f) => {
-    const wide = w >= 620, Q = q.current, wt = cellWeights(CAT_HEAD_PARTS_16, CAT_HEAD_RGB_16, Q[0], Q[1]);
-    const S = wide ? h - 36 : w - 24, x0 = wide ? 20 : 12, y0 = wide ? 18 : 14, c = S / N16;
+    const wide = w >= 620, Q = q.current, wt = cellWeights(PARTS32, RGB32, Q[0], Q[1]);
+    const S = wide ? h - 36 : w - 24, x0 = wide ? 20 : 12, y0 = wide ? 18 : 14, c = S / N32;
     spotlight(ctx, img.current, x0, y0, S, wt, Q);
     const gx = x0 + (Q[1] + 0.5) * c, gy = y0 + (Q[0] + 0.5) * c;
     grip(ctx, gx, gy, Q_COL, t, f.fresh && !f.reduce);
     if (f.fresh) tag(ctx, T.hint, gx - 16, gy + 30, Q_COL, 12.5, "right", 700);
     f.add({ id: "q", x: gx, y: gy, r: 24, move: (mx, my) => {
-      const r = clamp(Math.floor((my - y0) / c), 0, N16 - 1), cc = clamp(Math.floor((mx - x0) / c), 0, N16 - 1);
+      const r = clamp(Math.floor((my - y0) / c), 0, N32 - 1), cc = clamp(Math.floor((mx - x0) / c), 0, N32 - 1);
       if (r !== Q[0] || cc !== Q[1]) { q.current = [r, cc]; if (!moved) setMoved(true); }
     } });
-    const part = CAT_HEAD_PARTS_16[Q[0]][Q[1]], ring = ringMass(wt, N16, Q[0], Q[1]);
+    const part = PARTS32[Q[0]][Q[1]], ring = ringMass(wt, N32, Q[0], Q[1]);
     let same = 0;
-    wt.forEach((v, i) => { if (CAT_HEAD_PARTS_16[Math.floor(i / N16)][i % N16] === part) same += v; });
+    wt.forEach((v, i) => { if (PARTS32[Math.floor(i / N32)][i % N32] === part) same += v; });
     const rx = wide ? x0 + S + 40 : 14, ry = wide ? 40 : y0 + S + 26, rw = wide ? w - rx - 30 : w - 28;
     tag(ctx, T.query, rx, ry, MUTED, 12.5);
     tag(ctx, `${PART_NAME(part)} (${Q[0] + 1}${T.row} ${Q[1] + 1}${T.col})`, rx, ry + 24, Q_COL, wide ? 20 : 17, "left", 800);
@@ -326,16 +334,16 @@ export function MapFig() {
   });
   return (
     <Figure canvasRef={ref} props={props} h={420} hm={600}>
-      {moved ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { q.current = [10, 7]; setMoved(false); }}>{vitFig.map.reset}</button></div> : null}
+      {moved ? <div className="ad-ctl ad-seg"><button type="button" onClick={() => { q.current = [...SPOON_Q]; setMoved(false); }}>{vitFig.map.reset}</button></div> : null}
     </Figure>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 03 · Paint ③ plain: ①'s own token stays, its output moves          */
+/* 03 · Paint ③ plain table: ①'s own token stays, its output moves    */
 /* ------------------------------------------------------------------ */
 
-const SW_B: Bounds = [-0.75, 0.85, -0.55, 1.0];
+const SW_B: Bounds = [-0.6, 0.6, -0.55, 0.95];
 
 export function SwapFig() {
   const T = vitFig.swap;

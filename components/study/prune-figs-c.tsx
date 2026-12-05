@@ -8,13 +8,16 @@ import { Figure } from "./fig-frame";
 import { pruneFig } from "./prune-essay-copy";
 import { AMB, GREY, GRN, VIO, WNEG, WPOS, bx, by, chartFrame, pc1, pc2, readout, useEaser, wGrid, type Box } from "./prune-fig-util";
 import {
-  CSGD, CSGD_MERGED_ACC, CSGD_XY, DENSE, DENSE_CHECK, EYE_CELL, H_NORMS, HEAD_LABEL, L1_ORDER, LLM_SCORES, NET_Q4, NET_Q8, RECON, RESREP,
-  RESREP_MERGED_ACC, RESCALE_UNIT, TOY_BITS, VARIANTS, magMask, mask24, pruneAtScale, rowGap,
+  CELL_LABEL, CSGD, CSGD_MERGED_ACC, CSGD_XY, DENSE, DENSE_CHECK, H_NORMS, L1_ORDER, LLM_SCORES, NET_Q4, NET_Q8, RARE, RECON, RESREP,
+  RESREP_MERGED_ACC, RESCALE_UNIT, TOY_BITS, TRACK_CELL, VARIANTS, W1MAX, W2MAX, classCount, magMask, mask24, pruneAtScale, rowGap,
 } from "./prune-math";
 
 const PARTS = pruneFig.parts;
 const CL_COL = [AMB, WPOS, VIO, GRN];
 const clusterOf = (j: number) => CSGD.clusters.findIndex((c) => c.includes(j));
+const NRARE = classCount[RARE];
+/** The neuron L1 drops third (it collapses the table when dropped). */
+const L1_THIRD = L1_ORDER[2];
 
 /** A row of snapshot ticks the reader can scrub; returns nothing, registers the handle. */
 function timeline(ctx: CanvasRenderingContext2D, f: { add: (h: { id: string; x: number; y: number; w?: number; hh?: number; move?: (px: number, py: number) => void }) => void; fresh: boolean; reduce: boolean },
@@ -28,7 +31,7 @@ function timeline(ctx: CanvasRenderingContext2D, f: { add: (h: { id: string; x: 
     if (n <= 9 && (w / (n - 1) > 34 || j % 2 === 0 || j === n - 1)) text(ctx, s, X(j), y + 16, j === i ? INK : MUTED, 11, "center", j === i ? 800 : 500);
   });
   grip(ctx, X(i), y, AMB, t, f.fresh && !f.reduce);
-  if (f.fresh) { const left = X(i) + 16 + textWidth(ctx, hint, 12, 700) > x + w + 8; tag(ctx, hint, left ? X(i) - 16 : X(i) + 16, y - 20, AMB, 12, left ? "right" : "left", 700); }
+  if (f.fresh && i === 0) { const left = X(i) + 16 + textWidth(ctx, hint, 12, 700) > x + w + 8; tag(ctx, hint, left ? X(i) - 16 : X(i) + 16, y - 20, AMB, 12, left ? "right" : "left", 700); }
   f.add({ id: "tl", x: x + w / 2, y, w: w + 30, hh: 36, move: (px) => { const j = clamp(Math.round(((px - x) / w) * (n - 1)), 0, n - 1); if (j !== i) set(j); } });
 }
 
@@ -36,7 +39,11 @@ function timeline(ctx: CanvasRenderingContext2D, f: { add: (h: { id: string; x: 
 /* 05 · C-SGD pulls each cluster to one point, then merges it            */
 /* ------------------------------------------------------------------ */
 
-const C_BOUNDS: Bounds = [-8.2, 7.4, -9.6, 7.6];
+const C_BOUNDS: Bounds = (() => {
+  const xs = CSGD_XY.flat().map((p) => p[0]), ys = CSGD_XY.flat().map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0) * 0.12 + 0.8, py = (y1 - y0) * 0.12 + 0.8;
+  return [x0 - px, x1 + px, y0 - py, y1 + py];
+})();
 const CS_LAST = CSGD.snaps.length - 1;
 
 export function CsgdFig() {
@@ -73,8 +80,8 @@ export function CsgdFig() {
     const lh = wide ? 58 : 48;
     readout(ctx, T.spread, fmt(s.spread, 2), rx, ry, s.spread < 0.01 ? GRN : INK, wide ? 22 : 18);
     readout(ctx, T.acc, pc1(showMerged ? CSGD_MERGED_ACC : s.acc), rx + rw / 2, ry, INK, wide ? 22 : 18);
-    readout(ctx, T.units, showMerged ? "4" : "8", rx, ry + lh, showMerged ? GRN : INK, wide ? 22 : 18);
-    readout(ctx, T.eyeP, pc2(s.eyeProb), rx + rw / 2, ry + lh, INK, wide ? 22 : 18);
+    readout(ctx, T.units, showMerged ? `${CSGD.clusters.length}` : "8", rx, ry + lh, showMerged ? GRN : INK, wide ? 22 : 18);
+    readout(ctx, T.rareP, pc2(s.rareProb), rx + rw / 2, ry + lh, INK, wide ? 22 : 18);
     const note = showMerged ? T.mergedNote : si === CS_LAST ? T.ready : T.pulling;
     tag(ctx, note, rx, ry + 2 * lh + 4, showMerged ? GRN : MUTED, 12, "left", 700);
     timeline(ctx, f, t, rx + 8, wide ? ry + 2 * lh + 86 : h - 30, rw - 16, CSGD.snaps.map((q) => `${q.step}`), si, (j) => { setSi(j); if (j !== CS_LAST) setMerged(false); }, T.hint, T.step);
@@ -115,7 +122,7 @@ export function ResRepFig() {
       const top = by(A, Math.min(1.5, hts.current[j]));
       ctx.fillRect(cx - bw / 2, top, bw, A.y + A.h - top);
       ctx.restore();
-      text(ctx, `${j + 1}`, cx, A.y + A.h + 13, j === 0 ? AMB : INK, 12, "center", 800);
+      text(ctx, `${j + 1}`, cx, A.y + A.h + 13, j === L1_THIRD ? AMB : INK, 12, "center", 800);
       if (forget) tag(ctx, fmt(hts.current[j], 2), cx, top - 10, WNEG, 11, "center", 700);
     }
     // which four survive, ResRep against L1
@@ -136,15 +143,15 @@ export function ResRepFig() {
     // readouts
     const rx = wide ? w * 0.55 + 36 : 14, ry = wide ? 40 : ly + 86, rw = wide ? w - rx - 24 : w - 28;
     readout(ctx, T.acc, pc1(folded && si === RR_LAST ? RESREP_MERGED_ACC : s.acc), rx, ry, INK, wide ? 22 : 18);
-    readout(ctx, T.eyeP, s.eyeProb >= 0.99995 ? ">99.99%" : pc2(s.eyeProb), rx + rw / 2, ry, INK, wide ? 22 : 18);
+    readout(ctx, T.rareP, s.rareProb >= 0.99995 ? ">99.99%" : pc2(s.rareProb), rx + rw / 2, ry, INK, wide ? 22 : 18);
     const fy = ry + (wide ? 66 : 56);
     if (folded && si === RR_LAST) {
       tag(ctx, T.foldTitle, rx, fy, GRN, 12.5, "left", 800);
       const cw = wide ? 52 : 46, ch = 26;
       ["R", "G", "B"].forEach((c, j) => text(ctx, c, rx + 34 + j * cw + cw / 2, fy + 22, MUTED, 11.5, "center", 700));
       RESREP.kept.forEach((j, i) => text(ctx, `${j + 1}`, rx + 22, fy + 32 + i * ch + ch / 2, INK, 11.5, "center", 800));
-      wGrid(ctx, RESREP.merged.W1, rx + 34, fy + 32, cw, ch, { numbers: true, max: 8 });
-      tag(ctx, T.foldNote, rx, fy + 32 + 4 * ch + 18, MUTED, 11.5, "left", 600);
+      wGrid(ctx, RESREP.merged.W1, rx + 34, fy + 32, cw, ch, { numbers: true, max: Math.max(...RESREP.merged.W1.flat().map(Math.abs)) });
+      tag(ctx, `${T.foldNote} ${RESREP.kept.map((j) => j + 1).join(", ")}${T.unitSuffix}`, rx, fy + 32 + 4 * ch + 18, MUTED, 11.5, "left", 600);
     } else {
       const lines = si === RR_LAST ? [T.ready] : [T.forgetting, T.remembering];
       lines.forEach((s2, i) => tag(ctx, s2, rx, fy + i * 22, i === 0 && si !== RR_LAST ? WNEG : i === 1 ? WPOS : MUTED, 12, "left", 700));
@@ -202,7 +209,7 @@ export function WandaFig() {
     tag(ctx, T.table, wide ? 24 : 12, g.y - 26, INK, 12.5, "left", 800);
     for (let j = 0; j < 8; j++) text(ctx, `${j + 1}`, g.x + j * g.cw + g.cw / 2, g.y - 9, j === RESCALE_UNIT ? AMB : MUTED, 11.5, "center", 700);
     PARTS.forEach((p, r) => tag(ctx, p, g.x - 8, g.y + r * g.ch + g.ch / 2, MUTED, 11.5, "right", 600));
-    wGrid(ctx, R.W2, g.x, g.y, g.cw, g.ch, { mask: R.mask, numbers: true, max: 7.2, mark: (_, cc) => (cc === RESCALE_UNIT ? rgba(AMB, 0.55) : null) });
+    wGrid(ctx, R.W2, g.x, g.y, g.cw, g.ch, { mask: R.mask, numbers: true, max: W2MAX, mark: (_, cc) => (cc === RESCALE_UNIT ? rgba(AMB, 0.55) : null) });
 
     // readouts
     const rx = wide ? 520 : 12, ry = wide ? 40 : g.y + 5 * g.ch + 30, half = wide ? (w - rx - 30) / 2 : (w - 24) / 2;
@@ -212,7 +219,7 @@ export function WandaFig() {
     readout(ctx, T.magAcc, pc1(Rm.correct / 256), rx, ry + lh, m === "mag" ? (Rm.correct < 150 ? WNEG : INK) : MUTED, wide ? 22 : 18);
     readout(ctx, T.wandaAcc, pc1(Rw.correct / 256), rx + half, ry + lh, m === "wanda" ? VIO : MUTED, wide ? 22 : 18);
     readout(ctx, T.col1, `${R.col1} / 5`, rx, ry + 2 * lh, R.col1 >= 4 ? WNEG : INK, wide ? 22 : 18);
-    readout(ctx, T.eye, `${R.eye} / 11`, rx + half, ry + 2 * lh, R.eye === 0 ? WNEG : INK, wide ? 22 : 18);
+    readout(ctx, pruneFig.rareOf, `${R.rare} / ${NRARE}`, rx + half, ry + 2 * lh, R.rare === 0 ? WNEG : INK, wide ? 22 : 18);
     tag(ctx, m === "mag" ? T.magRule : T.wandaRule, rx, ry + 3 * lh + 4, m === "mag" ? AMB : VIO, 12, "left", 700);
   });
   return (
@@ -251,22 +258,22 @@ export function ReconFig() {
     tag(ctx, T.xName, A.x + A.w, A.y + A.h + 30, MUTED, 11.5, "right", 600);
     seg(ctx, bx(A, lo - pad), by(A, lo - pad), bx(A, hi + pad), by(A, hi + pad), rgba(GRN, 0.7), 1.6, [5, 4]);
     xs.forEach((x, c) => {
-      if (HEAD_LABEL[c] === 4) return;
+      if (CELL_LABEL[c] === RARE) return;
       disc(ctx, bx(A, x), by(A, lerp(ya[c], yb[c], e)), 2.6, rgba(AMB, 0.5));
     });
     xs.forEach((x, c) => {
-      if (HEAD_LABEL[c] !== 4) return;
-      disc(ctx, bx(A, x), by(A, lerp(ya[c], yb[c], e)), c === EYE_CELL ? 6 : 4, WPOS, "#ffffff", 1.2);
+      if (CELL_LABEL[c] !== RARE) return;
+      disc(ctx, bx(A, x), by(A, lerp(ya[c], yb[c], e)), c === TRACK_CELL ? 6 : 4, WPOS, "#ffffff", 1.2);
     });
     // readouts
     const rx = wide ? A.x + A.w + 50 : 14, ry = wide ? 40 : A.y + A.h + 56, rw = wide ? w - rx - 24 : w - 28;
     const gA = rowGap("wanda", row), gB = rowGap("refit", row), lh = wide ? 64 : 52;
     readout(ctx, T.gap, fmt(lerp(gA, gB, e), 2), rx, ry, refit ? GRN : WNEG, wide ? 24 : 20);
     readout(ctx, T.acc, pc1(lerp(LLM_SCORES.wanda.correct, LLM_SCORES.refit.correct, e) / 256), rx + rw / 2, ry, INK, wide ? 24 : 20);
-    readout(ctx, T.eye, `${refit ? LLM_SCORES.refit.eye : LLM_SCORES.wanda.eye} / 11`, rx, ry + lh, INK, wide ? 24 : 20);
+    readout(ctx, pruneFig.rareOf, `${refit ? LLM_SCORES.refit.rare : LLM_SCORES.wanda.rare} / ${NRARE}`, rx, ry + lh, INK, wide ? 24 : 20);
     readout(ctx, T.dense, pc1(DENSE_CHECK.acc), rx + rw / 2, ry + lh, MUTED, wide ? 24 : 20);
     const ly = ry + 2 * lh + 10;
-    disc(ctx, rx + 5, ly, 4, WPOS, "#ffffff", 1.2); tag(ctx, T.eyeDots, rx + 16, ly, INK, 12, "left", 600);
+    disc(ctx, rx + 5, ly, 4, WPOS, "#ffffff", 1.2); tag(ctx, T.rareDots, rx + 16, ly, INK, 12, "left", 600);
     disc(ctx, rx + 5, ly + 22, 3, rgba(AMB, 0.6)); tag(ctx, T.otherDots, rx + 16, ly + 22, INK, 12, "left", 600);
     seg(ctx, rx, ly + 44, rx + 12, ly + 44, rgba(GRN, 0.8), 1.6, [4, 3]); tag(ctx, T.diag, rx + 16, ly + 44, INK, 12, "left", 600);
   });
@@ -337,7 +344,7 @@ export function AreaFig() {
       ctx.strokeStyle = "rgba(15,23,42,0.08)"; ctx.lineWidth = 1; ctx.strokeRect(gx + j * S + 0.5, rowY(r) + 0.5, S - 1, S - 1);
       if (sd > 0.8) {
         const v = cellValue(k, r, j);
-        ctx.fillStyle = k === "kd" ? rgba(GREY, 0.55) : rgba(v >= 0 ? WPOS : WNEG, 0.2 + 0.5 * Math.min(1, Math.abs(v) / 7));
+        ctx.fillStyle = k === "kd" ? rgba(GREY, 0.55) : rgba(v >= 0 ? WPOS : WNEG, 0.2 + 0.5 * Math.min(1, Math.abs(v) / Math.max(W1MAX, W2MAX)));
         ctx.fillRect(cx - sd / 2, cy - sd / 2, sd, sd);
         // index tags: a 16-bit column number for CSR, 2 bits of position for 2:4
         const tagW = k === "csr50" ? sd * 0.5 : k === "w24" && r >= 3 ? sd * 0.125 : 0;
@@ -361,7 +368,7 @@ export function AreaFig() {
     SEGS[k].forEach((b, i) => { if (b > 0) { seg(ctx, lx, ry + 50, lx + 12, ry + 50, SEG_COL[i], 6); tag(ctx, segNames[i], lx + 16, ry + 50, MUTED, 11.5, "left", 600); lx += 34 + textWidth(ctx, segNames[i], 11.5, 600); } });
     const V = VARIANTS[VK.indexOf(k)], lh = wide ? 58 : 50;
     readout(ctx, T.acc, pc1(V.acc), rx, ry + 76, V.acc < 0.9 ? WNEG : INK, wide ? 22 : 18);
-    readout(ctx, T.eye, `${V.eye} / 11`, rx + rw / 2, ry + 76, INK, wide ? 22 : 18);
+    readout(ctx, pruneFig.rareOf, `${V.rare} / ${NRARE}`, rx + rw / 2, ry + 76, V.rare < NRARE - 2 ? WNEG : INK, wide ? 22 : 18);
     const info = T.rows[VK.indexOf(k)];
     [T.reduces, T.needs, T.faster].forEach((name, i) => {
       const y = ry + 76 + lh + 8 + i * (wide ? 40 : 38);

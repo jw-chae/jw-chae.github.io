@@ -1,6 +1,6 @@
 "use client";
 
-/** Token-reduction essay figures for 01 (cost), 02 (prune) and 03 (merge): the cat crop as tokens, a layer's work as an area,
+/** Token-reduction essay figures for 01 (cost), 02 (prune) and 03 (merge): the 국밥 crop as tokens, a layer's work as an area,
  *  [CLS] attention as importance, dropping and merging, proportional attention, bipartite soft matching. */
 
 import { useRef, useState } from "react";
@@ -9,13 +9,13 @@ import {
   INK, MUTED, clamp, clipTo, disc, fmt, grip, plane, rgba, ruler, seg, tag, text, textWidth, unit, useFig, vec, type Plane,
 } from "./fig-kit";
 import type { Ctx } from "./kit";
-import { catCrop, tint, useCatImage } from "./tok-draw";
+import { mealCrop, tint, useMealImage } from "./tok-draw";
 import { tokFig } from "./tok-essay-copy";
 import {
   AMBER, BLUE, GRAY, GREEN, KCOL, PB, RED, cell, cellRing, cropGrid, kindNames, patchPaper, track, useTween, veil,
 } from "./tok-figs-kit";
 import {
-  CLS, EYE, FAR, FULL, KIND, ORDER, PRESETS, Q_CLS, X, bipartite, clsRead, clsReadWith, dist, mergeTo, patches, presetCost, propRows, prune,
+  CLS, KK, FAR, FULL, KIND, ORDER, PRESETS, Q_CLS, X, bipartite, clsRead, clsReadWith, dist, mergeTo, patches, presetCost, propRows, prune,
   quadPart, representation, stripWidth, totalCost, type Token,
 } from "./tok-math";
 
@@ -27,19 +27,19 @@ function patchDots(ctx: Ctx, P: Plane, alpha: (i: number) => number, r = 5) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 01 · The cat as 17 tokens                                            */
+/* 01 · The table crop as 17 tokens                                     */
 /* ------------------------------------------------------------------ */
 
 export function TokensFig() {
   const T = tokFig.tokens;
-  const [sel, setSel] = useState(EYE);
-  const img = useCatImage();
+  const [sel, setSel] = useState(KK);
+  const img = useMealImage();
   const { ref, props } = useFig((ctx, w, h, t, F) => {
     if (w < 200 || h < 120) return;
     const wide = w >= 620;
     const S = wide ? 220 : 150, x0 = wide ? 24 : 12, y0 = wide ? 44 : 36;
     tag(ctx, T.crop, x0, y0 - 18, INK, 13, "left", 800);
-    catCrop(ctx, img.current, x0, y0, S);
+    mealCrop(ctx, img.current, x0, y0, S);
     cropGrid(ctx, x0, y0, S);
     for (let i = 0; i < 16; i++) {
       const c = cell(i, x0, y0, S);
@@ -66,7 +66,7 @@ export function TokensFig() {
     // what the chosen patch is
     const rx = wide ? 700 : x0 + S + 16, ry = wide ? 40 : y0 + 6, Z = wide ? 96 : 60;
     tag(ctx, T.chosen, rx, ry, MUTED, 12, "left", 600);
-    catCrop(ctx, img.current, rx, ry + 14, Z, false, sel);
+    mealCrop(ctx, img.current, rx, ry + 14, Z, false, sel);
     ctx.save(); ctx.strokeStyle = AMBER; ctx.lineWidth = 2; ctx.strokeRect(rx + 1, ry + 15, Z - 2, Z - 2); ctx.restore();
     const ty = ry + Z + 34;
     tag(ctx, T.kinds[KIND[sel]], rx, ty, KCOL[KIND[sel]], wide ? 16 : 14, "left", 800);
@@ -85,7 +85,7 @@ export function TokensFig() {
       } else {
         const sx = cw / ch;
         ctx.save(); ctx.beginPath(); ctx.rect(x, y, cw, ch); ctx.clip();
-        catCrop(ctx, img.current, x + cw / 2 - (ch * Math.max(1, sx)) / 2, y + ch / 2 - (ch * Math.max(1, sx)) / 2, ch * Math.max(1, sx), false, j - 1);
+        mealCrop(ctx, img.current, x + cw / 2 - (ch * Math.max(1, sx)) / 2, y + ch / 2 - (ch * Math.max(1, sx)) / 2, ch * Math.max(1, sx), false, j - 1);
         ctx.restore();
         F.add({ id: `s${j}`, x: x + cw / 2, y: cy, w: cw + gap, hh: ch + 6, tap: () => setSel(j - 1) });
       }
@@ -186,20 +186,20 @@ export function AttnFig() {
   const T = tokFig.attn;
   const q = useRef<number[]>([...Q_CLS]);
   const [moved, setMoved] = useState(false);
-  const img = useCatImage();
+  const img = useMealImage();
   const { ref, props } = useFig((ctx, w, h, t, F) => {
     if (w < 200 || h < 120) return;
     const wide = w >= 620, Q = q.current, r = clsReadWith(Q, patches()), wmax = Math.max(...r.weights);
     const S = wide ? 230 : 160, x0 = wide ? 24 : 12, y0 = wide ? 44 : 36;
     tag(ctx, T.crop, x0, y0 - 18, INK, 13, "left", 800);
-    catCrop(ctx, img.current, x0, y0, S);
+    mealCrop(ctx, img.current, x0, y0, S);
     for (let i = 0; i < 16; i++) {
       const c = cell(i, x0, y0, S), a = r.weights[i] / wmax;
       ctx.fillStyle = rgba(BLUE, 0.08 + 0.5 * a); ctx.fillRect(c.x, c.y, c.c, c.c);
       tag(ctx, pc1(r.weights[i]), c.cx, c.y + c.c - 10, a > 0.5 ? INK : MUTED, wide ? 12 : 11, "center", a > 0.5 ? 800 : 600);
     }
     cropGrid(ctx, x0, y0, S);
-    cellRing(ctx, cell(EYE, x0, y0, S).x, cell(EYE, x0, y0, S).y, S / 4, rgba(KCOL.eye, 0.9), 2);
+    cellRing(ctx, cell(KK, x0, y0, S).x, cell(KK, x0, y0, S).y, S / 4, rgba(KCOL.kkak, 0.9), 2);
 
     // the plane: dot size is the weight
     const P = wide ? plane(x0 + S + 26, 14, 380, h - 28, PB) : plane(12, y0 + S + 14, w - 24, h - (y0 + S + 14) - 10, PB);
@@ -218,14 +218,14 @@ export function AttnFig() {
       if (Math.hypot(u, v) > 0.3) { q.current = [u, v]; if (!moved) setMoved(true); }
     } });
 
-    // readouts: the three most-read patches and the eye
+    // readouts: the three most-read patches and the 깍두기
     const rank = r.weights.map((v, i) => i).sort((a, b) => r.weights[b] - r.weights[a]);
     const rx = wide ? P.X(PB[1]) + 24 : x0 + S + 14, ry = wide ? 44 : y0 + 4, lh = wide ? 24 : 21;
     tag(ctx, T.top, rx, ry, MUTED, 12, "left", 600);
     rank.slice(0, 3).forEach((i, j) => tag(ctx, `${T.kinds[KIND[i]]} ${pc1(r.weights[i])}`, rx, ry + (j + 1) * lh, KCOL[KIND[i]], wide ? 14 : 12.5, "left", 800));
-    const er = rank.indexOf(EYE) + 1;
-    tag(ctx, T.eye, rx, ry + 4.4 * lh, MUTED, 12, "left", 600);
-    tag(ctx, `${pc1(r.weights[EYE])} · ${er}${T.rank}`, rx, ry + 5.4 * lh, KCOL.eye, wide ? 15 : 13, "left", 800);
+    const er = rank.indexOf(KK) + 1;
+    tag(ctx, T.kk, rx, ry + 4.4 * lh, MUTED, 12, "left", 600);
+    tag(ctx, `${pc1(r.weights[KK])} · ${er}${T.rank}`, rx, ry + 5.4 * lh, KCOL.kkak, wide ? 15 : 13, "left", 800);
     tag(ctx, `${T.self} ${pc1(r.self)}`, rx, ry + 6.6 * lh, MUTED, 12, "left", 600);
   });
   return (
@@ -244,18 +244,18 @@ export function KeepFig() {
   const kRef = useRef(16);
   const fade = useRef<number[]>(Array(16).fill(0));
   const tween = useTween(10);
-  const img = useCatImage();
+  const img = useMealImage();
   const { ref, props } = useFig((ctx, w, h, t, F) => {
     if (w < 200 || h < 120) return;
     const wide = w >= 620, k = kRef.current, pr = prune(k), a = tween(t, F.reduce);
     for (let i = 0; i < 16; i++) fade.current[i] += ((pr.kept.includes(i) ? 0 : 1) - fade.current[i]) * a;
     const S = wide ? 200 : 140, x0 = wide ? 24 : 12, y0 = wide ? 44 : 36;
     tag(ctx, `${T.kept} ${k} / 16`, x0, y0 - 18, INK, 13, "left", 800);
-    catCrop(ctx, img.current, x0, y0, S);
+    mealCrop(ctx, img.current, x0, y0, S);
     for (let i = 0; i < 16; i++) { const c = cell(i, x0, y0, S); if (fade.current[i] > 0.02) veil(ctx, c.x, c.y, c.c, c.c, fade.current[i]); }
     cropGrid(ctx, x0, y0, S);
-    const eyeIn = pr.kept.includes(EYE);
-    { const c = cell(EYE, x0, y0, S); cellRing(ctx, c.x, c.y, c.c, eyeIn ? rgba(KCOL.eye, 0.9) : RED, 2.5); }
+    const kkIn = pr.kept.includes(KK);
+    { const c = cell(KK, x0, y0, S); cellRing(ctx, c.x, c.y, c.c, kkIn ? rgba(KCOL.kkak, 0.9) : RED, 2.5); }
 
     // the sorted weights with the cut line
     const bx = wide ? x0 + S + 28 : 12, bx1 = wide ? bx + 300 : w - 12, by = wide ? y0 : y0 + S + 26, rh = wide ? 20 : 16;
@@ -265,7 +265,7 @@ export function KeepFig() {
       const y = by + rI * rh, on = rI < k;
       tag(ctx, T.kinds[KIND[j]], bx, y + rh / 2, on ? KCOL[KIND[j]] : MUTED, 11.5, "left", on ? 700 : 500);
       ctx.fillStyle = "rgba(15,23,42,0.05)"; ctx.fillRect(barX, y + 3, barW, rh - 6);
-      ctx.fillStyle = on ? (j === EYE ? KCOL.eye : BLUE) : "rgba(15,23,42,0.2)";
+      ctx.fillStyle = on ? (j === KK ? KCOL.kkak : BLUE) : "rgba(15,23,42,0.2)";
       ctx.fillRect(barX, y + 3, Math.max(2, (FULL.weights[j] / wmax) * barW), rh - 6);
       tag(ctx, pc1(FULL.weights[j]), bx1, y + rh / 2, on ? INK : MUTED, 11.5, "right", on ? 700 : 500);
     });
@@ -283,14 +283,15 @@ export function KeepFig() {
     vec(ctx, P, [0, 0], pr.read.read, BLUE, 3.2);
     ctx.restore();
     const g = dist(pr.read.read, FULL.read);
-    tag(ctx, T.full, P.X(FULL.read[0]) - 10, P.Y(FULL.read[1]) - 12, MUTED, 11.5, "right", 600);
-    tag(ctx, T.now, P.X(pr.read.read[0]) + 10, P.Y(pr.read.read[1]) + 14, BLUE, 12, "left", 700);
+    // both reads point left along the brightness axis: name them above the middle of each arrow, clear of the dots
+    tag(ctx, T.full, P.X(FULL.read[0] / 2), P.Y(FULL.read[1]) - 30, MUTED, 11.5, "center", 600);
+    tag(ctx, T.now, P.X(pr.read.read[0] / 2), P.Y(pr.read.read[1]) - 14, BLUE, 12, "center", 700);
 
     // readouts
     const ry = h - (wide ? 52 : 46);
     tag(ctx, `${T.dropped} ${pc1(pr.droppedShare)}`, wide ? P.X(PB[0]) : 12, ry, INK, 13, "left", 800);
     tag(ctx, `${T.gap} ${fmt(g)}`, wide ? P.X(PB[0]) : 12, ry + 22, MUTED, 12, "left", 600);
-    tag(ctx, `${T.eye}: ${eyeIn ? T.in : T.out}`, w - (wide ? 14 : 12), ry, eyeIn ? GREEN : RED, 13, "right", 800);
+    tag(ctx, `${T.kk}: ${kkIn ? T.in : T.out}`, w - (wide ? 14 : 12), ry, kkIn ? GREEN : RED, 13, "right", 800);
   });
   return <Figure canvasRef={ref} props={props} h={420} hm={770} />;
 }
@@ -308,7 +309,7 @@ export function MergeFig() {
   const pos = useRef<number[][]>(X.map((v) => [...v]));
   const gone = useRef<number[]>(Array(16).fill(0));
   const tween = useTween(8);
-  const img = useCatImage();
+  const img = useMealImage();
   const { ref, props } = useFig((ctx, w, h, t, F) => {
     if (w < 200 || h < 120) return;
     const wide = w >= 620, k = kRef.current, a = tween(t, F.reduce);
@@ -321,7 +322,7 @@ export function MergeFig() {
     }
     const S = wide ? 210 : 150, x0 = wide ? 24 : 12, y0 = wide ? 44 : 36;
     tag(ctx, `${T.tokens} ${tokens.length}`, x0, y0 - 18, INK, 13, "left", 800);
-    catCrop(ctx, img.current, x0, y0, S);
+    mealCrop(ctx, img.current, x0, y0, S);
     for (let i = 0; i < 16; i++) {
       const c = cell(i, x0, y0, S), rep = representation(tokens, i);
       if (gone.current[i] > 0.02) veil(ctx, c.x, c.y, c.c, c.c, gone.current[i]);
@@ -370,11 +371,11 @@ export function MergeFig() {
     ctx.stroke(); ctx.restore();
     tag(ctx, `${N * N} / ${N0 * N0}${T.cells}`, tx, ty + side + 16, BLUE, wide ? 14 : 12.5, "left", 800);
     tag(ctx, `${T.perToken} ${N} / ${N0}`, tx, ty + side + (wide ? 40 : 36), MUTED, 12, "left", 600);
-    const rep = representation(tokens, EYE);
+    const rep = representation(tokens, KK);
     const state = !rep.token ? T.gone : rep.err !== null && rep.err > FAR ? `${T.buried} ${fmt(rep.err)}` : T.alone;
     const ey = wide ? ty + side + 78 : y0 + S + 14 + (w - 24) * 0.83 + 22;
-    tag(ctx, T.eye, wide ? tx : x0, ey, MUTED, 12, "left", 600);
-    tag(ctx, state, wide ? tx : x0 + textWidth(ctx, T.eye, 12) + 10, wide ? ey + 22 : ey, !rep.token || (rep.err ?? 0) > FAR ? RED : GREEN, wide ? 14 : 13, "left", 800);
+    tag(ctx, T.kk, wide ? tx : x0, ey, MUTED, 12, "left", 600);
+    tag(ctx, state, wide ? tx : x0 + textWidth(ctx, T.kk, 12) + 10, wide ? ey + 22 : ey, !rep.token || (rep.err ?? 0) > FAR ? RED : GREEN, wide ? 14 : 13, "left", 800);
     if (wide) tag(ctx, `${T.read} ${fmt(dist(clsRead(tokens).read, FULL.read))}`, tx, ey + 50, MUTED, 12, "left", 600);
 
     track(ctx, F, t, {
@@ -397,7 +398,8 @@ export function MergeFig() {
 /* 03 · log s: a merged token keeps the share its patches had            */
 /* ------------------------------------------------------------------ */
 
-const PROP = propRows(4);
+/** Six tokens: the last count at which 깍두기 still stands alone, so switching log s off shows a single patch swelling. */
+const PROP = propRows(6);
 
 export function PropFig() {
   const T = tokFig.prop;
@@ -405,19 +407,19 @@ export function PropFig() {
   const shown = useRef<number[]>(PROP.rows.map((r) => r.on));
   const readNow = useRef<number[]>([...PROP.readOn]);
   const tween = useTween(7);
-  const img = useCatImage();
+  const img = useMealImage();
   const { ref, props } = useFig((ctx, w, h, t, F) => {
     if (w < 200 || h < 120) return;
     const wide = w >= 620, a = tween(t, F.reduce);
     PROP.rows.forEach((r, i) => { shown.current[i] += ((on ? r.on : r.off) - shown.current[i]) * a; });
     const target = on ? PROP.readOn : PROP.readOff;
     readNow.current = [readNow.current[0] + (target[0] - readNow.current[0]) * a, readNow.current[1] + (target[1] - readNow.current[1]) * a];
-    const x0 = wide ? 24 : 12, rw = wide ? 560 : w - 24, rh = wide ? 66 : 62, y0 = wide ? 44 : 40, Z = wide ? 54 : 46;
+    const x0 = wide ? 24 : 12, rw = wide ? 560 : w - 24, rh = wide ? 52 : 50, y0 = wide ? 44 : 40, Z = wide ? 46 : 44;
     tag(ctx, T.head, x0, y0 - 22, INK, 13, "left", 800);
-    const bx = x0 + Z + 14, bw = rw - Z - 14 - 58, max = 0.5;
+    const bx = x0 + Z + 14, bw = rw - Z - 14 - 58, max = 0.7;
     PROP.rows.forEach((r, i) => {
       const y = y0 + i * rh, tk = r.token, kind = KIND[tk.members[0]];
-      catCrop(ctx, img.current, x0, y, Z);
+      mealCrop(ctx, img.current, x0, y, Z);
       for (let p = 0; p < 16; p++) { if (!tk.members.includes(p)) { const c = cell(p, x0, y, Z); ctx.fillStyle = "rgba(250,250,252,0.82)"; ctx.fillRect(c.x, c.y, c.c, c.c); } }
       ctx.save(); ctx.strokeStyle = "rgba(15,23,42,0.25)"; ctx.strokeRect(x0 + 0.5, y + 0.5, Z - 1, Z - 1); ctx.restore();
       tag(ctx, `${T.kinds[kind]} · s = ${tk.s}`, bx, y + 8, KCOL[kind], 12.5, "left", 800);
@@ -427,7 +429,7 @@ export function PropFig() {
       ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.strokeRect(bx + 0.5, yb - 2.5, (r.before / max) * bw, 23); ctx.restore();
       tag(ctx, pc1(shown.current[i]), bx + bw + 52, yb + 9, INK, 13, "right", 800);
     });
-    const ly = y0 + 4 * rh + 2;
+    const ly = y0 + PROP.rows.length * rh + 2;
     ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.strokeRect(x0 + 0.5, ly - 6, 22, 12); ctx.restore();
     tag(ctx, T.before, x0 + 30, ly, MUTED, 12, "left", 600);
     tag(ctx, T.after, x0 + 30 + textWidth(ctx, T.before, 12) + 24, ly, MUTED, 12, "left", 600);
@@ -446,7 +448,7 @@ export function PropFig() {
     tag(ctx, on ? T.onNote : T.offNote, wide ? P.X(PB[0]) : x0, h - (wide ? 12 : 8), MUTED, 12, "left", 600);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={360} hm={620}>
+    <Figure canvasRef={ref} props={props} h={400} hm={680}>
       <div className="ad-ctl ad-seg" role="group" aria-label="log s">
         <span>log s</span>
         <button type="button" className={on ? "on" : ""} onClick={() => setOn(true)}>{T.on}</button>
@@ -465,13 +467,13 @@ const EDGES = bipartite(8).edges.slice().sort((p, q) => q.sim - p.sim);
 export function MatchFig() {
   const T = tokFig.match;
   const rRef = useRef(0);
-  const img = useCatImage();
+  const img = useMealImage();
   const { ref, props } = useFig((ctx, w, h, t, F) => {
     if (w < 200 || h < 120) return;
     const wide = w >= 620, r = rRef.current, kept = new Set(EDGES.slice(0, r).map((e) => e.a));
     const S = wide ? 300 : Math.min(300, w - 24), x0 = wide ? 24 : (w - S) / 2, y0 = wide ? 44 : 40;
     tag(ctx, `${T.tokens} ${16 - r}`, x0, y0 - 18, INK, 13, "left", 800);
-    catCrop(ctx, img.current, x0, y0, S);
+    mealCrop(ctx, img.current, x0, y0, S);
     // B patches that absorb something share a tint with the A patches they absorb
     const absorbers = [...new Set(EDGES.slice(0, r).map((e) => e.b))].sort((p, q) => p - q);
     for (let i = 0; i < 16; i++) {
@@ -486,7 +488,7 @@ export function MatchFig() {
       text(ctx, isA ? "A" : "B", c.x + 11, c.y + 11.5, "#ffffff", 11, "center", 800);
       if (kept.has(i)) cellRing(ctx, c.x, c.y, c.c, tint(absorbers.indexOf(EDGES.find((q) => q.a === i)!.b), 0.95), 2.5);
     }
-    cellRing(ctx, cell(EYE, x0, y0, S).x, cell(EYE, x0, y0, S).y, S / 4, rgba(KCOL.eye, 0.9), 2);
+    cellRing(ctx, cell(KK, x0, y0, S).x, cell(KK, x0, y0, S).y, S / 4, rgba(KCOL.kkak, 0.9), 2);
     // edges: each A to its most similar B
     EDGES.forEach((e, rank) => {
       const A = cell(e.a, x0, y0, S), B = cell(e.b, x0, y0, S), on = rank < r;
@@ -510,8 +512,8 @@ export function MatchFig() {
       tag(ctx, e.sim.toFixed(3), lx1, y, on ? INK : MUTED, wide ? 13 : 12, "right", on ? 700 : 500);
     });
     if (r > 0 && r < 8) seg(ctx, lx, ly + 6 + (r - 0.5) * lh, lx1, ly + 6 + (r - 0.5) * lh, AMBER, 1.6, [5, 3]);
-    const out = bipartite(r).out, eye = representation(out, EYE);
-    tag(ctx, `${T.eye}: ${eye.err !== null && eye.err > FAR ? T.buried : T.alone}`, lx, ly + 6 + 8 * lh + 6, GREEN, 13, "left", 800);
+    const out = bipartite(r).out, kk = representation(out, KK);
+    tag(ctx, `${T.kk}: ${kk.err !== null && kk.err > FAR ? T.buried : T.alone}`, lx, ly + 6 + 8 * lh + 6, GREEN, 13, "left", 800);
 
     track(ctx, F, t, {
       id: "r", x: (wide ? lx : 12) + 6, y: h - 36, w: (wide ? lx1 - lx : w - 24) - 12, v: r, min: 0, max: 8, step: 1, color: AMBER,

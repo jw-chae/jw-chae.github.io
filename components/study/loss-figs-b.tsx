@@ -10,10 +10,9 @@ import {
 import { Figure } from "./fig-frame";
 import type { Ctx } from "./kit";
 import { lossFig } from "./loss-essay-copy";
-import { CROP_CUP, CROP_HEAD, CROP_LEGS, cropPic } from "./loss-draw";
-import { axes, boxOn, bx, by, drawAxes, picAt, pictureOn, plotCurve, sgn, type Pic } from "./loss-figkit";
+import { axes, boxOn, bx, by, cropPhoto, drawAxes, picAt, pictureOn, plotCurve, sgn, type Pic } from "./loss-figkit";
 import {
-  GT_CAT, GT_CUP, HEAT_N, IMG, LAMBDA_IOU, LAMBDA_L1, LOSS_ROWS, MARGIN, NAME_LOSS, anchorHeat, boxStats, boxTerms, focal,
+  GT_BOWL, GT_PLATE, HEAT_N, IMG, OBJECTS, LAMBDA_IOU, LAMBDA_L1, LOSS_ROWS, MARGIN, NAME_LOSS, anchorHeat, boxStats, boxTerms, focal,
   gapStar, hull, shares, shifted, smoothRun, smoothTarget, tripletOf, tripletPoints, type Box, type Moment, type TripletState, type V2,
 } from "./loss-math";
 
@@ -106,7 +105,7 @@ export function FocalCurveFig() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 05 · Where the summed loss sits on the picture, 120,087 anchors      */
+/* 05 · Where the summed loss sits on the photo, 120,087 anchors        */
 /* ------------------------------------------------------------------ */
 
 const MOMENTS: Moment[] = ["init", "mid"];
@@ -139,8 +138,7 @@ export function HeatFig() {
       }
     }
     ctx.restore();
-    boxOn(ctx, L, GT_CAT, rgba(GT, 0.8), 1.4, [4, 3]);
-    boxOn(ctx, L, GT_CUP, rgba(GT, 0.8), 1.4, [4, 3]);
+    OBJECTS.forEach((o) => boxOn(ctx, L, o, rgba(GT, 0.8), 1.4, [4, 3]));
     // the three groups: count and share of the sum
     const x0 = wide ? L.px + s + 30 : 14, pw = wide ? w - x0 - 22 : w - 28, y0 = wide ? 40 : L.py + s + 30;
     text(ctx, T.head, x0, y0, INK, 13, "left", 800);
@@ -260,7 +258,9 @@ export function GapFig() {
 const TB: Bounds = [-0.95, 1.05, -0.5, 1.0];
 const STATES: TripletState[] = ["base", "shift", "double", "far", "point"];
 const PCOL = [INK, GT, BAD];
-const CROPS: Box[] = [CROP_HEAD, CROP_LEGS, CROP_CUP];
+/** Crops of the photo: the 뚝배기 by day, the same 뚝배기 at night, the 깍두기 접시. Drawing constants, not quoted numbers. */
+const CROP_BOWL: Box = [6, 57, 152, 198], CROP_PLATE: Box = [132, 25, 221, 116];
+const CROPS: Box[] = [CROP_BOWL, CROP_BOWL, CROP_PLATE];
 
 export function TripletFig() {
   const T = lossFig.triplet;
@@ -297,10 +297,12 @@ export function TripletFig() {
     pts.current.forEach((v, i) => {
       const x = P.X(v[0]), y = P.Y(v[1]), left = i === 0;
       const ox = i === 0 ? x - th - 14 : x + 14, oy = i === 1 ? y + 8 : y - th - 10;
-      cropPic(ctx, CROPS[i], ox, oy, th, th, PCOL[i], LOADING);
+      cropPhoto(ctx, CROPS[i], ox, oy, th, th, PCOL[i], i === 1);
       disc(ctx, x, y, 7, PCOL[i], "#ffffff", 2);
       grip(ctx, x, y, PCOL[i], t, f.fresh && !f.reduce && i === 2);
-      tag(ctx, T.names[i], left ? x - 12 : x + 12, i === 1 ? y + th + 22 : y + 16, PCOL[i], 12, left ? "right" : "left", 800);
+      const nm = wide ? T.names[i] : T.namesShort[i], nw = textWidth(ctx, nm, 12, 800);
+      if (left) tag(ctx, nm, Math.max(4, x + 8 - nw), y + 20, PCOL[i], 12, "left", 800);
+      else tag(ctx, nm, Math.min(x + 12, w - 6 - nw), i === 1 ? y + th + 22 : y + 16, PCOL[i], 12, "left", 800);
       f.add({ id: `t${i}`, x, y, r: 18, move: (px, py) => {
         goal.current = null;
         if (st !== -1) setSt(-1);
@@ -342,8 +344,8 @@ export function TripletFig() {
 /* 08 · Drag a box against the answer: L1, 1 − IoU, 1 − GIoU             */
 /* ------------------------------------------------------------------ */
 
-const OBJ = [GT_CAT, GT_CUP];
-const SIDE = [1, -1];                       // the cat is pushed right, the cup left (it sits near the right edge)
+const OBJ = [GT_BOWL, GT_PLATE];
+const SIDE = [1, -1];                       // the 뚝배기 is pushed right, the 접시 left (it sits toward the right edge)
 const FX_PRESETS = [0.1, 1.2, 2];
 const shiftBy = (g: Box, fx: number, dy: number): Box => { const dx = fx * (g[2] - g[0]); return [g[0] + dx, g[1] + dy, g[2] + dx, g[3] + dy]; };
 
@@ -434,8 +436,8 @@ export function MixFig() {
   const T = lossFig.mix;
   const [ui, setUi] = useState(0);
   const [si, setSi] = useState(0);
-  const k = si === 0 ? 1 : 2, Sb = boxStats("cat", 0.1, k);
-  const terms = [NAME_LOSS.cat, LAMBDA_L1 * (ui === 0 ? Sb.l1n : Sb.l1px), LAMBDA_IOU * (1 - Sb.giou)];
+  const k = si === 0 ? 1 : 2, Sb = boxStats("bowl", 0.1, k);
+  const terms = [NAME_LOSS.bowl, LAMBDA_L1 * (ui === 0 ? Sb.l1n : Sb.l1px), LAMBDA_IOU * (1 - Sb.giou)];
   const total = terms[0] + terms[1] + terms[2];
   const shown = useRef<number[]>(terms.map((v) => v / total));
   const sz = useRef(k);
@@ -443,12 +445,12 @@ export function MixFig() {
     const wide = w >= 620, sh = shown.current, goal = terms.map((v) => v / total);
     goal.forEach((v, i) => { sh[i] = f.reduce ? v : lerp(sh[i], v, 0.16); });
     sz.current = f.reduce ? k : lerp(sz.current, k, 0.16);
-    // the scene at its size: the same cat, the same 10% push
+    // the scene at its size: the same 뚝배기, the same 10% push
     const s0 = wide ? 120 : 96, s = s0 * sz.current, L = picAt(16, wide ? (h - s) / 2 : 14, s);
     pictureOn(ctx, L, LOADING, 0.08);
     ctx.save(); ctx.beginPath(); ctx.rect(L.px, L.py, s, s); ctx.clip();
-    boxOn(ctx, L, GT_CAT, GT, 2);
-    boxOn(ctx, L, shifted(GT_CAT, 0.1), OUT, 2.4);
+    boxOn(ctx, L, GT_BOWL, GT, 2);
+    boxOn(ctx, L, shifted(GT_BOWL, 0.1), OUT, 2.4);
     ctx.restore();
     text(ctx, `${T.side} ${IMG * k}${T.px}`, L.px, L.py + s + 16, MUTED, 12, "left", 700);
     // the sum as one bar, split by term

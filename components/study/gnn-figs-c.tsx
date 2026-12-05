@@ -43,7 +43,7 @@ export function SampleFig() {
 
     // the computation tree
     const x0 = wide ? w * 0.42 : 8, x1 = w - 10, y1 = wide ? 44 : GB.y + GB.h + 34, y2 = y1 + (wide ? 70 : 56), y3 = y2 + (wide ? 76 : 60);
-    tag(ctx, T.tree(sel + 1), x0, y1 - 22, INK, 12.5, "left", 800);
+    tag(ctx, T.tree(F.m(sel)), x0, y1 - 22, INK, 12.5, "left", 800);
     const cx = (x0 + x1) / 2, slot = (x1 - x0) / tr.l1.length;
     tr.l1.forEach((j, a) => {
       const xa = x0 + slot * (a + 0.5);

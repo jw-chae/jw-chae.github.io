@@ -1,10 +1,11 @@
-/** Drawing helpers for the attention-cost scenes: number and byte formats, the cat image, a 2-D vector plane. */
+/** Drawing helpers for the attention-cost scenes: number and byte formats, the 국밥 photo, a 2-D vector plane. */
 
 import { useEffect, useRef } from "react";
 import { label, palette } from "@/components/anomaly/lib";
-import { CAT_SRC } from "./cat-grids";
 import type { Ctx } from "./kit";
-import { CROP, GB, KB, MB, type Kind } from "./attn-math";
+import { CROP, GB, KB, MB, PHOTO_SIDE, type Kind } from "./attn-math";
+
+const PHOTO_SRC = "/study/gukbap-table.webp";
 
 export const PAD = 18;
 export const isPortrait = (w: number, h: number) => h > w * 1.15;
@@ -27,36 +28,36 @@ export function bytes(v: number): string {
 /** Seconds as milliseconds with two decimals. */
 export const ms = (s: number) => `${(s * 1e3).toFixed(2)}ms`;
 
-/** Dot colours for the kinds of patch, from the cat's own colours (darkened to show on white). */
-export const KIND_DOT: Record<Kind, string> = { bg: "#c4ab9b", brown: "#6e4632", cream: "#d29a62", eye: "#3b8bd0" };
+/** Dot colours for the kinds of patch, from the photo's own colours (darkened to show on white). */
+export const KIND_DOT: Record<Kind, string> = { table: "#b5a796", bowl: "#3d3632", soup: "#c9a36b", plate: "#e08a68", kkak: "#d23f17" };
 /** Group tints for pooled keys: not green or red, which mean "same" and "differs". */
 export const TINTS = ["194,115,0", "124,58,237", "14,127,199", "120,130,40", "190,60,160", "90,100,120", "160,90,40", "40,140,150"];
 export const tint = (i: number, a = 0.32) => `rgba(${TINTS[i % TINTS.length]},${a})`;
 
-/** Loads cat-square.png once per scene. The ref stays null until the image has arrived; the canvases repaint every frame. */
-export function useCatImage() {
+/** Loads the 국밥 photo once per scene. The ref stays null until the image has arrived; the canvases repaint every frame. */
+export function usePhoto() {
   const ref = useRef<HTMLImageElement | null>(null);
   useEffect(() => {
     const img = new window.Image();
     img.onload = () => { ref.current = img; };
-    img.src = CAT_SRC.square;
+    img.src = PHOTO_SRC;
   }, []);
   return ref;
 }
 
-/** The whole cat square (512 px source) drawn into an S × S box, with a pale fill until the image loads. */
-export function drawCat(ctx: Ctx, img: HTMLImageElement | null, x: number, y: number, S: number, alpha = 1) {
+/** The whole photo (256 px source) drawn into an S × S box, with a pale fill until the image loads. */
+export function drawPhoto(ctx: Ctx, img: HTMLImageElement | null, x: number, y: number, S: number, alpha = 1) {
   ctx.save();
-  ctx.fillStyle = "#fdece2"; ctx.fillRect(x, y, S, S);
-  if (img) { ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.drawImage(img, 0, 0, 512, 512, x, y, S, S); }
+  ctx.fillStyle = "#efe9e1"; ctx.fillRect(x, y, S, S);
+  if (img) { ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.drawImage(img, 0, 0, PHOTO_SIDE, PHOTO_SIDE, x, y, S, S); }
   ctx.restore();
 }
 
-/** One 40 px cell of the tokens chapter's 4 × 4 crop, enlarged into an S × S box. */
+/** One 16 px patch of the 4 × 4 crop, enlarged into an S × S box. */
 export function drawCell(ctx: Ctx, img: HTMLImageElement | null, cell: number, x: number, y: number, S: number) {
   const c = CROP.size / 4, sx = CROP.x + (cell % 4) * c, sy = CROP.y + Math.floor(cell / 4) * c;
   ctx.save();
-  ctx.fillStyle = "#fdece2"; ctx.fillRect(x, y, S, S);
+  ctx.fillStyle = "#efe9e1"; ctx.fillRect(x, y, S, S);
   if (img) ctx.drawImage(img, sx, sy, c, c, x, y, S, S);
   ctx.strokeStyle = palette.frame; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, S - 1, S - 1);
   ctx.restore();
@@ -65,7 +66,7 @@ export function drawCell(ctx: Ctx, img: HTMLImageElement | null, cell: number, x
 /** The whole 4 × 4 crop into an S × S box. */
 export function drawCrop(ctx: Ctx, img: HTMLImageElement | null, x: number, y: number, S: number) {
   ctx.save();
-  ctx.fillStyle = "#fdece2"; ctx.fillRect(x, y, S, S);
+  ctx.fillStyle = "#efe9e1"; ctx.fillRect(x, y, S, S);
   if (img) ctx.drawImage(img, CROP.x, CROP.y, CROP.size, CROP.size, x, y, S, S);
   ctx.restore();
 }

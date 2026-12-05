@@ -1,14 +1,28 @@
 import { ChapterPage } from "./chapter-page";
 import lesson from "./gukbap/optim.json";
-import { ChordFig, ModesFig } from "./opt-figs-b";
-import { BallFig, EscapeFig, SaddleFig } from "./opt-figs-c";
+import { BoundFig, CompassFig, FitFig, RunFig, SurfaceFig, TaylorFig } from "./opt-figs-a";
+import { BatchFig, ChordFig, FloorFig, ModesFig, PLFig, UnitsFig } from "./opt-figs-b";
+import { AdamFig, BallFig, DialFig, EscapeFig, GapFig, SaddleFig } from "./opt-figs-c";
 
 const scenes = {
+  "land:fit": <FitFig />,
+  "land:surface": <SurfaceFig />,
+  "grad:compass": <CompassFig />,
+  "grad:taylor": <TaylorFig />,
+  "step:bound": <BoundFig />,
+  "step:run": <RunFig />,
   "convex:chord": <ChordFig />,
+  "convex:pl": <PLFig />,
+  "cond:units": <UnitsFig />,
   "cond:modes": <ModesFig />,
+  "sgd:batch": <BatchFig />,
+  "sgd:floor": <FloorFig />,
   "mom:ball": <BallFig />,
+  "mom:adam": <AdamFig />,
   "saddle:surface": <SaddleFig />,
   "saddle:escape": <EscapeFig />,
+  "read:dial": <DialFig />,
+  "read:gap": <GapFig />,
 };
 
 export function OptPage() {

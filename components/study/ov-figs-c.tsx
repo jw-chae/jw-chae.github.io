@@ -8,10 +8,10 @@ import { INK, MUTED, chip, clamp, disc, fmt, grip, plane, rgba, seg, tag, text, 
 import type { Ctx } from "./kit";
 import { ovFig } from "./ov-essay-copy";
 import {
-  EMB, IDX, NC, PROMPT_BOX0, TEXT, YOLOE, anyScore, bestName, gateOf, heatFor, idAt, keptCells, maxDot, score, topQueries, unit, visualPrompt,
+  EMB, IDX, IMG, LOOSE_BOX, NC, PROMPT_BOX0, TEXT, YOLOE, anyScore, bestName, gateOf, heatFor, idAt, keptCells, maxDot, score, topQueries, unit, visualPrompt,
   type Box, type Name,
 } from "./ov-essay-math";
-import { AMBER, GREEN, NCOL, arrowPx, cellCol, cellVal, cellXY, heatPic, letters, outline, type Pic } from "./ov-figkit";
+import { AMBER, GREEN, NCOL, arrowPx, cellCol, cellVal, cellXY, heatPic, letters, outline, photoK, type Pic } from "./ov-figkit";
 
 const NM = ovFig.names;
 
@@ -32,11 +32,11 @@ export function VisualFig() {
     const wide = w >= 620, b = box.current, vp = visualPrompt(b, pooled);
     const s = wide ? Math.min(h - 58, w * 0.42) : Math.min(w - 32, 300);
     const L: Pic = wide ? { px: 16, py: 38, s } : { px: (w - s) / 2, py: 34, s };
-    heatPic(ctx, L, vp.p ? heatFor(vp.p) : null, { color: AMBER });
+    heatPic(ctx, L, vp.p ? heatFor(vp.p) : null, { color: AMBER, loading: ovFig.loading });
     letters(ctx, L, ["A", "E"]);
     tag(ctx, T.paint, L.px, L.py - 16, INK, 13, "left", 800);
     // the prompt box and its handles
-    const k = L.s / 160, X1 = L.px + b[0] * k, Y1 = L.py + b[1] * k, X2 = L.px + b[2] * k, Y2 = L.py + b[3] * k;
+    const k = photoK(L), X1 = L.px + b[0] * k, Y1 = L.py + b[1] * k, X2 = L.px + b[2] * k, Y2 = L.py + b[3] * k;
     vp.cells.forEach((i, j) => {
       const [x, y, c] = cellXY(L, i);
       disc(ctx, x + c / 2, y + c / 2, 3, AMBER);
@@ -47,11 +47,11 @@ export function VisualFig() {
     if (f.fresh) tag(ctx, T.hint, X2 + 16, Y2 + 2, AMBER, 12, X2 + 120 > L.px + L.s ? "right" : "left", 700);
     const clampBox = (bb: Box): Box => {
       const bw = bb[2] - bb[0], bh = bb[3] - bb[1];
-      const x1 = clamp(bb[0], 0, 160 - bw), y1 = clamp(bb[1], 0, 160 - bh);
+      const x1 = clamp(bb[0], 0, IMG - bw), y1 = clamp(bb[1], 0, IMG - bh);
       return [x1, y1, x1 + bw, y1 + bh];
     };
     f.add({ id: "corner", x: X2, y: Y2, r: 24, move: (px, py) => {
-      const nx = clamp((px - L.px) / k, b[0] + 24, 160), ny = clamp((py - L.py) / k, b[1] + 24, 160);
+      const nx = clamp((px - L.px) / k, b[0] + 38, IMG), ny = clamp((py - L.py) / k, b[1] + 38, IMG);
       box.current = [b[0], b[1], nx, ny];
       if (!moved) setMoved(true);
     } });
@@ -68,7 +68,7 @@ export function VisualFig() {
     // the plane: semantic directions of the cells in the box, and the prompt embedding they make
     const P = wide ? plane(L.px + s + 30, 16, Math.min(300, w - L.px - s - 260), h - 32, VB) : plane(16, L.py + s + 14, 200, 200, VB);
     ctx.save(); ctx.strokeStyle = "rgba(15,23,42,0.12)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(P.X(0), P.Y(0), P.k, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-    (["cat", "cup"] as Name[]).forEach((n) => {
+    (["gukbap", "kkak"] as Name[]).forEach((n) => {
       const d = TEXT[n];
       arrowPx(ctx, P.X(0), P.Y(0), P.X(d[0]), P.Y(d[1]), rgba(NCOL[n], 0.35), 1.6, [4, 4]);
       tag(ctx, `${T.textOf} ${NM[n]}`, P.X(d[0] * 1.12), P.Y(d[1] * 1.12), rgba(NCOL[n], 0.7), 11.5, d[0] > 0.3 ? "left" : "center", 700);
@@ -89,7 +89,7 @@ export function VisualFig() {
       tag(ctx, T.scoreA, rx, ry + 60, MUTED, 12.5, "left", 600);
       tag(ctx, fmt(score(EMB[IDX.A], vp.p)), rx, ry + 88, AMBER, wide ? 24 : 20, "left", 800);
       tag(ctx, T.scoreE, rx, ry + 122, MUTED, 12.5, "left", 600);
-      tag(ctx, fmt(score(EMB[IDX.E], vp.p)), rx, ry + 150, NCOL.cup, wide ? 24 : 20, "left", 800);
+      tag(ctx, fmt(score(EMB[IDX.E], vp.p)), rx, ry + 150, NCOL.kkak, wide ? 24 : 20, "left", 800);
     }
   });
   return (
@@ -100,7 +100,7 @@ export function VisualFig() {
         <button type="button" className={pooled ? "on" : ""} onClick={() => setPooled(true)}>{T.pool}</button>
       </div>
       <div className="ad-ctl ad-seg">
-        <button type="button" onClick={() => { box.current = [0, 0, 120, 120]; setMoved(true); }}>{T.loose}</button>
+        <button type="button" onClick={() => { box.current = [...LOOSE_BOX]; setMoved(true); }}>{T.loose}</button>
         {moved ? <button type="button" onClick={() => { box.current = [...PROMPT_BOX0]; setMoved(false); }}>{T.reset}</button> : null}
       </div>
     </Figure>
@@ -112,8 +112,9 @@ export function VisualFig() {
 /* ------------------------------------------------------------------ */
 
 const LOG_LO = -4, LOG_HI = 0;
-/** x slot of each cell on the log axis: the followed cells D, C, B, A, E spread out, the rest in between. */
-const SLOT = [0, 2, 3, 5, 1, 7, 6, 8, 4, 10, 9, 13, 11, 12, 14, 15];
+/** x slot of each cell on the log axis: the followed cells C, D, B, A, E spread out, the rest in between. */
+const X_ORDER = [0, 12, 1, 13, 4, 14, 8, 15, 9, 11, 5, 10, 3, 6, 7, 2];
+const SLOT = Array.from({ length: NC }, (_, i) => X_ORDER.indexOf(i));
 
 export function FreeFig() {
   const T = ovFig.free;
@@ -123,13 +124,13 @@ export function FreeFig() {
     const wide = w >= 620, delta = Math.pow(10, lg), keep = new Set(keptCells(delta));
     const s = wide ? Math.min(h - 58, w * 0.38) : Math.min(w - 32, 280);
     const L: Pic = wide ? { px: 16, py: 38, s } : { px: (w - s) / 2, py: 34, s };
-    heatPic(ctx, L, null, { fade: 0.85 });
+    heatPic(ctx, L, null, { fade: 0.85, loading: ovFig.loading });
     for (let i = 0; i < NC; i++) {
       const [x, y, c] = cellXY(L, i);
       if (keep.has(i)) {
         outline(ctx, L, i, GREEN, 2.4);
         const n = bestName(i), ok = score(EMB[i], TEXT[n]) >= 0.1;
-        tag(ctx, ok ? NM[n] : "–", x + c / 2, y + c * 0.68, ok ? NCOL[n] : MUTED, c < 50 ? 11 : 12, "center", 800);
+        tag(ctx, ok ? NM[n] : "?", x + c / 2, y + c * 0.68, ok ? NCOL[n] : MUTED, c < 50 ? 11 : 12, "center", 800);
       } else {
         ctx.fillStyle = "rgba(255,255,255,0.62)"; ctx.fillRect(x + 1, y + 1, c - 2, c - 2);
       }
@@ -190,7 +191,7 @@ export function FreeFig() {
 /*      query selection, both on the same cells                          */
 /* ------------------------------------------------------------------ */
 
-const LISTS: Name[][] = [["cat", "cup"], ["cup"]];
+const LISTS: Name[][] = [["gukbap", "kkak"], ["kkak"]];
 
 function rankTag(ctx: Ctx, x: number, y: number, s: string) {
   ctx.save(); ctx.fillStyle = AMBER; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill(); ctx.restore();
@@ -258,7 +259,7 @@ export function WhereFig() {
     const wide = w >= 620, cols = T.models.length, gap = wide ? 26 : 8, cw = (w - 2 * (wide ? 24 : 10) - (cols - 1) * gap) / cols;
     const bh = wide ? 32 : 30, step = wide ? 44 : 40, y0 = 66;
     tag(ctx, `${T.listNow}: ${T.lists[li]}`, w / 2, 16, INK, 13, "center", 800);
-    if (!wide) tag(ctx, T.legend, w / 2, 34, NCOL.cat, 11, "center", 700);
+    if (!wide) tag(ctx, T.legend, w / 2, 34, NCOL.gukbap, 11, "center", 700);
     tag(ctx, T.redoHead, w / 2, y0 + 6 * step + 4, MUTED, 12, "center", 700);
     T.models.forEach((mdl, c) => {
       const x = (wide ? 24 : 10) + c * (cw + gap), cx = x + cw / 2;
@@ -268,9 +269,9 @@ export function WhereFig() {
         const y = y0 + i * step + bh / 2, isEntry = mdl.entry.includes(i), redo = i >= first && i < mdl.blocks.length;
         if (i > 0) arrowPx(ctx, cx, y - step + bh / 2 + 1, cx, y - bh / 2 - 2, "rgba(15,23,42,0.35)", 1.4);
         const d = age - 0.12 * (i - first), glow = !redo ? 0 : f.reduce ? 0.35 : d < 0 ? 0.35 : 0.35 + 0.65 * Math.max(0, 1 - d / 1.4);
-        chip(ctx, cx, y, cw - (wide ? 70 : 6), bh, "", { fill: glow > 0 ? rgba(AMBER, 0.08 + 0.4 * glow) : "#ffffff", stroke: isEntry ? NCOL.cat : "rgba(15,23,42,0.25)", lw: isEntry ? 2 : 1.2 });
+        chip(ctx, cx, y, cw - (wide ? 70 : 6), bh, "", { fill: glow > 0 ? rgba(AMBER, 0.08 + 0.4 * glow) : "#ffffff", stroke: isEntry ? NCOL.gukbap : "rgba(15,23,42,0.25)", lw: isEntry ? 2 : 1.2 });
         text(ctx, b, cx, y + 0.5, INK, wide ? 12.5 : 11, "center", 700);
-        if (isEntry && wide) tag(ctx, T.nameIn, cx + (cw - 70) / 2 + 8, y, NCOL.cat, 11.5, "left", 800);
+        if (isEntry && wide) tag(ctx, T.nameIn, cx + (cw - 70) / 2 + 8, y, NCOL.gukbap, 11.5, "left", 800);
       });
       const fy = y0 + 6 * step + 26;
       tag(ctx, mdl.redo, cx, fy, AMBER, wide ? 13 : 11.5, "center", 800);

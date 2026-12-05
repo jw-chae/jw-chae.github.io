@@ -1,12 +1,12 @@
 "use client";
 
-/** Drawing helpers for the optimization figures: the (b, w) map with its contours, the kitten scatter, small charts,
+/** Drawing helpers for the optimization figures: the (b, w) map with its contours, the scatter of eight bowls, small charts,
  *  a 3-D surface you can turn, and a play head. Built on fig-kit; nothing here is shared with other chapters. */
 
 import { useRef } from "react";
 import { INK, MUTED, SANS, clamp, disc, rgba, seg, tag, type Bounds, type Plane } from "./fig-kit";
 import type { Ctx } from "./kit";
-import { AGES, KG, eig2, type Fit, type V2 } from "./opt-essay-math";
+import { CUPS, SALT, eig2, type Fit, type V2 } from "./opt-essay-math";
 
 export const C = {
   step: "#c27300",      // the gradient-descent step and path
@@ -20,9 +20,9 @@ export const C = {
   ink: INK,
 };
 
-/** Kitten i coloured by age: young sky blue to old violet. */
-export function kitCol(i: number, a = 1) {
-  const t = i / (AGES.length - 1);
+/** Bowl i coloured by its broth: small bowls sky blue to big bowls violet. */
+export function bowlCol(i: number, a = 1) {
+  const t = i / (CUPS.length - 1);
   const c0 = [14, 127, 199], c1 = [124, 58, 237];
   const c = c0.map((v, k) => Math.round(v + (c1[k] - v) * t));
   return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -67,8 +67,8 @@ export function heat(ctx: Ctx, P: Plane, key: string, fn: (u: number, v: number)
   ctx.restore();
 }
 
-/** Contour levels of the line model: f* plus a geometric ladder. */
-export const levelsOf = (F: Fit, base = 0.004, q = 1.8, n = 11) => Array.from({ length: n }, (_, k) => F.fOpt + base * q ** k);
+/** Contour levels of the salting rule: f* plus a geometric ladder. */
+export const levelsOf = (F: Fit, base = 0.064, q = 1.8, n = 11) => Array.from({ length: n }, (_, k) => F.fOpt + base * q ** k);
 
 /** The exact contour ellipses of the quadratic loss of a fit. */
 export function ellipses(ctx: Ctx, P: Plane, F: Fit, levels: number[], color = "rgba(31,36,48,0.2)", lw = 1) {
@@ -217,18 +217,18 @@ export function arrowPx(ctx: Ctx, x1: number, y1: number, x2: number, y2: number
 export const inside = (P: Plane, p: V2, pad = 0): V2 => [clamp(p[0], P.b[0] + pad, P.b[1] - pad), clamp(p[1], P.b[2] + pad, P.b[3] - pad)];
 
 /* ------------------------------------------------------------------ */
-/* the kittens                                                          */
+/* the eight bowls                                                      */
 /* ------------------------------------------------------------------ */
 
 export type Box = { x: number; y: number; w: number; h: number };
 export const DATA_X: [number, number] = [0, 4.4];
-export const DATA_Y: [number, number] = [0, 2.2];
+export const DATA_Y: [number, number] = [0, 8.8];
 export const dX = (B: Box, a: number) => B.x + ((a - DATA_X[0]) / (DATA_X[1] - DATA_X[0])) * B.w;
-export const dY = (B: Box, kg: number) => B.y + B.h - ((kg - DATA_Y[0]) / (DATA_Y[1] - DATA_Y[0])) * B.h;
-export const dKg = (B: Box, py: number) => DATA_Y[0] + ((B.y + B.h - py) / B.h) * (DATA_Y[1] - DATA_Y[0]);
+export const dY = (B: Box, g: number) => B.y + B.h - ((g - DATA_Y[0]) / (DATA_Y[1] - DATA_Y[0])) * B.h;
+export const dSalt = (B: Box, py: number) => DATA_Y[0] + ((B.y + B.h - py) / B.h) * (DATA_Y[1] - DATA_Y[0]);
 
-/** The scatter of the eight kittens with axes, a fitted line and its residuals. */
-export function kittens(ctx: Ctx, B: Box, line: V2 | null, o: { xName: string; yName: string; resid?: boolean; color?: string; dim?: number[]; hi?: number[]; small?: boolean } = { xName: "", yName: "" }) {
+/** The scatter of the eight bowls (broth against the salt that tasted right) with axes, a rule and its residuals. */
+export function bowls(ctx: Ctx, B: Box, line: V2 | null, o: { xName: string; yName: string; resid?: boolean; color?: string; dim?: number[]; hi?: number[]; small?: boolean } = { xName: "", yName: "" }) {
   const fs = o.small ? 11 : 11.5;
   ctx.save();
   ctx.strokeStyle = "rgba(15,23,42,0.22)";
@@ -238,7 +238,7 @@ export function kittens(ctx: Ctx, B: Box, line: V2 | null, o: { xName: string; y
   ctx.stroke();
   ctx.restore();
   for (let a = 0; a <= 4; a++) { seg(ctx, dX(B, a), B.y + B.h, dX(B, a), B.y + B.h + 4, "rgba(15,23,42,0.35)", 1); tag(ctx, `${a}`, dX(B, a), B.y + B.h + 12, MUTED, fs, "center", 600); }
-  for (let k = 0; k <= 2; k++) { seg(ctx, B.x - 4, dY(B, k), B.x, dY(B, k), "rgba(15,23,42,0.35)", 1); tag(ctx, `${k}`, B.x - 7, dY(B, k), MUTED, fs, "right", 600); }
+  for (let k = 0; k <= 8; k += 2) { seg(ctx, B.x - 4, dY(B, k), B.x, dY(B, k), "rgba(15,23,42,0.35)", 1); tag(ctx, `${k}`, B.x - 7, dY(B, k), MUTED, fs, "right", 600); }
   tag(ctx, o.xName, B.x + B.w, B.y + B.h + 27, MUTED, fs + 0.5, "right", 700);
   tag(ctx, o.yName, B.x + 6, B.y + 2, MUTED, fs + 0.5, "left", 700);
   if (line) {
@@ -247,13 +247,13 @@ export function kittens(ctx: Ctx, B: Box, line: V2 | null, o: { xName: string; y
     ctx.beginPath();
     ctx.rect(B.x, B.y - 4, B.w, B.h + 4);
     ctx.clip();
-    if (o.resid) AGES.forEach((x, i) => seg(ctx, dX(B, x), dY(B, KG[i]), dX(B, x), dY(B, w * x + b), rgba(C.up, 0.55), 1.4, [3, 3]));
+    if (o.resid) CUPS.forEach((x, i) => seg(ctx, dX(B, x), dY(B, SALT[i]), dX(B, x), dY(B, w * x + b), rgba(C.up, 0.55), 1.4, [3, 3]));
     seg(ctx, dX(B, DATA_X[0]), dY(B, b + w * DATA_X[0]), dX(B, DATA_X[1]), dY(B, b + w * DATA_X[1]), o.color ?? C.step, 2.6, undefined, "round");
     ctx.restore();
   }
-  AGES.forEach((x, i) => {
+  CUPS.forEach((x, i) => {
     const dim = o.dim?.includes(i), hi = o.hi?.includes(i);
-    disc(ctx, dX(B, x), dY(B, KG[i]), hi ? 6 : 4.6, dim ? "rgba(31,36,48,0.18)" : hi ? kitCol(i) : INK, hi ? "#ffffff" : null, 1.5);
+    disc(ctx, dX(B, x), dY(B, SALT[i]), hi ? 6 : 4.6, dim ? "rgba(31,36,48,0.18)" : hi ? bowlCol(i) : INK, hi ? "#ffffff" : null, 1.5);
   });
 }
 

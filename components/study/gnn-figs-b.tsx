@@ -19,7 +19,7 @@ const isWrong = (p: number, i: number) => p !== 0.5 && (p > 0.5 ? 1 : 0) !== CLU
 /* 04a · Multiply by Â again and again: every share drifts to 50.7%     */
 /* ------------------------------------------------------------------ */
 
-// rows of the dot chart: Mr. Hi's side first, then John A.'s, each by member number
+// rows of the dot chart: 본점 side first, then 공장 side, each by place number
 const ROWS = [...Array.from({ length: N }, (_, i) => i).filter((i) => CLUB[i] === 0), ...Array.from({ length: N }, (_, i) => i).filter((i) => CLUB[i] === 1)];
 
 export function SmoothFig() {
@@ -33,7 +33,7 @@ export function SmoothFig() {
     UNLABELED.forEach((i) => { if (SMOOTH_KNOWN(L, i) && isWrong(p[i], i)) wrongMark(ctx, pts[i], r); });
     tag(ctx, `L = ${L}`, GB.x + 4, 12, INK, 14, "left", 800);
 
-    // dot chart: one row per member, x = John A.'s share
+    // dot chart: one row per place, x = the 공장 share
     if (!cur.current) cur.current = [...p];
     const c = cur.current;
     for (let i = 0; i < N; i++) c[i] = f.reduce ? p[i] : lerp(c[i], p[i], 0.18);
@@ -61,7 +61,7 @@ export function SmoothFig() {
     const ry = yb + 24, ok = smoothCorrect(L);
     tag(ctx, T.correct, x0, ry, MUTED, 12, "left", 600);
     tag(ctx, `${ok} ${T.of}`, x0 + textWidth(ctx, T.correct, 12, 600) + 8, ry, ok >= 28 ? C.ok : ok <= 20 ? C.wrong : INK, 16, "left", 800);
-    if (L >= 40) tag(ctx, T.limit(`John A. ${fmt(SHARE_LIMIT * 100, 1)}%`), x1, ry, C.john, 12.5, "right", 800);
+    if (L >= 40) tag(ctx, T.limit(`${F.short.john} ${fmt(SHARE_LIMIT * 100, 1)}%`), x1, ry, C.john, 12.5, "right", 800);
     else if (wide) tag(ctx, `${T.range} ${fmt(shareRange(L), 3)}`, x1, ry, MUTED, 11.5, "right", 600);
   });
   return (
@@ -175,7 +175,7 @@ export function AttnFig() {
     const ps = p[sel], wrong = UNLABELED.includes(sel) && isWrong(ps, sel);
     tag(ctx, `${F.m(sel)} · ${T.pred}`, x0, y0, MUTED, 12, "left", 600);
     tag(ctx, `${ps > 0.5 ? F.sides.john : F.sides.hi} ${Math.round(Math.max(ps, 1 - ps) * 100)}%`, x0, y0 + 22, ps > 0.5 ? C.john : C.hi, 16, "left", 800);
-    tag(ctx, `${T.truth(CLUB[sel] ? F.sides.john : F.sides.hi)} · ${LABELED.includes(sel) ? "label" : wrong ? T.wrong : T.right}`, x0 + (wide ? 0 : w / 2 - 10), y0 + (wide ? 44 : 22), wrong ? C.wrong : MUTED, 12, "left", 700);
+    tag(ctx, `${T.truth(CLUB[sel] ? F.sides.john : F.sides.hi)} · ${LABELED.includes(sel) ? F.attn.label : wrong ? T.wrong : T.right}`, x0 + (wide ? 0 : w / 2 - 10), y0 + (wide ? 44 : 22), wrong ? C.wrong : MUTED, 12, "left", 700);
     const order = js.map((j, t) => t).sort((a, b) => cur[b] - cur[a]);
     const maxRows = wide ? Math.floor((h - y0 - 84) / 16) : 6, rows = order.slice(0, maxRows);
     const ly = y0 + (wide ? 72 : 48), lw = x1 - x0 - 98;

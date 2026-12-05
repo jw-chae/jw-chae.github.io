@@ -6,23 +6,22 @@ import { useRef, useState } from "react";
 import { Figure } from "./fig-frame";
 import { INK, MUTED, clamp, disc, fmt, grip, paper, pct, plane, rgba, seg, tag, text, useFig, vec, type Bounds, type Plane } from "./fig-kit";
 import type { Ctx } from "./kit";
-import { drawPicture } from "./yolo-draw";
 import { ovFig } from "./ov-essay-copy";
 import {
-  BIAS, CLIP_LOSS, CLIP_STEPS, CROPS, FEAT, IDX, PIC_VEC, ROW, TEMP_MARKS, TEXT, clipAt, clipLoss, closedHeat, collapse, dot, vecs, zeroShot,
+  BATCH_CROPS, BIAS, CLIP_LOSS, CLIP_STEPS, CROPS, FEAT, IDX, IMG, PIC_VEC, ROW, TEMP_MARKS, TEXT, clipAt, clipLoss, closedHeat, collapse, dot, vecs, zeroShot,
   type Box, type ClipState, type Name, type Pic as PicKey,
 } from "./ov-essay-math";
-import { AMBER, GREEN, NCOL, RED, arrowPx, cellDots, heatPic, letters, nameRay, sparkline, triBar, usePlay, type Pic } from "./ov-figkit";
+import { AMBER, GREEN, NCOL, RED, arrowPx, cellDots, drawPicture, heatPic, letters, nameRay, photoK, sparkline, triBar, usePlay, type Pic } from "./ov-figkit";
 
 const NM = ovFig.names;
 
-/** A crop of the picture (a box in picture pixels) drawn at its own aspect ratio, centred in a size × size slot. */
+/** A crop of the photo (a box in photo pixels) drawn at its own aspect ratio, centred in a size × size slot. */
 export function drawCrop(ctx: Ctx, b: Box, x: number, y: number, size: number, color: string) {
   const bw = b[2] - b[0], bh = b[3] - b[1], k = size / Math.max(bw, bh);
   const cw = bw * k, ch = bh * k, cx = x + (size - cw) / 2, cy = y + (size - ch) / 2;
   ctx.save();
   ctx.beginPath(); ctx.rect(cx, cy, cw, ch); ctx.clip();
-  drawPicture(ctx, { px: cx - b[0] * k, py: cy - b[1] * k, s: 160 * k });
+  drawPicture(ctx, { px: cx - b[0] * k, py: cy - b[1] * k, s: IMG * k });
   ctx.restore();
   ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.strokeRect(cx, cy, cw, ch); ctx.restore();
 }
@@ -36,15 +35,15 @@ const F_BOUNDS: Bounds = [-1.7, 6.6, -1.7, 9.9];
 
 export function ClosedFig() {
   const T = ovFig.closed;
-  const [name, setName] = useState<Name>("cat");
+  const [name, setName] = useState<Name>("gukbap");
   const [copy, setCopy] = useState(false);
   const { ref, props } = useFig((ctx, w, h) => {
     if (w < 120 || h < 120) return;
     const wide = w >= 620;
     const s = wide ? Math.min(h - 56, w * 0.36) : Math.min(w - 32, 260);
     const L: Pic = wide ? { px: 16, py: 34, s } : { px: (w - s) / 2, py: 30, s };
-    const row = name === "cat" || name === "cup" ? ROW[name] : name === "siam" && copy ? ROW.cat : null;
-    heatPic(ctx, L, row ? closedHeat(row) : null);
+    const row = name === "gukbap" || name === "kkak" ? ROW[name] : name === "deulkkae" && copy ? ROW.gukbap : null;
+    heatPic(ctx, L, row ? closedHeat(row) : null, { loading: ovFig.loading });
     letters(ctx, L, ["A"], AMBER);
     tag(ctx, `${T.paint}: ${NM[name]}`, L.px, L.py - 14, INK, 13, "left", 700);
     if (!row) {
@@ -57,16 +56,16 @@ export function ClosedFig() {
     ctx.save(); paper(ctx, P, 2); ctx.restore();
     cellDots(ctx, P, FEAT, { alpha: (i) => (i === IDX.A ? 1 : 0.7) });
     const R = 7.2;
-    (["cat", "cup"] as const).forEach((n) => {
-      const on = n === name || (n === "cat" && name === "siam" && copy);
+    (["gukbap", "kkak"] as const).forEach((n) => {
+      const on = n === name || (n === "gukbap" && name === "deulkkae" && copy);
       const d = unitV(ROW[n]);
       nameRay(ctx, P, d, R, rgba(NCOL[n], on ? 1 : 0.35), on ? 3.2 : 2);
       tag(ctx, `${NM[n]} ${T.rowWord}`, P.X(R * d[0]) - 10, P.Y(R * d[1]) + (d[0] > 0.5 ? 18 : 4), rgba(NCOL[n], on ? 1 : 0.5), 12.5, "right", 800);
     });
-    if (name === "siam" && copy) {
-      const d = unitV(ROW.cat);
-      arrowPx(ctx, P.X(0) + 7, P.Y(0), P.X(R * d[0]) + 7, P.Y(R * d[1]), NCOL.siam, 2.2, [6, 4]);
-      tag(ctx, T.copied, P.X(R * d[0]) - 10, P.Y(R * d[1]) + 24, NCOL.siam, 12, "right", 800);
+    if (name === "deulkkae" && copy) {
+      const d = unitV(ROW.gukbap);
+      arrowPx(ctx, P.X(0) + 7, P.Y(0), P.X(R * d[0]) + 7, P.Y(R * d[1]), NCOL.deulkkae, 2.2, [6, 4]);
+      tag(ctx, T.copied, P.X(R * d[0]) - 10, P.Y(R * d[1]) + 24, NCOL.deulkkae, 12, "right", 800);
     }
     tag(ctx, T.plane, wide ? P.X(F_BOUNDS[0]) + 4 : 16, P.Y(F_BOUNDS[3]) + 10, MUTED, 12, "left", 700);
 
@@ -79,7 +78,7 @@ export function ClosedFig() {
       tag(ctx, `I · w = ${fmt(z)}`, rx, ry + 24, INK, 14, "left", 700);
       tag(ctx, T.score, rx, ry + (wide ? 62 : 52), MUTED, 12.5, "left", 600);
       tag(ctx, fmt(1 / (1 + Math.exp(-(z + BIAS)))), wide ? rx : w - 16, ry + (wide ? 92 : 52), AMBER, big, wide ? "left" : "right", 800);
-      if (name === "siam") tag(ctx, T.same, rx, ry + (wide ? 136 : 80), RED, 12.5, "left", 700);
+      if (name === "deulkkae") tag(ctx, T.same, rx, ry + (wide ? 136 : 80), RED, 12.5, "left", 700);
       else if (wide) tag(ctx, T.rows, rx, ry + 136, MUTED, 12, "left", 600);
     } else {
       tag(ctx, `${NM[name]} ${T.missing}`, rx, ry, RED, 14, "left", 800);
@@ -91,9 +90,9 @@ export function ClosedFig() {
     <Figure canvasRef={ref} props={props} h={380} hm={640}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.paint}>
         <span>{T.paint}</span>
-        {(["cat", "cup", "siam", "hat"] as Name[]).map((n) => <button key={n} type="button" className={name === n ? "on" : ""} onClick={() => setName(n)}>{NM[n]}</button>)}
+        {(["gukbap", "kkak", "deulkkae", "soju"] as Name[]).map((n) => <button key={n} type="button" className={name === n ? "on" : ""} onClick={() => setName(n)}>{NM[n]}</button>)}
       </div>
-      {name === "siam" ? (
+      {name === "deulkkae" ? (
         <div className="ad-ctl ad-seg" role="group" aria-label={T.rowCtl}>
           <span>{T.rowCtl}</span>
           {T.rowOpts.map((o, i) => <button key={o} type="button" className={copy === (i === 1) ? "on" : ""} onClick={() => setCopy(i === 1)}>{o}</button>)}
@@ -111,7 +110,7 @@ const unitV = (v: number[]) => { const n = Math.hypot(v[0], v[1]) || 1; return [
 
 const U_BOUNDS: Bounds = [-1.42, 1.42, -1.3, 1.3];
 const PAIR = ["#7c3aed", "#0e7fc7", "#a16207"];
-const BATCH: Box[] = [CROPS.cat, CROPS.cup, [112, 8, 152, 48]];
+const BATCH: Box[] = BATCH_CROPS;
 
 /** The six unit arrows of a batch: images solid with their crop at the tip, captions dashed with a name. */
 function drawBatch(ctx: Ctx, P: Plane, st: ClipState, capNames: string[], thumb: number, labelA = 1) {
@@ -166,7 +165,7 @@ export function ClipTrainFig() {
     const x0 = wide ? size + 110 : 86, y0 = wide ? 56 : psz + 50, cw = wide ? 84 : (w - 100) / 3, ch = wide ? 46 : 40;
     tag(ctx, T.table, wide ? size + 24 : 14, y0 - 34, INK, 13, "left", 800);
     cosTable(ctx, L.C, x0, y0, cw, ch, T.colShort, wide ? 34 : 30);
-    // the cat image's row as a softmax over the three captions
+    // the 국밥 image's row as a softmax over the three captions
     const by = y0 + 3 * ch + (wide ? 44 : 38), bx = wide ? size + 24 : 14, bw = wide ? w - bx - 24 : w - 28;
     tag(ctx, T.rowSoft, bx, by - 14, MUTED, 12.5, "left", 700);
     triBar(ctx, bx, by, bw, 24, L.rows[0], PAIR, T.colShort);
@@ -224,7 +223,7 @@ export function CollapseFig() {
     triBar(ctx, bx, y + 14, bw, 24, L.rows[0], PAIR, ovFig.clip.colShort);
   });
   return (
-    <Figure canvasRef={ref} props={props} h={330} hm={530}>
+    <Figure canvasRef={ref} props={props} h={330} hm={590}>
       <label className="ad-ctl" style={{ flex: "1 1 260px" }}>
         <span>{T.slider} <b>{pct(f)}</b></span>
         <input type="range" min={0} max={1} step={0.01} value={f} onChange={(e) => setF(Number(e.target.value))} />
@@ -238,10 +237,10 @@ export function CollapseFig() {
 /* ------------------------------------------------------------------ */
 
 const Z_BOUNDS: Bounds = [-1.35, 1.35, -1.25, 1.25];
-const ORDER: Name[] = ["cat", "siam", "cup", "hat"];
+const ORDER: Name[] = ["gukbap", "deulkkae", "kkak", "soju"];
 
 function veil(ctx: Ctx, L: Pic, b: Box) {
-  const k = L.s / 160, X1 = L.px + b[0] * k, Y1 = L.py + b[1] * k, X2 = L.px + b[2] * k, Y2 = L.py + b[3] * k;
+  const k = photoK(L), X1 = L.px + b[0] * k, Y1 = L.py + b[1] * k, X2 = L.px + b[2] * k, Y2 = L.py + b[3] * k;
   ctx.save();
   ctx.fillStyle = "rgba(255,255,255,0.72)";
   ctx.fillRect(L.px, L.py, L.s, Y1 - L.py);
@@ -255,16 +254,16 @@ function veil(ctx: Ctx, L: Pic, b: Box) {
 export function ZeroShotFig() {
   const T = ovFig.zeroshot;
   const [pic, setPic] = useState<PicKey>("all");
-  const [add, setAdd] = useState<{ siam: boolean; hat: boolean }>({ siam: false, hat: false });
-  const list = ORDER.filter((n) => n === "cat" || n === "cup" || (n === "siam" && add.siam) || (n === "hat" && add.hat));
+  const [add, setAdd] = useState<{ deulkkae: boolean; soju: boolean }>({ deulkkae: false, soju: false });
+  const list = ORDER.filter((n) => n === "gukbap" || n === "kkak" || (n === "deulkkae" && add.deulkkae) || (n === "soju" && add.soju));
   const { ref, props } = useFig((ctx, w, h) => {
     if (w < 120 || h < 120) return;
     const wide = w >= 620, u = PIC_VEC[pic], z = zeroShot(u, list);
     const s = wide ? 210 : 140;
     const L: Pic = { px: 16, py: wide ? 40 : 34, s };
-    drawPicture(ctx, L);
+    drawPicture(ctx, L, { loading: ovFig.loading });
     veil(ctx, L, CROPS[pic]);
-    tag(ctx, `${T.pic}: ${T.pics[["all", "cat", "cup"].indexOf(pic)]}`, L.px, L.py - 16, INK, 13, "left", 700);
+    tag(ctx, `${T.pic}: ${T.pics[["all", "bowl", "kkak"].indexOf(pic)]}`, L.px, L.py - 16, INK, 13, "left", 700);
     // the shared plane: name arrows and the picture's arrow
     const pw = wide ? 330 : w - s - 40;
     const P = plane(L.px + s + (wide ? 20 : 8), wide ? 14 : 18, pw, wide ? h - 28 : s + 30, Z_BOUNDS);
@@ -279,7 +278,7 @@ export function ZeroShotFig() {
     });
     vec(ctx, P, [0, 0], u, AMBER, 3.6);
     ORDER.forEach((n) => {
-      const d = TEXT[n], inList = list.includes(n), lx = P.X(d[0] * 1.16), ly = P.Y(d[1] * 1.16) + (n === "siam" ? -4 : n === "cat" ? 6 : 0);
+      const d = TEXT[n], inList = list.includes(n), lx = P.X(d[0] * 1.16), ly = P.Y(d[1] * 1.16) + (n === "deulkkae" ? -4 : n === "gukbap" ? 6 : 0);
       tag(ctx, NM[n], lx, ly, rgba(NCOL[n], inList ? 1 : 0.45), wide ? 12.5 : 11.5, d[0] > 0.3 ? "left" : d[0] < -0.3 ? "right" : "center", 800);
     });
     tag(ctx, T.u, P.X(u[0] * 0.55) + 10, P.Y(u[1] * 0.55) + 14, AMBER, 12, "left", 800);
@@ -300,11 +299,11 @@ export function ZeroShotFig() {
     <Figure canvasRef={ref} props={props} h={380} hm={440}>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.pic}>
         <span>{T.pic}</span>
-        {(["all", "cat", "cup"] as PicKey[]).map((p, i) => <button key={p} type="button" className={pic === p ? "on" : ""} onClick={() => setPic(p)}>{T.pics[i]}</button>)}
+        {(["all", "bowl", "kkak"] as PicKey[]).map((p, i) => <button key={p} type="button" className={pic === p ? "on" : ""} onClick={() => setPic(p)}>{T.pics[i]}</button>)}
       </div>
       <div className="ad-ctl ad-seg" role="group" aria-label={T.add}>
         <span>{T.add}</span>
-        {(["siam", "hat"] as const).map((n) => <button key={n} type="button" className={add[n] ? "on" : ""} onClick={() => setAdd((a) => ({ ...a, [n]: !a[n] }))}>+ {NM[n]}</button>)}
+        {(["deulkkae", "soju"] as const).map((n) => <button key={n} type="button" className={add[n] ? "on" : ""} onClick={() => setAdd((a) => ({ ...a, [n]: !a[n] }))}>+ {NM[n]}</button>)}
       </div>
     </Figure>
   );
@@ -316,7 +315,7 @@ const pctFine = (v: number) => (v > 0.995 ? "100%" : v < 0.0005 ? "0%" : `${(v *
 /* 03 · Temperature: the cosines stay, the shares sharpen               */
 /* ------------------------------------------------------------------ */
 
-const T_NAMES: Name[] = ["cat", "siam", "cup"];
+const T_NAMES: Name[] = ["gukbap", "deulkkae", "kkak"];
 const LOG_MAX = 2;
 
 export function TempFig() {
@@ -341,14 +340,14 @@ export function TempFig() {
     // the three share curves
     T_NAMES.forEach((n, j) => {
       ctx.save(); ctx.strokeStyle = NCOL[n]; ctx.lineWidth = 2.2; ctx.beginPath();
-      for (let i = 0; i <= 80; i++) { const l = (i / 80) * LOG_MAX, p = zeroShot(PIC_VEC.cat, T_NAMES, Math.pow(10, l)).share[j]; if (i) ctx.lineTo(X(l), Y(p)); else ctx.moveTo(X(l), Y(p)); }
+      for (let i = 0; i <= 80; i++) { const l = (i / 80) * LOG_MAX, p = zeroShot(PIC_VEC.bowl, T_NAMES, Math.pow(10, l)).share[j]; if (i) ctx.lineTo(X(l), Y(p)); else ctx.moveTo(X(l), Y(p)); }
       ctx.stroke(); ctx.restore();
     });
-    const z = zeroShot(PIC_VEC.cat, T_NAMES, sc), x = X(lg);
+    const z = zeroShot(PIC_VEC.bowl, T_NAMES, sc), x = X(lg);
     seg(ctx, x, cy - 4, x, cy + chh, rgba(AMBER, 0.7), 1.6, [4, 3]);
     T_NAMES.forEach((n, j) => disc(ctx, x, Y(z.share[j]), 4.5, NCOL[n], "#ffffff", 1.4));
     // curve labels at the right end
-    const end = zeroShot(PIC_VEC.cat, T_NAMES, 100).share;
+    const end = zeroShot(PIC_VEC.bowl, T_NAMES, 100).share;
     T_NAMES.forEach((n, j) => tag(ctx, NM[n], cx + cw - 4, Y(end[j]) - 12, NCOL[n], 12, "right", 800));
     grip(ctx, x, cy + chh, AMBER, t, f.fresh && !f.reduce && !grabbed.current);
     if (f.fresh) tag(ctx, T.hint, x + 18, cy + chh - 30, AMBER, 12, "left", 700);
@@ -358,7 +357,7 @@ export function TempFig() {
     const rx = wide ? w * 0.6 : 16, ry = wide ? 44 : cy + chh + 58, rw = wide ? w - rx - 24 : w - 32;
     tag(ctx, `${T.scale} ×${Math.abs(sc - Math.round(sc)) < 0.05 ? Math.round(sc) : sc.toFixed(1)}`, rx, ry, AMBER, 15, "left", 800);
     T_NAMES.forEach((n, j) => {
-      const yy = ry + 30 + j * 24, c = zeroShot(PIC_VEC.cat, T_NAMES).cos[j];
+      const yy = ry + 30 + j * 24, c = zeroShot(PIC_VEC.bowl, T_NAMES).cos[j];
       tag(ctx, NM[n], rx, yy, NCOL[n], 12.5, "left", 800);
       tag(ctx, `cos ${fmt(c, 3)}  ·  logit ${fmt(c * sc, 1)}`, rx + (wide ? 84 : 76), yy, MUTED, 12, "left", 600);
     });
